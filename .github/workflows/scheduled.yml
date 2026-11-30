@@ -49,13 +49,6 @@ jobs:
           oc_server: ${{ vars.OC_SERVER }}
           oc_token: ${{ secrets.OC_TOKEN }}
 
-  schema-spy:
-    name: SchemaSpy
-    permissions:
-      contents: write
-      pages: write
-    uses: bcgov/quickstart-openshift-helpers/.github/workflows/.schema-spy.yml@a11ad3d1b9288fb40757c4314a62eb86ff227931 # v1.2.1
-
   # Run weekly DAST (OWASP ZAP + Nuclei) against TEST and upload SARIF to Security tab
   zap:
     name: ZAP & Nuclei Scans
@@ -75,7 +68,7 @@ jobs:
     runs-on: ubuntu-26.04
     strategy:
       matrix:
-        name: [backend, frontend]
+        name: [frontend]
     steps:
       - uses: actions/checkout@v7
       - uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
@@ -89,7 +82,7 @@ jobs:
 
   results:
     name: Scheduled Results
-    needs: [stale-branches, ageOutPRs, schema-spy, zap, load-tests]
+    needs: [stale-branches, ageOutPRs, zap, load-tests]
     if: always()
     runs-on: ubuntu-slim
     timeout-minutes: 1

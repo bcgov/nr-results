@@ -1,0 +1,31 @@
+# Copy to application-local.properties (gitignored) for local runs with
+# SPRING_PROFILES_ACTIVE=local. Needs the BC Gov VPN to reach Oracle.
+#
+# Oracle truststore: copy /cert/jssecacerts from a running backend pod into
+# backend/src/main/resources/cert/jssecacerts (gitignored), e.g.
+#   oc cp <pod>:/cert/jssecacerts backend/src/main/resources/cert/jssecacerts
+
+DATABASE_HOST=
+DATABASE_PORT=1543
+DATABASE_SERVICE_NAME=
+DATABASE_USER=
+DATABASE_PASSWORD=
+KEYSTORE_SECRET=
+TRUSTSTORE_PATH=src/main/resources/cert/jssecacerts
+
+# BC Gov SSO (dev realm) and this app's CSS client id (checked as `azp`).
+KEYCLOAK_ISSUER_URI=https://dev.loginproxy.gov.bc.ca/auth/realms/standard
+KEYCLOAK_CLIENT_ID=
+
+# No local virus scanner: let uploads through.
+CLAMAV_ENABLED=false
+
+# Object storage is optional locally; leave blank to disable uploads.
+S3_ENDPOINT=
+S3_BUCKET=
+S3_ACCESS_KEY_ID=
+S3_SECRET_ACCESS_KEY=
+
+EMAIL_SEND_ENABLED=false
+LOG_FILE=target/app.log
+APP_LOG_LEVEL=DEBUG
