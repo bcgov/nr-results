@@ -38,6 +38,8 @@ jobs:
   deploys:
     name: Deploys (${{ github.event.number }})
     needs: [builds]
+    permissions:
+      contents: read
     uses: ./.github/workflows/reusable-deploy.yml
     secrets: inherit
     with:
@@ -50,6 +52,8 @@ jobs:
     name: Tests
     if: needs.deploys.outputs.triggered == 'true'
     needs: [deploys]
+    permissions:
+      contents: read
     uses: ./.github/workflows/reusable-tests.yml
     secrets: inherit
 

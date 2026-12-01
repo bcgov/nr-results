@@ -32,6 +32,8 @@ jobs:
   deploy-test:
     name: TEST Deploys (${{ needs.init.outputs.pr }})
     needs: [init]
+    permissions:
+      contents: read
     uses: ./.github/workflows/reusable-deploy.yml
     secrets: inherit
     with:
@@ -44,6 +46,8 @@ jobs:
   tests:
     name: Tests
     needs: [deploy-test]
+    permissions:
+      contents: read
     uses: ./.github/workflows/reusable-tests.yml
     secrets: inherit
     with:

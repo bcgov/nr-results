@@ -58,9 +58,9 @@ jobs:
           E2E_IDIR_TOTP_SECRET: ${{ secrets.E2E_IDIR_TOTP_SECRET }}
           CI: "true"
         run: |
-          projects="--project=public"
-          if [ -n "${E2E_IDIR_USER}" ]; then projects="${projects} --project=chromium"; fi
-          npx playwright test ${projects} --reporter=html
+          projects=(--project=public)
+          if [ -n "${E2E_IDIR_USER}" ]; then projects+=(--project=chromium); fi
+          npx playwright test "${projects[@]}" --reporter=html
 
       - uses: actions/upload-artifact@v7
         if: (! cancelled())
