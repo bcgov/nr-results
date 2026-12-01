@@ -14,7 +14,7 @@ function readStoredTheme(): CarbonTheme {
   return 'white';
 }
 
-export const ThemeProvider = ({ children }: { children: ReactNode }) => {
+const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setThemeState] = useState<CarbonTheme>(readStoredTheme);
 
   useEffect(() => {

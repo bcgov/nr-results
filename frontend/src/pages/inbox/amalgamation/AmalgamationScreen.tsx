@@ -40,9 +40,9 @@ export const SP_MAP_ACTION = 'RESULTS210AMGAPPACTION/spMap';
 export const APPROVE_CONFIRM =
   'Approval of this amalgamation will result in a new opening being created as well as all openings in the list being amalgamated and deleted.\n Are you sure you wish to contine?';
 /** Legacy confirmPreApprove.jsp text (it says "Amendment" for every type). */
-export const PRE_APPROVE_CONFIRM = 'About to Pre-Approve an Amendment. Do you wish to proceed?';
+const PRE_APPROVE_CONFIRM = 'About to Pre-Approve an Amendment. Do you wish to proceed?';
 /** Server limit (backend Amg210Service.REJECT_NOTE_MAX: the 2000-character audit text minus its prefix). */
-export const REJECT_NOTE_MAX = 1886;
+const REJECT_NOTE_MAX = 1886;
 
 type Dialog = 'approve' | 'reject' | 'preApprove' | null;
 

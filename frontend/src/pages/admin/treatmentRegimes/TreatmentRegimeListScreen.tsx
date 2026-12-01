@@ -38,21 +38,20 @@ import {
 } from './treatmentRegimeApi';
 import './treatmentRegimes.scss';
 
-export const GO = `${A530}/Go`;
-export const SAVE = `${A530}/Save`;
-export const CANCEL = `${A530}/Cancel`;
-export const DETAILS = `${A530}/Details`;
-export const UPDATE = `${A530}/Update`;
-export const DELETE = `${A530}/Delete`;
-export const SEARCH_BGC = `${A530}/searchBgc`;
+const GO = `${A530}/Go`;
+const SAVE = `${A530}/Save`;
+const DETAILS = `${A530}/Details`;
+const UPDATE = `${A530}/Update`;
+const DELETE = `${A530}/Delete`;
+const SEARCH_BGC = `${A530}/searchBgc`;
 
 /** Legacy texts, verbatim. */
 export const SAVE_SUCCESS = 'Save successful.';
-export const DELETE_SUCCESS = 'Delete successful.';
-export const CONFIRM_DELETE = 'Do you wish to delete this treatment regime?';
+const DELETE_SUCCESS = 'Delete successful.';
+const CONFIRM_DELETE = 'Do you wish to delete this treatment regime?';
 
 /** Legacy `pg:pager maxPageItems="<%= maxRecords %>"` (header.jsp: 50). */
-export const PAGE_SIZE = 50;
+const PAGE_SIZE = 50;
 
 /** The edit area (legacy `treatmentRegime` bean). */
 interface EditArea {

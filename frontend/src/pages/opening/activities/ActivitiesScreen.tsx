@@ -41,7 +41,7 @@ import './Activities.scss';
 type Message = { kind: 'success' | 'info'; text: string };
 
 /** Where Copy Regime goes: the RESULTS530/531 copy mode for this opening. */
-export const copyRegimePath = (openingId: number) =>
+const copyRegimePath = (openingId: number) =>
   `/admin/treatment-regimes?copyToOpening=${encodeURIComponent(String(openingId))}`;
 
 const COLUMNS: { key: keyof ActivityRow; header: string; numeric?: boolean }[] = [

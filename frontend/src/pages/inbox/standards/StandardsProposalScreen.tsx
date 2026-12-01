@@ -39,12 +39,12 @@ import {
 import './standardsProposal.scss';
 
 /** Legacy texts, verbatim. */
-export const TITLE = 'Standards Proposal';
+const TITLE = 'Standards Proposal';
 /** confirmPreApprove.jsp (kept verbatim, "an Amendment" included). */
 export const PRE_APPROVE_TEXT = 'About to Pre-Approve an Amendment. Do you wish to proceed?';
 
 /** Layer tabs in legacy order (results205tabs.jsp). */
-export const LAYER_TABS: { code: string; label: string }[] = [
+const LAYER_TABS: { code: string; label: string }[] = [
   { code: 'I', label: 'Single' },
   { code: '4', label: 'Layer 4 - Regen' },
   { code: '3', label: 'Layer 3 - Sapling' },

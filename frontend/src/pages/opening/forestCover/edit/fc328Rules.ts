@@ -15,7 +15,7 @@ import type {
 } from './fc328Api';
 
 /** Layer.layerCodes: the positional layer code of each cell. */
-export const CODES: readonly (readonly string[])[] = [
+const CODES: readonly (readonly string[])[] = [
   ['I', 'S', 'V'],
   ['1', '1S', 'V'],
   ['2', '2S', 'V'],
@@ -24,7 +24,7 @@ export const CODES: readonly (readonly string[])[] = [
 ];
 
 /** Results321OpenForestCovEditForm.layerLabels, by row * 3 + stratum. */
-export const LAYER_LABELS = [
+const LAYER_LABELS = [
   'I  Inventory Layer',
   'S  Silviculture Layer - even aged',
   'V  Veteran',
@@ -42,7 +42,7 @@ export const LAYER_LABELS = [
   'V  Veteran',
 ];
 
-export const INVENTORY = 0;
+const INVENTORY = 0;
 export const SILVICULTURE = 1;
 
 export const ADD_LAYER = 'Add Layer';
@@ -50,7 +50,7 @@ export const TO_SINGLE = 'Convert to Single Layer';
 export const TO_MULTI = 'Convert to Multi-layer';
 export type ToggleLabel = typeof ADD_LAYER | typeof TO_SINGLE | typeof TO_MULTI;
 
-export const blankStratum = (code: string, added = false): Fc328Stratum => ({
+const blankStratum = (code: string, added = false): Fc328Stratum => ({
   layerCode: code,
   added,
   deleted: false,
@@ -99,7 +99,7 @@ export const blankPolygon = (): Fc328Polygon => ({
 
 // ── emptiness (ForestCoverLayer / Layer isEmpty, isEmptyIgnoreNew) ──
 
-export const stratumEmptyIgnoreNew = (s: Fc328Stratum) =>
+const stratumEmptyIgnoreNew = (s: Fc328Stratum) =>
   s.species.length === 0 &&
   s.damageAgents.length === 0 &&
   !s.crownClosure &&
@@ -110,11 +110,11 @@ export const stratumEmptyIgnoreNew = (s: Fc328Stratum) =>
   !s.freeGrowingStems &&
   !s.layerId;
 
-export const stratumEmpty = (s: Fc328Stratum) => !s.added && stratumEmptyIgnoreNew(s);
+const stratumEmpty = (s: Fc328Stratum) => !s.added && stratumEmptyIgnoreNew(s);
 
-export const rowEmptyIgnoreNew = (r: Fc328LayerRow) => r.strata.every(stratumEmpty);
+const rowEmptyIgnoreNew = (r: Fc328LayerRow) => r.strata.every(stratumEmpty);
 
-export const rowEmpty = (r: Fc328LayerRow) => !r.added && rowEmptyIgnoreNew(r);
+const rowEmpty = (r: Fc328LayerRow) => !r.added && rowEmptyIgnoreNew(r);
 
 // ── the layer toggle (getMultiLayerToggleLabel, golayer / gomulti / gosingle) ──
 
@@ -277,7 +277,7 @@ export const updateNma = (p: Fc328Polygon, i: number, patch: Partial<Fc328Nma>):
 
 // ── what the screen shows (results321OpenForestCovEdit.jsp layer loop) ──
 
-export type LayerItem =
+type LayerItem =
   { kind: 'stratum'; stratum: number; label: string } | { kind: 'addLayer'; label: string };
 
 export interface RowPlan {

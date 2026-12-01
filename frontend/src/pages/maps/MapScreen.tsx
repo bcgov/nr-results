@@ -46,7 +46,7 @@ export function useMapView(load: () => Promise<MapView>, key: string) {
 }
 
 /** A page title without its legacy screen code ("RESULTS335 - Site Plan Map" -> "Site Plan Map"). */
-export const plainTitle = (title: string) => title.replace(/^RESULTS\d+\s*-\s*/i, '');
+const plainTitle = (title: string) => title.replace(/^RESULTS\d+\s*-\s*/i, '');
 
 /** The legacy read-only header: District, Licence, Opening Num, ... Date (+ 337 fields). */
 const MapHeaderFields: FC<{ header: MapHeader; activity: boolean }> = ({ header: h, activity }) => (

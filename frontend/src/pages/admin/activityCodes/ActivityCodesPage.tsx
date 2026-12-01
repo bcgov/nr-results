@@ -25,16 +25,16 @@ import { extCodeDescription, isCurrent, type CodeEntry } from '@/services/codeLi
 import { A510, listXrefs, saveXref, type Xref, type XrefList } from './activityCodesApi';
 import './activityCodes.scss';
 
-export const GO = `${A510}/Go`;
-export const SAVE = `${A510}/Save`;
-export const CANCEL = `${A510}/Cancel`;
-export const UPDATE = `${A510}/Update`;
+const GO = `${A510}/Go`;
+const SAVE = `${A510}/Save`;
+const CANCEL = `${A510}/Cancel`;
+const UPDATE = `${A510}/Update`;
 
 /** Legacy texts, verbatim. */
 export const SAVE_SUCCESS = 'Save successful.';
 
 /** Legacy `pg:pager maxPageItems="20"` (results510ActivityMaint.jsp). */
-export const PAGE_SIZE = 20;
+const PAGE_SIZE = 20;
 
 /** The edit row (legacy `saveBean`). */
 interface EditRow {

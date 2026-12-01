@@ -40,17 +40,14 @@ import {
 } from './milestonesApi';
 import './Milestones.scss';
 
-/** Legacy screen action; buttons are `${SCREEN}/<label>` (enablement is computed by the server). */
-export const SCREEN = 'RESULTS325MILESTONESACTION';
-
 /** Dirty-form id of the edit area (legacy multiformSaveCheck). */
-export const FORM_ID = 'milestones-edit';
+const FORM_ID = 'milestones-edit';
 
 /** Legacy texts, verbatim. */
 export const SAVE_SUCCESS = 'Save successful.';
 
 /** Legacy `pg:pager maxPageItems="20"`. */
-export const PAGE_SIZE = 20;
+const PAGE_SIZE = 20;
 
 /** The edit area (legacy `saveBean`): the selected row plus what may be changed. */
 interface EditArea {

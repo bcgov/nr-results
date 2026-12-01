@@ -27,9 +27,7 @@ export type ROLE_TYPE = (typeof AVAILABLE_ROLES)[number];
 export type USER_PRIVILEGE_TYPE = Partial<Record<ROLE_TYPE, string[] | null>>;
 
 // IDIR (ministry staff) and BCeID Business (licensees), as in legacy RESULTS.
-export const validIdpProviders = ['IDIR', 'BCEIDBUSINESS'] as const;
-
-export type IdpProviderType = (typeof validIdpProviders)[number];
+export type IdpProviderType = 'IDIR' | 'BCEIDBUSINESS';
 
 /** Provider passed to AuthProvider.login(); translated to the realm's `kc_idp_hint`. */
 export type LoginProvider = 'idir' | 'bceid';

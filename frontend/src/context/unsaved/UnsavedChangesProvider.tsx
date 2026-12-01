@@ -88,5 +88,3 @@ export const UnsavedChangesProvider: FC<{ children: ReactNode }> = ({ children }
     </UnsavedChangesContext.Provider>
   );
 };
-
-export default UnsavedChangesProvider;

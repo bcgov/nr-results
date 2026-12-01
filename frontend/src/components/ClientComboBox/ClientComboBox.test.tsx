@@ -2,11 +2,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
+import type * as ClientSearchModule from '@/services/clientSearch';
+
 import ClientComboBox, { type ClientPick } from './index';
 
 const suggestClients = vi.fn();
 vi.mock('@/services/clientSearch', async (orig) => ({
-  ...(await orig<typeof import('@/services/clientSearch')>()),
+  ...(await orig<typeof ClientSearchModule>()),
   suggestClients: (...a: unknown[]) => suggestClients(...a),
 }));
 

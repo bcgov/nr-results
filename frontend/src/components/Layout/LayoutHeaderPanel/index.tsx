@@ -46,5 +46,3 @@ export const LayoutHeaderPanel: FC = () => {
     </HeaderPanel>
   );
 };
-
-export default LayoutHeaderPanel;

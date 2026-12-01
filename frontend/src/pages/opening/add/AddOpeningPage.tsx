@@ -16,12 +16,12 @@ export const SCREEN = 'RESULTS302ADDOPENINGACTION';
 export const SAVE = `${SCREEN}/Save`;
 
 /** confirm302SaveApprovedRecord.jsp, verbatim (register T6: the popup now works). */
-export const EXHIBIT_A_HEADING = 'Confirm Exhibit A Spatial Save';
+const EXHIBIT_A_HEADING = 'Confirm Exhibit A Spatial Save';
 export const EXHIBIT_A_TEXT =
   'Spatial has been saved, however, will not appear until after Standard Units have been entered.';
 
 /** Where a new opening's confirmation messages travel to the inquiry tab (navigation state). */
-export const INQUIRY_MESSAGES_STATE = 'inquiryMessages';
+const INQUIRY_MESSAGES_STATE = 'inquiryMessages';
 
 const EMPTY: AddOpeningForm = {
   adminDistrictNo: '',

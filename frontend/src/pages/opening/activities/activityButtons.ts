@@ -1,8 +1,7 @@
 import type { ActivityRow } from './activitiesApi';
 
 /** Legacy screen actions; buttons are `${SCREEN}/<label>`. */
-export const A315 = 'RESULTS315ACTIVITIESACTION';
-export const A315_DETAILS = `${A315}/Details`;
+const A315 = 'RESULTS315ACTIVITIESACTION';
 export const A315_DELETE = `${A315}/Delete`;
 export const A315_COPY_REGIME = `${A315}/Copy Regime`;
 export const A315_ADD_ACTIVITY = `${A315}/Add Activity`;

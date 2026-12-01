@@ -3,7 +3,7 @@ import type { TombstoneKeyCheck } from '@/services/openingTombstone';
 import type { Application, Frpa108View, Regime, RegimeRequest, SaveRequest } from './frpa108Api';
 
 /** Legacy screen action; buttons are `${A108}/<label>` (webade-action-grants.csv). */
-export const A108 = 'RESULTS108FRPAAPPACTION';
+const A108 = 'RESULTS108FRPAAPPACTION';
 export const A = {
   go: `${A108}/Go`,
   clear: `${A108}/Clear`,

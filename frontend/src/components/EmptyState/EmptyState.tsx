@@ -30,7 +30,7 @@ interface EmptyStateProps {
  * Centered "no results" pane shared across the search/list pages. Render it
  * inside a results container when a search/load has run and come back empty.
  */
-export const EmptyState: FC<EmptyStateProps> = ({ title, body, icon, action, compact }) => (
+const EmptyState: FC<EmptyStateProps> = ({ title, body, icon, action, compact }) => (
   <div className={compact ? 'bc-empty-state bc-empty-state--compact' : 'bc-empty-state'}>
     <div className="bc-empty-state__pictogram" aria-hidden="true">
       {icon ?? <NoResultsFoundIcon />}

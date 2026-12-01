@@ -68,14 +68,14 @@ export interface Fc321Polygon {
   standardsUnitId: string;
 }
 
-export interface Fc321NonMappedArea {
+interface Fc321NonMappedArea {
   nonMappedAreaId: string;
   nonMappedArea: string;
   stockingStatusCode: string;
   stockingTypeCode: string;
 }
 
-export interface Fc321Species {
+interface Fc321Species {
   forestLayer: string;
   speciesOrder: string;
   treeSpecies: string;
@@ -84,14 +84,14 @@ export interface Fc321Species {
   avgHeight: string;
 }
 
-export interface Fc321DamageAgent {
+interface Fc321DamageAgent {
   forestLayer: string;
   silvDamageAgent: string;
   incidencePct: string;
   incidenceArea: string;
 }
 
-export interface Fc321LayerValues {
+interface Fc321LayerValues {
   forestCoverLayerId: string;
   layerDescription: string;
   forestLayer: string;

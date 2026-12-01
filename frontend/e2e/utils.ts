@@ -28,7 +28,7 @@ export const STORAGE_STATE = path.join(import.meta.dirname, '.auth', 'user.json'
  * in `src/services/keycloak.ts`), so `user.json` no longer carries a session on
  * its own and this file is saved and restored alongside it (e2e/fixtures.ts).
  */
-export const SESSION_STORAGE_STATE = path.join(
+const SESSION_STORAGE_STATE = path.join(
   import.meta.dirname,
   '.auth',
   'session-storage.json',
@@ -38,7 +38,7 @@ export const SESSION_STORAGE_STATE = path.join(
  * Unique-ish identifier suffix for test artifacts so concurrent runs and
  * leftover rows don't collide. Format: e2e-<base36 timestamp>-<rand>.
  */
-export const uniqueSuffix = (): string => {
+const uniqueSuffix = (): string => {
   const t = Date.now().toString(36);
   const r = Math.floor(Math.random() * 36 ** 4)
     .toString(36)
@@ -55,7 +55,7 @@ export const uniqueSuffix = (): string => {
  * SPA stayed on the loading overlay, redirected to /unauthorized, crashed
  * into the global error boundary, etc.
  */
-export const gotoProtected = async (page: Page, path: string): Promise<void> => {
+const gotoProtected = async (page: Page, path: string): Promise<void> => {
   // Capture browser console messages and page errors during this navigation.
   const consoleMessages: string[] = [];
   const pageErrors: string[] = [];

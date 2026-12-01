@@ -44,21 +44,20 @@ import {
 } from './treatmentRegimeApi';
 import './treatmentRegimes.scss';
 
-export const SAVE = `${A531}/Save`;
-export const CANCEL = `${A531}/Cancel`;
-export const UPDATE = `${A531}/Update`;
-export const REMOVE = `${A531}/Remove`;
-export const DELETE = `${A531}/Delete`;
-export const RECALCULATE = `${A531}/Date`;
-export const COPY = `${A531}/Copy`;
+const SAVE = `${A531}/Save`;
+const UPDATE = `${A531}/Update`;
+const REMOVE = `${A531}/Remove`;
+const DELETE = `${A531}/Delete`;
+const RECALCULATE = `${A531}/Date`;
+const COPY = `${A531}/Copy`;
 
 /** Legacy texts, verbatim. */
 export const SAVE_SUCCESS = 'Save successful.';
-export const DELETE_SUCCESS = 'Delete successful.';
+const DELETE_SUCCESS = 'Delete successful.';
 export const COPY_SUCCESS = 'Copy successful.';
 export const RECALCULATED = 'Plan. Date(s) have been recalculated.';
-export const CONFIRM_DELETE_REGIME = 'Do you wish to delete this treatment regime?';
-export const CONFIRM_DELETE_ACTIVITY = 'Do you wish to delete this activity?';
+const CONFIRM_DELETE_REGIME = 'Do you wish to delete this treatment regime?';
+const CONFIRM_DELETE_ACTIVITY = 'Do you wish to delete this activity?';
 
 const EMPTY_ACTIVITY: ActivitySaveRequest = {
   treatmentRegimeActivityId: null,
@@ -75,7 +74,7 @@ const EMPTY_ACTIVITY: ActivitySaveRequest = {
 const toError = (e: unknown) => (e instanceof Error ? e : new Error(String(e)));
 
 /** The legacy `TreatmentRegimeDetailsFieldManager.getObjectiveCodes_1_2_3`: the three joined with a space. */
-export const objectives = (a: RegimeActivity) =>
+const objectives = (a: RegimeActivity) =>
   `${a.silvObjectiveCode1} ${a.silvObjectiveCode2} ${a.silvObjectiveCode3}`;
 
 const CodeSelect: FC<{

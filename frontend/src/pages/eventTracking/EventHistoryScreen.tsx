@@ -33,15 +33,15 @@ import { useBack } from './useBack';
 import './eventTracking.scss';
 
 /** RESULTS610 actions (webade-action-grants.csv). */
-export const A610 = 'RESULTS610EVENTTRACKHISTACTION';
-export const A610_DETAILS = `${A610}/Details`;
-export const A610_DETAILS_314 = `${A610}/Details314`;
-export const A610_DESCRIPTION = 'RESULTS610EVENTTRACKHISTDESCRACTION';
-export const A615 = 'RESULTS615EVENTTRACKDETACTION';
-export const A314 = 'RESULTS314STDSHISTORYDETAILACTION';
+const A610 = 'RESULTS610EVENTTRACKHISTACTION';
+const A610_DETAILS = `${A610}/Details`;
+const A610_DETAILS_314 = `${A610}/Details314`;
+const A610_DESCRIPTION = 'RESULTS610EVENTTRACKHISTDESCRACTION';
+const A615 = 'RESULTS615EVENTTRACKDETACTION';
+const A314 = 'RESULTS314STDSHISTORYDETAILACTION';
 
 /** Where Back goes when there is no in-app page to return to. */
-export const fallbackBack = (owner: EventOwner) =>
+const fallbackBack = (owner: EventOwner) =>
   owner.type === 'O' ? openingPath(owner.openingId) : '/event-tracking/standards';
 
 /**

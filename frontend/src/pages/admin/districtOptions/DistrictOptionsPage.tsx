@@ -22,14 +22,14 @@ import {
 } from './districtOptionsApi';
 import './districtOptions.scss';
 
-export const GO = `${A515}/Go`;
-export const SAVE = `${A515}/Save`;
+const GO = `${A515}/Go`;
+const SAVE = `${A515}/Save`;
 
 /** Legacy text, verbatim. */
 export const SAVE_SUCCESS = 'Save successful.';
 
 /** RESULTS_DISTRICT_PROFILE.INBOX_NOTIFIER_EMAIL_ADDRESS is VARCHAR2(100) (the legacy field allowed 128). */
-export const EMAIL_MAX = 100;
+const EMAIL_MAX = 100;
 
 const toError = (e: unknown) => (e instanceof Error ? e : new Error(String(e)));
 

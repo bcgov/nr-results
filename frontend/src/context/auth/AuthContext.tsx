@@ -1,4 +1,4 @@
-import { createContext, type ReactNode } from 'react';
+import { createContext } from 'react';
 
 import type { FamLoginUser, LoginProvider } from './types';
 
@@ -32,10 +32,6 @@ export type AuthContextType = {
    * no usable code or its state has already been consumed.
    */
   completeLogin: () => Promise<void>;
-};
-
-export type AuthProviderProps = {
-  children: ReactNode;
 };
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);

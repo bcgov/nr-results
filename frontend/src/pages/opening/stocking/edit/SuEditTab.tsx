@@ -82,7 +82,7 @@ export const A = {
   searchBgc: `${SCREEN}/searchBgc`,
 } as const;
 
-export const CONFIRM_DELETE = 'Are you sure you want to delete?';
+const CONFIRM_DELETE = 'Are you sure you want to delete?';
 
 const FORM_SU = 'su311-su';
 const FORM_LAYER = 'su311-layer';

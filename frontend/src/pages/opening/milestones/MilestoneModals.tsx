@@ -9,7 +9,7 @@ export const AUTHORIZATION_TEXT =
   'and I confirm that I have the appropriate professional designation to make this submission.';
 
 /** getUndeclareReason.jsp texts, verbatim (including the legacy "maximun" and the missing space). */
-export const UNDECLARE_MAX = 1980;
+const UNDECLARE_MAX = 1980;
 export const UNDECLARE_TOO_LONG =
   'The undeclare note exceeds the maximun of 1980 characters allowed.' +
   'Press Ok to truncate the note or Cancel to edit the note';

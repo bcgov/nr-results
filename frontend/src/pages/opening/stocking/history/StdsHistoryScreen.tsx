@@ -12,7 +12,7 @@ import { getStdsHistory, type StdsHistory313Row } from './historyApi';
 import '../StockingStandards.scss';
 
 /** Legacy pg:pager maxPageItems. */
-export const PAGE_SIZE = 50;
+const PAGE_SIZE = 50;
 
 /**
  * RESULTS313 Stocking Standards History (legacy results313StdsHistory.jsp, docs/legacy/screens.md

@@ -60,11 +60,11 @@ export const SCREEN = 'RESULTS321OPENFORESTCOVEDITACTION';
 export const SAVE = `${SCREEN}/Save`;
 
 /** Dirty-form id (legacy multiformSaveCheck). */
-export const FORM_ID = 'forest-cover-edit';
+const FORM_ID = 'forest-cover-edit';
 
 /** Legacy texts, verbatim. */
-export const CONFIRM_DELETE = 'Are you sure you want to delete?';
-export const CONFIRM_COMMENTS =
+const CONFIRM_DELETE = 'Are you sure you want to delete?';
+const CONFIRM_COMMENTS =
   'If you have made changes to this forest cover, you must save them before navigating to another page. Click Cancel to return to Forest Cover Edit and save your changes, or click Ok to continue to the comments screen.';
 
 type Message = { kind: 'success' | 'error'; text: string };

@@ -32,7 +32,7 @@ export interface Declared {
 const has = (s: string | null | undefined) => !!s && s.trim() !== '';
 
 /** getEnableChildPanels: off in MIN (the header regime GET never sets). SU and Max Soil Disturbance. */
-export const childPanels = (mode: Su311Code) => mode !== 'MIN';
+const childPanels = (mode: Su311Code) => mode !== 'MIN';
 
 export interface FieldLocks {
   childPanels: boolean;

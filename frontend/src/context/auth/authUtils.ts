@@ -53,7 +53,7 @@ const FAM_SIDECAR_PREFIX = 'FAM:';
  * reports `bceidbusiness`. Falls back to the `preferred_username` suffix, which
  * is always present. Anything else is left undefined rather than guessed at.
  */
-export const parseIdpProvider = (profile: KeycloakProfile): IdpProviderType | undefined => {
+const parseIdpProvider = (profile: KeycloakProfile): IdpProviderType | undefined => {
   const raw = (
     profile.identity_provider ??
     profile.preferred_username?.split('@')[1] ??
@@ -72,7 +72,7 @@ export const parseIdpProvider = (profile: KeycloakProfile): IdpProviderType | un
  * `resource_access.<azp>.roles`, which is where stock Keycloak puts them —
  * which one appears depends on the realm's mappers, so both are read.
  */
-export const extractRoles = (profile: KeycloakProfile | undefined): string[] => {
+const extractRoles = (profile: KeycloakProfile | undefined): string[] => {
   if (!profile) return [];
   let roles: string[] = [];
   if (Array.isArray(profile.client_roles) && profile.client_roles.length > 0) {
@@ -175,7 +175,7 @@ export const parseToken = (profile: KeycloakProfile | undefined): FamLoginUser |
  * FOREST_CLIENT scopes it carries (so the org picker can list them), or null
  * for an unscoped (ministry) grant. FAM: sidecars are skipped.
  */
-export function parsePrivileges(input: string[]): USER_PRIVILEGE_TYPE {
+function parsePrivileges(input: string[]): USER_PRIVILEGE_TYPE {
   const result: USER_PRIVILEGE_TYPE = {};
   for (const item of input) {
     if (item.startsWith(FAM_SIDECAR_PREFIX)) continue;

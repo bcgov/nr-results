@@ -120,5 +120,3 @@ export const StandardsPickerModal: FC<StandardsPickerModalProps> = ({
     </Modal>
   );
 };
-
-export default StandardsPickerModal;

@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 
 import { useMe } from '@/context/me/useMe';
 import { defaultCriteria } from '@/context/opening/OpeningProvider';
-import UnsavedChangesProvider from '@/context/unsaved/UnsavedChangesProvider';
+import { UnsavedChangesProvider } from '@/context/unsaved/UnsavedChangesProvider';
 import { useUnsavedChanges } from '@/context/unsaved/useUnsavedChanges';
 import PageLayout from '@/pages/PageLayout';
 import type { Tombstone, TombstoneKeys } from '@/services/openingTombstone';

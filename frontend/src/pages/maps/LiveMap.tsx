@@ -16,7 +16,7 @@ import {
 import type { MapExtent, MapLayer } from './mapsApi';
 
 /** Leaflet bounds `[[south, west], [north, east]]` of a WGS84 extent. */
-export const toBounds = (e: MapExtent): [[number, number], [number, number]] => [
+const toBounds = (e: MapExtent): [[number, number], [number, number]] => [
   [e.minY, e.minX],
   [e.maxY, e.maxX],
 ];

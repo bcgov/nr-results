@@ -16,7 +16,7 @@ import { extCodeDescription } from '@/services/codeLists';
 
 import type { LayerValues, Su311Species } from './su311Api';
 
-export const LAYER_FIELDS: [keyof LayerValues, string, number][] = [
+const LAYER_FIELDS: [keyof LayerValues, string, number][] = [
   ['targetStocking', 'Well Spaced Trees/ha - Target', 5],
   ['minHorizontalDistance', 'Min Horiz (m)', 4],
   ['minPrefStockingStandard', 'Min Pref', 5],

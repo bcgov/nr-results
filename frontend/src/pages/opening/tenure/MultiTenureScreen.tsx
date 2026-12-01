@@ -38,7 +38,7 @@ export const UPDATE = `${SCREEN}/Update`;
 export const DELETE = `${SCREEN}/Delete`;
 
 /** Dirty-form id of the edit area (legacy multiformSaveCheck on Save). */
-export const FORM_ID = 'multi-tenure-edit';
+const FORM_ID = 'multi-tenure-edit';
 
 /** Legacy texts, verbatim. */
 export const SAVE_SUCCESS = 'Save successful.';
@@ -46,7 +46,7 @@ export const DELETE_SUCCESS = 'Delete successful.';
 export const CONFIRM_DELETE = 'Are you sure you want to delete?';
 
 /** Legacy `pg:pager maxPageItems="4"`. */
-export const PAGE_SIZE = 4;
+const PAGE_SIZE = 4;
 
 /** `Results305MultiTenureForm.getSaveEnabled`: buttons off for Retired / Amalgamated openings. */
 const LOCKED_STATUSES = ['RET', 'AMG'];

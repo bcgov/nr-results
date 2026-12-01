@@ -36,7 +36,7 @@ const COLUMNS: ReadonlyArray<[keyof Map336Row, string, boolean]> = [
 ];
 
 /** results336Map.jsp polygon table (repeated values blanked by the server, as legacy). */
-export const PolygonTable: FC<{ rows: Map336Row[] }> = ({ rows }) =>
+const PolygonTable: FC<{ rows: Map336Row[] }> = ({ rows }) =>
   rows.length === 0 ? (
     <NoRecords compact body="No forest cover polygons have been recorded for this opening." />
   ) : (

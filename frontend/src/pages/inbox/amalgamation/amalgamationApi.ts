@@ -13,7 +13,7 @@ export interface AmalgamationOpeningRow {
   primaryInd: string | null;
 }
 
-export interface AmalgamationPreApproval {
+interface AmalgamationPreApproval {
   resultsInboxPreviewId: number;
   previewerUserid: string | null;
   datePreviewed: string | null;

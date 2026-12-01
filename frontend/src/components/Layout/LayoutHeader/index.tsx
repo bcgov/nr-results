@@ -34,5 +34,3 @@ export const LayoutHeader: FC = () => {
     </Header>
   );
 };
-
-export default LayoutHeader;

@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
-import UnsavedChangesProvider from '@/context/unsaved/UnsavedChangesProvider';
+import { UnsavedChangesProvider } from '@/context/unsaved/UnsavedChangesProvider';
 
 import AnnualSilvScreen from './AnnualSilvScreen';
 

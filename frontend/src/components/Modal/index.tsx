@@ -56,5 +56,3 @@ const Modal = forwardRef<HTMLDivElement, ModalProps>((props, ref) => {
 Modal.displayName = 'Modal';
 
 export { Modal };
-export type { ModalProps };
-export default Modal;

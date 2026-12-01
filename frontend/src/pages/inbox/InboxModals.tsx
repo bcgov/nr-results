@@ -16,7 +16,7 @@ export const ACCEPT_TEXT =
 export const APPROVE_AMENDMENT_TEXT = 'About to Approve an Amendment. Do you wish to proceed?';
 export const APPROVE_STANDARDS_TEXT =
   'About to Approve a Standards Proposal. Do you wish to proceed?';
-export const PRE_APPROVE_TEXT = 'About to Pre-Approve an Amendment. Do you wish to proceed?';
+const PRE_APPROVE_TEXT = 'About to Pre-Approve an Amendment. Do you wish to proceed?';
 export const DELETE_TEXT = 'Are you sure you want to delete?';
 
 /** A yes / no confirmation (confirmAccept / confirmAmendmentApprove / confirmStandardApprove / confirmDelete). */

@@ -51,7 +51,7 @@ const PROJECT_FORM = 'proj525-project';
 const UNIT_FORM = 'proj525-unit';
 
 /** Legacy results525MaintainProject.jsp confirm texts. */
-export const CONFIRM_DELETE_PROJECT = 'Do you wish to delete this Project?';
+const CONFIRM_DELETE_PROJECT = 'Do you wish to delete this Project?';
 export const CONFIRM_REMOVE_COMPLETED =
   'This Activity has results entered.  Do you still wish to remove it from the Project?';
 

@@ -73,9 +73,9 @@ import {
  * from the form position, wrong after page 1).
  */
 
-export const PAGE_SIZE = 100;
+const PAGE_SIZE = 100;
 const ACTION = 'RESULTS201INBOXSRCHACTION';
-export const PERSIST_KEY = 'results:inboxSearch';
+const PERSIST_KEY = 'results:inboxSearch';
 
 /** Hard-coded legacy status options (APP is refused by the noApp validator). */
 const STATUSES: [string, string][] = [

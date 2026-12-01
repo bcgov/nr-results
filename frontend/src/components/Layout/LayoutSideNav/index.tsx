@@ -136,5 +136,3 @@ export const LayoutSideNav: FC = () => {
     </SideNav>
   );
 };
-
-export default LayoutSideNav;

@@ -11,7 +11,7 @@ import { useBack } from './useBack';
  * results335Spmap.jsp: more than 6 SUs list vertically (one row per SU, Total last); otherwise
  * the table is transposed (one column per SU, a Total column last).
  */
-export const UnitsTable: FC<{ units: Map335Unit[]; totalNar: string }> = ({ units, totalNar }) =>
+const UnitsTable: FC<{ units: Map335Unit[]; totalNar: string }> = ({ units, totalNar }) =>
   units.length > 6 ? (
     <div className="results-map__table-wrap">
       <table className="results-map__table">

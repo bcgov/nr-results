@@ -4,7 +4,6 @@ import type { CodeEntry } from '@/services/codeLists';
 import type { RegimeClient, RegimeView } from '@/pages/inbox/standards/standardsApi';
 
 /** Legacy WebADE screen actions; buttons are `${SCREEN}/<label>`. */
-export const A505 = 'RESULTS505STDSPROPOSALACTION';
 export const A205 = 'RESULTS205STDSPROPOSALACTION';
 
 /** Backend Std505Screen.Buttons: legacy StandardsButtonManager, computed and enforced server-side. */
@@ -23,7 +22,7 @@ export interface Std505Buttons {
 }
 
 /** New-regime defaults (legacy setDefaults). */
-export interface Std505Defaults {
+interface Std505Defaults {
   regenObligationInd: string;
   clients: RegimeClient[];
   orgUnitNos: number[];
@@ -109,7 +108,7 @@ export interface ChildRevision {
 }
 
 /** RESULTS205 entered from RESULTS501 (backend Std205ReviewService). */
-export interface Std205ReviewButtons {
+interface Std205ReviewButtons {
   copyEnabled: boolean;
   saveEnabled: boolean;
   editEnabled: boolean;

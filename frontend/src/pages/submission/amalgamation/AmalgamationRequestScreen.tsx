@@ -38,7 +38,7 @@ import {
 } from './amalgamationRequestApi';
 
 /** Legacy screen action; buttons are `${A345}/<label>` (webade-action-grants.csv). */
-export const A345 = 'RESULTS345OPENAMALGACTION';
+const A345 = 'RESULTS345OPENAMALGACTION';
 export const A = {
   go: `${A345}/Go`,
   clear: `${A345}/Clear`,

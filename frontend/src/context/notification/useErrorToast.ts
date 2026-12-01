@@ -10,7 +10,7 @@ export type ToastableMessage = { kind: string; text: string };
 const TITLE_RULES = 'Please correct the following';
 
 /** Toast text for a failed request: the legacy rule messages one per line, or the single message. */
-export function failureToast(failure: Error): { title: string; subtitle?: string } {
+function failureToast(failure: Error): { title: string; subtitle?: string } {
   const rules = failure instanceof ApiRuleFailure ? failure.rules : [];
   return rules.length > 0
     ? { title: TITLE_RULES, subtitle: rules.map((r) => r.message).join('\n') }

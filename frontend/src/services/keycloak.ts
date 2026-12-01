@@ -39,7 +39,7 @@ export const KC_IDP_HINTS: Record<LoginProvider, string> = {
 };
 
 /** Path the realm redirects back to after a successful sign-in. */
-export const AUTH_CALLBACK_PATH = '/authCallback';
+const AUTH_CALLBACK_PATH = '/authCallback';
 
 /**
  * How close to expiry an access token may get before it is renewed.
@@ -50,7 +50,7 @@ export const AUTH_CALLBACK_PATH = '/authCallback';
  * to cover a slow renewal and clock skew between browser and Keycloak, without
  * renewing so eagerly that the refresh token rotates for no reason.
  */
-export const RENEW_WHEN_SECONDS_LEFT = 60;
+const RENEW_WHEN_SECONDS_LEFT = 60;
 
 let userManager: UserManager | null = null;
 
@@ -103,7 +103,7 @@ export const getUserManager = (): UserManager => {
  * already means there is life left even when the remaining seconds are not to
  * hand. Only when neither says anything is renewing the safer guess.
  */
-export const needsRenewal = (user: Pick<User, 'expired' | 'expires_in'>): boolean => {
+const needsRenewal = (user: Pick<User, 'expired' | 'expires_in'>): boolean => {
   const secondsLeft = user.expires_in;
   if (secondsLeft === undefined) {
     return user.expired !== false;
@@ -165,7 +165,7 @@ export const forceRenew = async (
  * Siteminder's logoff endpoint for the realm in use: the production one for the
  * production realm, the test one for dev and test.
  */
-export const siteminderLogoffUrl = (keycloakUrl: string): string => {
+const siteminderLogoffUrl = (keycloakUrl: string): string => {
   let host = '';
   try {
     host = new URL(keycloakUrl).host;

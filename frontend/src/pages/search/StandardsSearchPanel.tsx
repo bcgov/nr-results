@@ -26,7 +26,7 @@ import { pickBec } from '@/services/bgcSearch';
 import './StandardsSearchPanel.scss';
 
 /** Legacy WebADE screen action; buttons are `${ACTION}/<label>`. */
-export const STANDARDS_SEARCH_ACTION = 'RESULTS501STDSSRCHACTION';
+const STANDARDS_SEARCH_ACTION = 'RESULTS501STDSSRCHACTION';
 const ACTION = STANDARDS_SEARCH_ACTION;
 
 const label = (code: string, description: string) => `${code} - ${description}`;
@@ -73,7 +73,7 @@ const COLUMNS: Column<StandardsSearchRow>[] = [
   { key: 'fspIdList', header: 'FSP ID', render: (r) => <FspLinks row={r} /> },
 ];
 
-export interface StandardsSearchPanelProps {
+interface StandardsSearchPanelProps {
   /** Lookup mode (legacy `searchStandards` sub-search): rows offer Select. */
   onSelect?: (row: StandardsSearchRow) => void;
   /** Keep criteria and results for the tab (menu screens only). */

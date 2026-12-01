@@ -50,10 +50,10 @@ import './StockingStandards.scss';
 
 /** `results.web.error.usr.noRecord`. */
 /** `sil.web.usr.database.recordSet.modified.no.params`: the pager pointed past the (shorter) list. */
-export const RECORD_SET_MODIFIED = 'Data has modified, please reload data before making changes.';
+const RECORD_SET_MODIFIED = 'Data has modified, please reload data before making changes.';
 
 /** confirm310AmendmentNoApproval.htm / confirm310AmendmentWithApproval.htm (same text). */
-export const AMENDMENT_ATTESTATION = [
+const AMENDMENT_ATTESTATION = [
   'I wish to change information in a RESULTS opening record. These updates will conform:',
   'for silviculture prescriptions and site plans previously approved under the Forest Practices Code of British Columbia Act, to the requirements of the Forest Practices Code of British Columbia Act section 42.1 and Operational and Site Planning Regulation sections 7.1 and 7.3; and/or the Forest and Range Practices Act sections 189, 191, 192, and/or 197; or,',
   'for site plans developed under the Forest and Range Practices Act, to the requirements of the Forest and Range Practices Act sections 5, 8, 16 and 20, and Forest Planning and Practices Regulation sections 22.1, 29, and 30.',
@@ -62,7 +62,7 @@ export const AMENDMENT_ATTESTATION = [
 ];
 
 /** confirm310SubmitAmendment.htm. */
-export const SUBMIT_ATTESTATION =
+const SUBMIT_ATTESTATION =
   'I hereby confirm that I have the appropriate professional certification and authorization of the agreement holder or the person holding the silviculture obligations for this block to make the following stocking standards amendment proposal.';
 
 /** The 311 mode buttons in legacy order, with their labels. */

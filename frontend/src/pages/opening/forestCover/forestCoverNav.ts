@@ -1,5 +1,5 @@
 /** Legacy WebADE actions of the forest cover view screens; buttons are `${SCREEN}/<label>`. */
-export const A320 = 'RESULTS320FORESTCOVSUMMACTION';
+const A320 = 'RESULTS320FORESTCOVSUMMACTION';
 export const A320_DETAILS = `${A320}/Details`;
 export const A320_NEW = `${A320}/fcNew`;
 export const A320_HISTORY = `${A320}/fcHistory`;

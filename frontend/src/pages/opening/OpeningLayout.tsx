@@ -5,7 +5,7 @@ import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from
 import { useMe } from '@/context/me/useMe';
 import OpeningProvider from '@/context/opening/OpeningProvider';
 import { useOpening } from '@/context/opening/useOpening';
-import UnsavedChangesProvider from '@/context/unsaved/UnsavedChangesProvider';
+import { UnsavedChangesProvider } from '@/context/unsaved/UnsavedChangesProvider';
 import {
   DEFAULT_OPENING_TAB,
   firstAllowedTab,

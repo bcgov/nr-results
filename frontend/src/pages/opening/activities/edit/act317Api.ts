@@ -3,7 +3,7 @@ import { apiFetch } from '@/services/apiFetch';
 import type { TombstoneKeyCheck } from '@/services/openingTombstone';
 
 /** Backend opening.activity.maintain.Act317Views.StockRow (RESULTS_PLANTING_STOCK_OBJ). */
-export interface Act317StockRow {
+interface Act317StockRow {
   plantRsltSeqNo: number;
   silvTreeSpeciesCode: string;
   silvTreeSpeciesDesc: string;
@@ -60,7 +60,7 @@ export interface Act317Activity {
   plantingStock: Act317StockRow[];
 }
 
-export interface UiMessage {
+interface UiMessage {
   kind: 'INFO' | 'ERROR';
   text: string;
 }

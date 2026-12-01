@@ -11,7 +11,7 @@ import { MeContext, type Me } from './MeContext';
  * WebADE actions they may perform) once signed in, and again whenever the
  * active org changes, because a client-scoped user's grants depend on it.
  */
-export const MeProvider: FC<{ children: ReactNode }> = ({ children }) => {
+const MeProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const { isLoggedIn } = useAuth();
   const { activeOrgClientNumber } = useOrg();
   const [me, setMe] = useState<Me | null>(null);

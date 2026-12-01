@@ -43,7 +43,7 @@ const MAX_LINE_LENGTH = 240;
  * True when `text` looks like a raw/technical error dump rather than a
  * human-readable message: a technical marker, or a line too long to be a message.
  */
-export function isTechnicalError(text: string): boolean {
+function isTechnicalError(text: string): boolean {
   const t = text.trim();
   if (!t) return false;
   if (TECHNICAL_MARKERS.some((re) => re.test(t))) return true;

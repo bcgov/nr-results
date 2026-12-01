@@ -101,7 +101,7 @@ export function firstAllowedTab(
  * when the segment after the id is not a tab.
  */
 /** Entry action of RESULTS302 Add New Opening (`/openings/new`). */
-export const ADD_OPENING_ACTION = 'RESULTS302ADDOPENINGACTION';
+const ADD_OPENING_ACTION = 'RESULTS302ADDOPENINGACTION';
 
 export function matchOpeningPath(
   pathname: string,

@@ -3,7 +3,7 @@ import { apiFetch } from '@/services/apiFetch';
 import type { Tombstone, TombstoneKeyCheck, TombstoneKeys } from '@/services/openingTombstone';
 
 /** Backend opening.relief.Frpa108Views (RESULTS108 FRPA s.108 Application). Texts are legacy's ('' = NULL). */
-export interface Option {
+interface Option {
   code: string;
   description: string;
 }
@@ -75,13 +75,13 @@ export interface Application {
   attachments: Attachment[];
 }
 
-export interface AmendedSu {
+interface AmendedSu {
   standardsUnitId: string;
   stockingStandardUnitId: number;
   amendUpdatedInd: string;
 }
 
-export interface PreApproval {
+interface PreApproval {
   previewId: number;
   previewerUserid: string;
   datePreviewed: string;
@@ -89,7 +89,7 @@ export interface PreApproval {
 }
 
 /** Legacy Results108FRPAAppForm button rules, computed by the server for the caller. */
-export interface Buttons {
+interface Buttons {
   /** Role and opening security alone (Save after Add New). */
   maintain: boolean;
   save: boolean;
@@ -100,7 +100,7 @@ export interface Buttons {
   preApproveVisible: boolean;
 }
 
-export interface UiMessage {
+interface UiMessage {
   kind: 'INFO' | 'ERROR';
   text: string;
 }

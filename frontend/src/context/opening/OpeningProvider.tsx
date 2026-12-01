@@ -33,7 +33,7 @@ export function defaultCriteria(me: Me | null): TombstoneKeys {
  * tombstone already (e.g. the result of a Go, passed in navigation state, so
  * a licensee/client search keeps showing what it matched as legacy did).
  */
-export const OpeningProvider: FC<{
+const OpeningProvider: FC<{
   openingId: string | undefined;
   tab: OpeningTab | undefined;
   initial?: Tombstone | null;

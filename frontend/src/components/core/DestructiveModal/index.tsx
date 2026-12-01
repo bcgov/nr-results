@@ -78,5 +78,3 @@ export const DestructiveModal: FC<DestructiveModalProps> = ({
     </Modal>
   );
 };
-
-export default DestructiveModal;

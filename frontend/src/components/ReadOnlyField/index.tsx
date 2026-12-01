@@ -17,7 +17,7 @@ type Props = {
  * `.results-form-grid`) a value row as tall as an input, so read-only and
  * editable fields line up across a row. Styles: styles/_forms.scss.
  */
-export const ReadOnlyField: FC<Props> = ({
+const ReadOnlyField: FC<Props> = ({
   label,
   children,
   compact,

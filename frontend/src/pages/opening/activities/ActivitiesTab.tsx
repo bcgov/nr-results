@@ -24,7 +24,7 @@ const Gate: FC<{ action: string; children: ReactNode }> = ({ action, children })
  * `:atuId`: loads the activity and replaces the URL with its screen, as legacy 315 Details chose it (DN to
  * RESULTS316, anything else to RESULTS317). The RESULTS105 search links here.
  */
-export const AtuResolver: FC = () => {
+const AtuResolver: FC = () => {
   const { openingId } = useOpening();
   const { atuId = '' } = useParams();
   const id = /^\d+$/.test(atuId) ? Number(atuId) : null;

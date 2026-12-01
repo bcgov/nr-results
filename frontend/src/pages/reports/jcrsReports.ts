@@ -10,7 +10,7 @@ export interface JcrsReport {
 }
 
 /** The folder legacy appended to `jcrs-report-url` (menu.jsp). */
-export const JCRS_FOLDER = '/JCRS/RESULTS/Reports';
+const JCRS_FOLDER = '/JCRS/RESULTS/Reports';
 
 /**
  * Legacy `jcrs-report-url + "&folderUri=/JCRS/RESULTS/Reports"`. A configured URL that already names a folder is

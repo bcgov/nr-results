@@ -12,7 +12,7 @@ import type { ProjectRow } from './projectsApi';
  * Projects Search as a lookup, pre-filled as legacy clearSearch did (the activity's base as Project Type, the
  * typed Project Id, then the defaults), and returns the picked row (its `projectId` goes into the field).
  */
-export const ProjectLookupModal: FC<{
+const ProjectLookupModal: FC<{
   onSelect: (row: ProjectRow) => void;
   /** The calling activity's base (Project Type criterion). */
   silvBaseCode?: string;

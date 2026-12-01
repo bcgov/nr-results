@@ -157,7 +157,7 @@ export const baseEnabled = (base: string) => base === '';
  * The grid's blank row: PL rows default CBST Yes, the first DS row No (the JSPs); rows added by
  * createNextPlantingStockRow / blanked by deletePlantingStockRow check Yes (updateElement).
  */
-export function blankRow(cbst: 'Y' | 'N' = 'Y'): Act317StockInput {
+function blankRow(cbst: 'Y' | 'N' = 'Y'): Act317StockInput {
   return {
     silvTreeSpeciesCode: '',
     numberPlanted: '',

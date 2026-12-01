@@ -3,7 +3,7 @@ import type { Me } from '@/context/me/MeContext';
 import type { Criteria, Header, Row, SaveRequest } from './annualSilvApi';
 
 /** Legacy screen action; buttons are `${A341}/<label>` (webade-action-grants.csv). */
-export const A341 = 'RESULTS341ANNUALSILVACCOMPACTION';
+const A341 = 'RESULTS341ANNUALSILVACCOMPACTION';
 export const A = {
   go: `${A341}/Go`,
   save: `${A341}/Save`,

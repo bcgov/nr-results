@@ -1,11 +1,10 @@
 import type { ChangeMode, Ssu310Unit } from './stockingApi';
 
 /** RESULTS310 screen entry action. */
-export const A310 = 'RESULTS310STOCKINGSTDSACTION';
+const A310 = 'RESULTS310STOCKINGSTDSACTION';
 export const A310_VARIATION = `${A310}/Approved Variation`;
 /** Site Plan Amendment's enable check used this label ("Minor Amendment"); the request was "Site Plan Amendment". */
 export const A310_MINOR = `${A310}/Minor Amendment`;
-export const A310_SITE_PLAN = `${A310}/Site Plan Amendment`;
 export const A310_CORRECTION = `${A310}/Correction`;
 export const A310_MAJOR = `${A310}/Major Amendment`;
 export const A310_AMENDMENT_REQUEST = `${A310}/Amendment Request`;

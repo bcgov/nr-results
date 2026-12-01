@@ -45,7 +45,7 @@ interface StatusTagProps {
  * FSP status pill, shared across every list page so the size, shape, and
  * colour palette are identical everywhere.
  */
-export const StatusTag: FC<StatusTagProps> = ({ status, variant, className }) => (
+const StatusTag: FC<StatusTagProps> = ({ status, variant, className }) => (
   <span
     className={`bc-status-tag bc-status-tag--${variant ?? statusVariant(status)}${
       className ? ` ${className}` : ''

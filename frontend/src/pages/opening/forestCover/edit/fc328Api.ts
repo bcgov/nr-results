@@ -78,7 +78,7 @@ export interface Fc328Polygon {
   layers: Fc328LayerRow[];
 }
 
-export interface Fc328SuOption {
+interface Fc328SuOption {
   stockingStandardUnitId: string;
   standardsUnitId: string;
 }

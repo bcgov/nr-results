@@ -53,17 +53,17 @@ import {
 import './OpeningInquiryScreen.scss';
 
 /** Dirty-form id (legacy multiformSaveCheck). */
-export const FORM_ID = 'opening-inquiry';
+const FORM_ID = 'opening-inquiry';
 
 /** Legacy confirmRetire() text, verbatim. */
 export const CONFIRM_RETIRE =
   'This will set the status of the opening to Retired.  Are you sure you want to retire the opening?';
 
 /** The 302 Add New Opening route (registered in App.tsx). */
-export const ADD_OPENING_PATH = '/openings/new';
+const ADD_OPENING_PATH = '/openings/new';
 
 /** The editable fields as loaded (legacy saveBean). */
-export function editOf(d: OpeningInquiry, t: Tombstone): InquiryEdit {
+function editOf(d: OpeningInquiry, t: Tombstone): InquiryEdit {
   return {
     openingNumber1: d.openingNumber1,
     openingNumber2: d.openingNumber2,
@@ -134,7 +134,7 @@ const CodeSelect: FC<{
  * RESULTS301 Opening Inquiry (tab "inquiry"): the opening header below the
  * tombstone, with Save, Delete, Add and Retire (legacy results301OpeningInquiry.jsp).
  */
-export const OpeningInquiryScreen: FC = () => {
+const OpeningInquiryScreen: FC = () => {
   const navigate = useNavigate();
   const { me, can } = useMe();
   const { openingId, tombstone, keyCheck, reload, saveEnabled: saveEnabledFor } = useOpening();

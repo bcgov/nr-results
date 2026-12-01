@@ -153,5 +153,3 @@ export const CommentRoutes: FC<CommentRoutesProps> = ({
 export const OpeningCommentRoutes: FC = () => (
   <CommentRoutes owner={{ source: 'OPEN' }} exitTo=".." summary />
 );
-
-export default OpeningCommentRoutes;

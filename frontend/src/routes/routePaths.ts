@@ -51,7 +51,7 @@ export type MenuSection = {
   items: MenuLeaf[];
 };
 
-export const NAV: MenuSection[] = [
+const NAV: MenuSection[] = [
   {
     id: 'search',
     label: 'Search',
