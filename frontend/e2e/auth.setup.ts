@@ -6,6 +6,13 @@ import { freshTotp } from './totp';
 import { SESSION_STORAGE_STATE, STORAGE_STATE } from './utils';
 
 /**
+ * Where the test user lands after sign-in (routes/access.ts defaultRoute): '/search/...' for the main roles,
+ * '/projects/search' for a project-only role.
+ */
+const LANDINGS = ['/search', '/projects'];
+const isLanding = (pathname: string): boolean => LANDINGS.some((p) => pathname.startsWith(p));
+
+/**
  * Auth setup. Runs once per `playwright test` invocation, as a dependency of
  * every browser project. Three behaviours, in priority order:
  *
@@ -62,7 +69,7 @@ const fillSecret = async (locator: Locator, value: string): Promise<void> => {
 const completeTotpChallenge = async (page: Page, secret: string): Promise<void> => {
   const codeInput = page.locator('input[name="otc"], #idTxtBx_SAOTCC_OTC').first();
   const otherWay = page.locator('#signInAnotherWay').first();
-  const backToApp = page.waitForURL((url) => url.pathname.startsWith(LANDING), {
+  const backToApp = page.waitForURL((url) => isLanding(url.pathname), {
     timeout: 30_000,
   });
 
@@ -110,7 +117,7 @@ const finishPostMfaPrompts = async (page: Page, idirUser: string): Promise<void>
 
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
-    if (new URL(page.url()).pathname.startsWith(LANDING)) return;
+    if (isLanding(new URL(page.url()).pathname)) return;
 
     if (await pickAccount.isVisible().catch(() => false)) {
       await accountTile.click();
@@ -123,9 +130,6 @@ const finishPostMfaPrompts = async (page: Page, idirUser: string): Promise<void>
     }
   }
 };
-
-/** Where the internal test user lands after sign-in (routes/access.ts). */
-const LANDING = '/search';
 
 setup('authenticate via IDIR', async ({ page, context }) => {
   // Both halves are required. The tokens live in sessionStorage, so a stale
@@ -170,14 +174,12 @@ setup('authenticate via IDIR', async ({ page, context }) => {
   // app. The route passes through /authCallback, where the authorization code
   // is exchanged, then `/` sends the (internal) test user on to /search.
   // Interactive flow gets 5 min for a human; programmatic gets 2.
-  await page.waitForURL((url) => url.pathname.startsWith(LANDING), {
+  await page.waitForURL((url) => isLanding(url.pathname), {
     timeout: programmatic ? 2 * 60_000 : 5 * 60_000,
   });
 
-  // Sanity check: the side menu should render once auth + roles resolve.
-  // Inbox is the first universally-visible top-level entry for any internal
-  // FSP user, so it's the simplest "auth landed cleanly" signal.
-  await expect(page.getByTestId('side-nav-link-Inbox')).toBeVisible({
+  // Sanity check: the side menu renders once auth + roles resolve.
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible({
     timeout: 30_000,
   });
 

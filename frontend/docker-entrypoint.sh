@@ -34,13 +34,21 @@ window.config = {
   // Backend API base — read by src/services/apiFetch.ts
   VITE_API_BASE_URL: "$(escape "${VITE_API_BASE_URL:-/api}")",
   // Display / theming
-  VITE_APP_NAME: "$(escape "${VITE_APP_NAME:-Reporting Silviculture Updates and Land status Tracking System}")",
+  VITE_APP_NAME: "$(escape "${VITE_APP_NAME:-Reporting Silviculture Updates and Land Status Tracking System}")",
   // Mailbox for access requests on the Landing page. Empty shows a neutral message.
   VITE_ACCESS_REQUEST_EMAIL: "$(escape "${VITE_ACCESS_REQUEST_EMAIL:-}")",
   // Mailbox behind the side nav's "Report an issue" link. Empty hides it.
   VITE_SUPPORT_EMAIL: "$(escape "${VITE_SUPPORT_EMAIL:-}")",
   // JCRS reports folder (legacy menu "Reports"), opened in a new window.
-  VITE_JCRS_REPORTS_URL: "$(escape "${VITE_JCRS_REPORTS_URL:-}")"
+  VITE_JCRS_REPORTS_URL: "$(escape "${VITE_JCRS_REPORTS_URL:-}")",
+  // FSP Tracking System base URL; FSP ids on Standards Search link to it
+  // (legacy fspts-url). Empty shows them as plain text.
+  VITE_FSPTS_URL: "$(escape "${VITE_FSPTS_URL:-}")",
+  // RESULTS335/336/337/342 live maps: basemap tile URL template ({z}/{y}/{x}); empty uses
+  // the public BC Gov web mercator tile cache (pages/maps/mapConfig.ts).
+  VITE_BASEMAP_URL: "$(escape "${VITE_BASEMAP_URL:-}")",
+  // Legacy MapView (mapview-url); the map screens append &extent=. Empty hides the link.
+  VITE_MAPVIEW_URL: "$(escape "${VITE_MAPVIEW_URL:-}")"
 };
 EOF
 

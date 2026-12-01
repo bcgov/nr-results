@@ -8,9 +8,7 @@
 #   1. BC Gov VPN connected (Oracle reachability comes from the host).
 #   2. backend/src/main/resources/application-local.properties, copied from
 #      application-local.properties.example and filled in (gitignored).
-#   3. backend/src/main/resources/cert/jssecacerts, the Oracle truststore
-#      (see the example file for how to copy it from a pod).
-#   4. frontend/.env, copied from frontend/.env.example.
+#   3. frontend/.env, copied from frontend/.env.example.
 #
 # Usage:
 #   docker compose up                       # backend + frontend
@@ -32,7 +30,6 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: local
       SPRING_CONFIG_IMPORT: optional:file:/app/src/main/resources/application-local.properties
-      TRUSTSTORE_PATH: /app/src/main/resources/cert/jssecacerts
       LOG_FILE: /tmp/app.log
     ports: ["8080:8080"]
     volumes:

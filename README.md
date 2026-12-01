@@ -1,4 +1,4 @@
-# RESULTS — Reporting Silviculture Updates and Land status Tracking System
+# RESULTS — Reporting Silviculture Updates and Land Status Tracking System
 
 The modernized RESULTS application. It replaces the legacy RESULTS web app (`nr-results`,
 Struts/WebADE) and its ESF submission service (`nr-resultsvc`): licensees and ministry staff
@@ -36,7 +36,7 @@ served by Caddy + Coraza       Keycloak         stateless resource server       
 Prerequisites: BC Gov VPN, Docker, Java 21 and Node 24 (for native runs).
 
 1. `cp backend/src/main/resources/application-local.properties.example backend/src/main/resources/application-local.properties` and fill it in
-   (Oracle, Keycloak client id). Put the Oracle truststore at `backend/src/main/resources/cert/jssecacerts`.
+   (Oracle on the plain TCP port 1521, Keycloak client id). No truststore is needed locally; TCPS is OpenShift only.
 2. `cp frontend/.env.example frontend/.env` and set `VITE_KEYCLOAK_CLIENT_ID`.
 3. `docker compose up`, then open <http://localhost:3000>. API docs: <http://localhost:8080/swagger-ui/index.html>.
 

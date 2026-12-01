@@ -1,6 +1,6 @@
 # FSPTS reference architecture (blueprint for nr-results-new)
 
-This document describes how the modernised **FSPTS** app (`/Users/marcovilleneuve/IdeaProjects/nr-fsp-new`, repo `bcgov/nr-fspts`) is built, so that the RESULTS modernisation can reuse the same patterns.
+This document describes how the modernised **FSPTS** app (`nr-fsp-new`, repo `bcgov/nr-fspts`) is built, so that the RESULTS modernisation can reuse the same patterns.
 
 Every path below is relative to the root of `nr-fsp-new` unless stated otherwise. Backend Java paths use the prefix
 `backend/src/main/java/ca/bc/gov/nrs/fsp/api/`, written here as **`$API/`**. Frontend source is `frontend/src/`, written as **`$FE/`**.
@@ -113,7 +113,7 @@ The OpenShift deployment sets `SPRING_PROFILES_ACTIVE=oracle`, and compose sets 
   spring.datasource.hikari.connection-init-sql=ALTER SESSION SET NLS_NUMERIC_CHARACTERS = '.,' NLS_DATE_FORMAT = 'YYYY-MM-DD'
   ```
   The `connection-init-sql` line matters: the legacy PL/SQL does implicit DATE/VARCHAR conversions and expects ISO dates and `.` as the decimal separator. **RESULTS PL/SQL will almost certainly need the same.**
-- **Truststore, not wallet.** There is no Oracle wallet. A JKS truststore (`/cert/jssecacerts`) is built at pod start by an **init container**, `ghcr.io/bcgov/nr-forest-client/common:prod`, using the env vars `ORACLEDB_HOST`, `ORACLEDB_PORT=1543` and `ORACLEDB_SECRET`. The truststore lives on a per-zone PVC `${NAME}-backend-api-cert-${ZONE}` (netapp-file-standard, RWX, 50Mi). Locally it is copied from a running pod to `backend/src/main/resources/cert/jssecacerts`.
+- **Truststore, not wallet.** There is no Oracle wallet. A JKS truststore (`/cert/jssecacerts`) is built at pod start by an **init container**, `ghcr.io/bcgov/nr-forest-client/common:prod`, using the env vars `ORACLEDB_HOST`, `ORACLEDB_PORT=1543` and `ORACLEDB_SECRET`. The truststore lives on a per-zone PVC `${NAME}-backend-api-cert-${ZONE}` (netapp-file-standard, RWX, 50Mi). Locally none is needed: FSPTS's gitignored `application-local.properties` overrides `spring.datasource.url` with plain TCP (`jdbc:oracle:thin:@//<host>:1521/<service>`).
 - **Security:** `spring.security.oauth2.resourceserver.jwt.issuer-uri=${KEYCLOAK_ISSUER_URI}`, `jwk-set-uri=${KEYCLOAK_ISSUER_URI}/protocol/openid-connect/certs`, `fsp.keycloak.client-id=${KEYCLOAK_CLIENT_ID}` (required, checked as `azp`).
 - **Integrations:** `fsp.user-lookup.*` (base-url, token-url, client-id, client-secret, scope), `fsp.fom.base-url`, `fsp.clamav.*` (enabled, host, port, fail-open, connect-timeout 5s, read-timeout 30s, chunk-size 8192).
 - **Mail:** `spring.mail.host=${SMTP_HOST:apps.smtp.gov.bc.ca}`, port 25, no auth or STARTTLS (source-IP allow-listed relay). Also `fsp.mail.from`, `fsp.mail.send-enabled=${EMAIL_SEND_ENABLED:true}` and `fsp.mail.revert-standards-inbox`.
@@ -666,7 +666,7 @@ Because the root filesystem is read-only, the frontend Deployment uses an `initC
 - `backend` runs `maven:3.9.9-amazoncorretto-21-alpine` with `mvn -DskipTests spring-boot:run`, `SPRING_PROFILES_ACTIVE=local,oracle` and `TRUSTSTORE_PATH`. It mounts `./backend` and a `maven-cache` volume and has a healthcheck on `/actuator/health`. There is no hot reload.
 - `frontend` runs `node:22-alpine` with `npm ci --ignore-scripts && npm run dev`, binding Vite to 0.0.0.0. `VITE_DEV_BACKEND_TARGET=http://backend:8080`, HMR is on localhost:3000, and there is an anonymous `node_modules` volume.
 - `caddy` (profile `caddy`) builds `./frontend` and serves it on port 3005, for checking CSP and headers like production.
-- **There is no DB container.** Developers need the BC Gov VPN to reach the shared Oracle, the gitignored `application-local.properties`, and the truststore at `backend/src/main/resources/cert/jssecacerts`.
+- **There is no DB container.** Developers need the BC Gov VPN to reach the shared Oracle, and the gitignored `application-local.properties` (plain-TCP URL on 1521, so no truststore).
 
 ---
 

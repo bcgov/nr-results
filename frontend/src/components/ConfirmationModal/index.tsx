@@ -80,12 +80,12 @@ const ConfirmationModal: FC<ConfirmationModalProps> = ({
       modalHeading={heading}
       passiveModal
       size="sm"
-      className="results-species-modal"
+      className="results-dialog"
       onRequestClose={closeDialog}
       preventCloseOnClickOutside
     >
-      <div className="results-species-modal__form">{children}</div>
-      <div className="results-species-modal__actions">
+      <div>{children}</div>
+      <div className="results-dialog__actions">
         <Button kind="tertiary" disabled={busy} onClick={closeDialog}>
           {cancelLabel}
         </Button>
@@ -101,7 +101,5 @@ const ConfirmationModal: FC<ConfirmationModalProps> = ({
     </Modal>
   );
 };
-
-// Same Carbon spinner shape as the other dialog Save buttons.
 
 export default ConfirmationModal;

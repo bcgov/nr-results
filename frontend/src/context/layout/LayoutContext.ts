@@ -3,6 +3,7 @@ import { createContext } from 'react';
 export type LayoutContextType = {
   isSideNavExpanded: boolean;
   toggleSideNav: () => void;
+  openSideNav: () => void;
   closeSideNav: () => void;
   isHeaderPanelOpen: boolean;
   toggleHeaderPanel: () => void;

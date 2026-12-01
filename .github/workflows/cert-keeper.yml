@@ -2,7 +2,7 @@ name: Cert Keeper
 
 # Keeps the PROD vanity host's SSL/TLS certificate valid (bcgov/actions-openshift#158).
 # Does nothing unless the repository variable ROUTE_HOST is set. Uses the prod
-# environment's OC_NAMESPACE, OC_TOKEN and the repository's OC_SERVER.
+# environment's OC_NAMESPACE and OC_TOKEN secrets and the repository's OC_SERVER variable.
 
 on:
   schedule:
@@ -39,7 +39,7 @@ jobs:
           route_name: ${{ github.event.repository.name }}-vanity-url
           target_service: ${{ github.event.repository.name }}-frontend-prod
           force: ${{ inputs.force }}
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
           oc_server: ${{ vars.OC_SERVER }}
           oc_token: ${{ secrets.OC_TOKEN }}
 

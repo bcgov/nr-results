@@ -11,6 +11,10 @@
 @use './variables' as variables;
 @use './default-grid';
 @use './tables';
+@use './search';
+@use './opening';
+@use './forms';
+@use './dialogs';
 
 .back-link {
   display: inline-flex;
@@ -61,6 +65,24 @@
   right: 1rem !important;
   transform: translateX(100%);
   opacity: 0;
+  // Carbon fixes toasts at 18rem; let a long message widen it, within the viewport.
+  inline-size: auto;
+  min-inline-size: 18rem;
+  max-inline-size: min(40rem, calc(100vw - 2rem));
+
+  // A message of several lines (a list of legacy rule messages, one per line) keeps its line
+  // breaks; long words wrap rather than widen the toast.
+  .#{variables.$bcgov-prefix}--toast-notification__subtitle {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  // Only a long message scrolls inside the toast (NotificationProvider adds toast--long).
+  &.toast--long .#{variables.$bcgov-prefix}--toast-notification__subtitle {
+    max-block-size: 50vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
 
   &.slide-in {
     animation: slide-in-right 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;

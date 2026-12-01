@@ -162,3 +162,6 @@ src/main/resources/static
 ### RESULTS local secrets ###
 src/main/resources/application-local.properties
 src/main/resources/cert/
+
+# side-by-side build dirs (-Dbuild.dir=target-x)
+target-*/

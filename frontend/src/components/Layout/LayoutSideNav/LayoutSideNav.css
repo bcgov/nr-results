@@ -64,6 +64,23 @@
   overflow: visible;
 }
 
+/* The rail's section icons are <button>s, not links: they open the nav
+   rather than navigate. Carbon resets the native button styling for its own
+   submenu button but not for SideNavLink, so the reset is done here — without
+   it each icon renders as a grey boxed button. */
+.side-nav-drawer button.cds--side-nav__link {
+  -webkit-appearance: none;
+  appearance: none;
+  background: none;
+  border: 0;
+  margin: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+
 /* In the rail, the link is the positioning anchor and centres its icon. */
 .side-nav-drawer:not(.side-nav-drawer--open) .cds--side-nav__link {
   position: relative;
@@ -125,6 +142,104 @@
   opacity: 1;
 }
 
+/* ───────────────────────────────────────────────────────────────────────────
+   Expanded nav: collapsible sections.
+
+   Carbon's SideNavMenu gives us a <button class="side-nav__submenu"> holding
+   its icon, a title span and a chevron, followed by a <ul> of menu items.
+   Headings carry an icon; the destinations inside a section are plain labels,
+   indented to line up with the heading's title. Only the page the user is on
+   is bold.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* The open/closed submenu list.
+
+   Carbon collapses a submenu with `max-block-size: 0` alone, which hides
+   nothing unless something clips the overflow — and the list computes
+   `overflow: visible`. The result is a one-row-high <ul> whose ten 48px items
+   spill straight out of it and keep painting, while the next heading is laid
+   out as though the list were 48px tall and paints over items two onward. Every
+   section shows exactly its first entry, open or closed.
+
+   So both states are stated explicitly: open sizes to its content, closed is
+   zero-height AND clipped. Keyed off the button's `aria-expanded`, which is
+   what Carbon toggles, so this tracks the real state rather than a guess. */
+.side-nav-drawer .cds--side-nav__submenu[aria-expanded='true'] + .cds--side-nav__menu {
+  block-size: auto;
+  max-block-size: none;
+  overflow: visible;
+  visibility: visible;
+}
+
+.side-nav-drawer .cds--side-nav__submenu[aria-expanded='false'] + .cds--side-nav__menu {
+  block-size: 0;
+  max-block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* Section heading: regular weight, dark. Only the selected destination is bold
+   (below). */
+.side-nav-drawer .cds--side-nav__submenu-title {
+  font-weight: 400;
+  color: var(--cds-text-primary);
+}
+
+.side-nav-drawer .cds--side-nav__submenu {
+  block-size: 3rem;
+}
+
+/* Carbon paints its focus ring on :focus, so clicking a heading leaves the
+   outline stuck on it until something else takes focus. :focus-visible keeps
+   the ring for keyboard users, where it is the only affordance, and drops it
+   for the mouse — which is what the design shows. */
+.side-nav-drawer .cds--side-nav__submenu:focus {
+  outline: none;
+}
+
+.side-nav-drawer .cds--side-nav__submenu:focus-visible {
+  outline: 2px solid var(--cds-focus);
+  outline-offset: -2px;
+}
+
+/* A destination inside a section: a label on one 48px row, starting where the
+   heading's title starts (1rem inset + the 20px icon + Carbon's 1.5rem
+   icon-to-title gap). */
+.side-nav-drawer .cds--side-nav__menu-item .cds--side-nav__link {
+  min-block-size: 3rem;
+  block-size: auto;
+  padding-inline-start: calc(2.5rem + 20px) !important;
+}
+
+.side-nav-drawer .cds--side-nav__menu-item .cds--side-nav__link-text {
+  inline-size: 100%;
+}
+
+.side-nav-item__label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The selected destination: grey fill, a blue bar down the leading edge, and
+   a heavier label. The bar is an inset shadow rather than a border so the row
+   keeps its height and the label does not shift by the bar's width. */
+.side-nav-drawer .cds--side-nav__menu-item .cds--side-nav__link--current,
+.side-nav-drawer .cds--side-nav__menu-item a.cds--side-nav__link[aria-current='page'] {
+  background-color: var(--cds-background-selected);
+  box-shadow: inset 4px 0 0 0 var(--cds-border-interactive);
+}
+
+.side-nav-drawer .cds--side-nav__menu-item .cds--side-nav__link--current .side-nav-item__label,
+.side-nav-drawer
+  .cds--side-nav__menu-item
+  a.cds--side-nav__link[aria-current='page']
+  .side-nav-item__label {
+  font-weight: 600;
+  color: var(--cds-text-primary);
+}
+
 /* ── Support link, pinned to the bottom ────────────────────────────
    Carbon nests <nav class="…__navigation"> → <ul class="…__items">. Making
    both full-height flex columns lets the Support heading absorb the leftover
@@ -140,6 +255,14 @@
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
+}
+
+/* Never shrink a section to fit the column: an open section taller than the
+   space left (Search has ten entries) would be squeezed, and the next heading
+   would paint over its last entries. The list scrolls instead (Carbon's
+   overflow-y: auto on __items). */
+.side-nav-drawer .cds--side-nav__items > * {
+  flex-shrink: 0;
 }
 
 /* padding-inline-start matches Carbon's 2rem link indent so the heading

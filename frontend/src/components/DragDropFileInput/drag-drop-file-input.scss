@@ -3,17 +3,21 @@
 // uses so the two widgets look identical; Carbon tokens are used where
 // they map cleanly so the chip still reads in either theme.
 .ddfi {
+  // Same as a Carbon input label (14px, regular, secondary; _overrides.scss),
+  // so a file field reads like the fields beside it.
   &__label {
     display: block;
     font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--cds-text-primary);
-    margin-bottom: 0.25rem;
+    font-weight: 400;
+    line-height: 1.125rem;
+    letter-spacing: 0.16px;
+    color: var(--cds-text-secondary);
+    margin-bottom: 0.5rem;
   }
 
   &__helper {
     font-size: 0.75rem;
-    color: var(--cds-text-primary, #131315);
+    color: var(--cds-text-helper);
     letter-spacing: 0.32px;
     margin: 0 0 0.75rem;
   }

@@ -1,157 +1,57 @@
-/* ── Page Layout ───────────────────────────────────────── */
+/*
+    Page frame, ported from nr-fta (pages/PageLayout.css + components/PageTitle).
+
+    Deliberately thin: Carbon's <Content> supplies the inline padding. What is
+    left is the heading, the space between it and the screen's sections, and
+    room at the bottom. Colours are Carbon tokens, so a page follows the active
+    theme; the earlier navy-on-grey frame ignored the theme and looked unlike
+    the search screens beside it.
+*/
 .page-layout {
-  flex: 1;
-  padding: 1.5rem 1.25rem 3rem;
-  background: #f4f4f4;
+  padding-block-end: 3rem;
 }
 
-.page-layout__container {
-  max-width: 1400px;
-  margin: 0 auto;
+.page-layout__title-block {
+  padding-top: 1rem; /* as .results-search-page, so every screen title sits at the same height */
 }
 
-.page-layout__header {
+/* Title on the left, any screen-level buttons level with it on the right. */
+.page-layout__heading {
   display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-  padding-bottom: 0.75rem;
-  margin-bottom: 1.5rem;
-  border-bottom: 3px solid #003366;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
 .page-layout__title {
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: #003366;
+  /* Carbon heading-05. */
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--cds-text-primary);
   margin: 0;
 }
 
-.page-layout__body {
-  background: #ffffff;
-  border: 1px solid #e0e0e0;
-  padding: 1.5rem 2rem;
-}
-
-/* ── Shared form section styles ─────────────────────────── */
-.form-section {
-  margin-bottom: 2rem;
-}
-
-.form-section__title {
+.page-layout__subtitle {
+  /* Carbon body-01. */
   font-size: 0.875rem;
-  font-weight: 700;
-  color: #003366;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 1rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px solid #e0e0e0;
+  line-height: 1.42857;
+  letter-spacing: 0.16px;
+  color: var(--cds-text-secondary);
+  margin: 0.25rem 0 0;
 }
 
-.form-actions {
-  display: flex;
-  gap: 0.75rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid #e0e0e0;
-  margin-top: 1.5rem;
-}
-
-/* ── Results table ──────────────────────────────────────── */
-.results-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-  margin-top: 1rem;
-}
-
-.results-table th {
-  background: #f4f4f4;
-  border-bottom: 2px solid #003366;
-  padding: 0.5rem 0.75rem;
-  text-align: left;
-  font-weight: 700;
-  color: #313132;
-  white-space: nowrap;
-}
-
-.results-table td {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid #e0e0e0;
-  vertical-align: top;
-}
-
-.results-table tr:nth-child(even) td {
-  background: #f9f9f9;
-}
-
-.results-table tr:hover td {
-  background: #edf4ff;
-}
-
-.results-count {
-  font-size: 0.8rem;
-  color: #6f6f6f;
-  text-align: right;
-  margin-bottom: 0.5rem;
-}
-
-/* ── Tombstone (FSP header summary bar) ─────────────────── */
-.tombstone {
-  background: #dde8f0;
-  border: 1px solid #b0c8d8;
-  border-left: 4px solid #003366;
-  padding: 0.75rem 1.25rem;
-  margin-bottom: 1.25rem;
+.page-layout__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.5rem;
-  font-size: 0.8rem;
+  gap: 1rem;
 }
 
-.tombstone__field {
+.page-layout__body {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-}
-
-.tombstone__label {
-  font-weight: 700;
-  color: #003366;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.tombstone__value {
-  color: #313132;
-}
-
-/* ── FSP sub-tab strip ──────────────────────────────────── */
-.results-tabs {
-  display: flex;
-  gap: 0;
-  border-bottom: 2px solid #003366;
-  margin-bottom: 1.25rem;
-  flex-wrap: wrap;
-}
-
-.results-tab {
-  padding: 0.5rem 1rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #003366;
-  background: #f4f4f4;
-  border: 1px solid #d6d6d6;
-  border-bottom: none;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background 0.15s;
-}
-
-.results-tab:hover { background: #dde8f0; }
-
-.results-tab--active {
-  background: #003366;
-  color: #ffffff;
-  border-color: #003366;
+  gap: 1.5rem;
+  margin-block-start: 1.5rem;
 }

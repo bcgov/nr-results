@@ -71,7 +71,7 @@ parameters:
     required: true
   # BC Gov object storage (S3-compatible), as nr-fta. Optional so PR previews
   # deploy without a bucket; unset, uploads fail with a message naming the vars.
-  # Endpoint and bucket are plain env; credentials go in the Secret.
+  # All four come from GitHub secrets and go in the Secret.
   - name: S3_ENDPOINT
     required: false
     value: ""
@@ -89,8 +89,10 @@ parameters:
   - name: CLAMAV_ENABLED
     required: false
     value: "true"
+  # Required only when CLAMAV_ENABLED is true; may be blank otherwise.
   - name: CLAMAV_HOST
-    required: true
+    required: false
+    value: ""
   - name: CLAMAV_PORT
     required: false
     value: "3310"
@@ -110,6 +112,37 @@ parameters:
   - name: RESULTS_MAIL_FROM
     required: false
     value: ""
+  # Opening summary report link (RESULTS301 "Opening Summary"); blank hides it.
+  - name: OPENING_SUMMARY_REPORT_URL
+    required: false
+    value: ""
+  # This app's public URL, used for links in RESULTS e-mails (${LINK}).
+  - name: RESULTS_APP_URL
+    required: false
+    value: ""
+  # RESULTS_601 notification batch (docs/batch.md). One pod runs it (ShedLock).
+  - name: RESULTS_BATCH_ENABLED
+    required: false
+    value: "true"
+  - name: RESULTS_BATCH_CRON
+    required: false
+    value: "0 0 8 * * *"
+  - name: RESULTS_BATCH_ZONE
+    required: false
+    value: "America/Vancouver"
+  - name: RESULTS_BATCH_OVERDUE_DAY_OF_WEEK
+    required: false
+    value: "1"
+  # Cut-over settings (docs/cutover.md).
+  - name: RESULTS_XML_SUBMISSION_ID_FLOOR
+    required: false
+    value: "0"
+  - name: RESULTS_AMALGAMATION_DELETE_CHILDREN
+    required: false
+    value: "false"
+  - name: RESULTS_AUDIT_NLS_DATE_FORMAT
+    required: false
+    value: "dd-MMM-yy"
   - name: DATABASE_HOST
     required: true
   - name: DATABASE_SERVICE_NAME
@@ -207,9 +240,15 @@ objects:
                 - name: KEYCLOAK_CLIENT_ID
                   value: ${KEYCLOAK_CLIENT_ID}
                 - name: S3_ENDPOINT
-                  value: ${S3_ENDPOINT}
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${NAME}-backend-secret-${ZONE}
+                      key: S3_ENDPOINT
                 - name: S3_BUCKET
-                  value: ${S3_BUCKET}
+                  valueFrom:
+                    secretKeyRef:
+                      name: ${NAME}-backend-secret-${ZONE}
+                      key: S3_BUCKET
                 - name: S3_ACCESS_KEY_ID
                   valueFrom:
                     secretKeyRef:
@@ -232,6 +271,24 @@ objects:
                   value: ${EMAIL_SEND_ENABLED}
                 - name: RESULTS_MAIL_FROM
                   value: ${RESULTS_MAIL_FROM}
+                - name: OPENING_SUMMARY_REPORT_URL
+                  value: ${OPENING_SUMMARY_REPORT_URL}
+                - name: RESULTS_APP_URL
+                  value: ${RESULTS_APP_URL}
+                - name: RESULTS_BATCH_ENABLED
+                  value: ${RESULTS_BATCH_ENABLED}
+                - name: RESULTS_BATCH_CRON
+                  value: ${RESULTS_BATCH_CRON}
+                - name: RESULTS_BATCH_ZONE
+                  value: ${RESULTS_BATCH_ZONE}
+                - name: RESULTS_BATCH_OVERDUE_DAY_OF_WEEK
+                  value: ${RESULTS_BATCH_OVERDUE_DAY_OF_WEEK}
+                - name: RESULTS_XML_SUBMISSION_ID_FLOOR
+                  value: ${RESULTS_XML_SUBMISSION_ID_FLOOR}
+                - name: RESULTS_AMALGAMATION_DELETE_CHILDREN
+                  value: ${RESULTS_AMALGAMATION_DELETE_CHILDREN}
+                - name: RESULTS_AUDIT_NLS_DATE_FORMAT
+                  value: ${RESULTS_AUDIT_NLS_DATE_FORMAT}
                 - name: DATABASE_HOST
                   value: ${DATABASE_HOST}
                 - name: DATABASE_SERVICE_NAME
@@ -416,6 +473,8 @@ objects:
       DATABASE_USER: ${DATABASE_USER}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD}
       KEYSTORE_SECRET: ${KEYSTORE_SECRET}
+      S3_ENDPOINT: ${S3_ENDPOINT}
+      S3_BUCKET: ${S3_BUCKET}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY}
 

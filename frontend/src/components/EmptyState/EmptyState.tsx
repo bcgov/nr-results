@@ -19,14 +19,19 @@ interface EmptyStateProps {
    * primary Button. Callers gate this on permissions themselves.
    */
   action?: ReactNode;
+  /**
+   * For an empty table inside a section of a larger screen (an opening tab's
+   * sub-list): smaller pictogram and padding, no 320px minimum height.
+   */
+  compact?: boolean;
 }
 
 /**
  * Centered "no results" pane shared across the search/list pages. Render it
  * inside a results container when a search/load has run and come back empty.
  */
-export const EmptyState: FC<EmptyStateProps> = ({ title, body, icon, action }) => (
-  <div className="bc-empty-state">
+export const EmptyState: FC<EmptyStateProps> = ({ title, body, icon, action, compact }) => (
+  <div className={compact ? 'bc-empty-state bc-empty-state--compact' : 'bc-empty-state'}>
     <div className="bc-empty-state__pictogram" aria-hidden="true">
       {icon ?? <NoResultsFoundIcon />}
     </div>

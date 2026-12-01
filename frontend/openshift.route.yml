@@ -1,13 +1,11 @@
 ---
 # Default (cluster-domain) frontend Route — nr-results-<slot>.<domain>.
 #
-# Split out of openshift.deploy.yml so it can be applied PER ENVIRONMENT: TEST
-# and PR previews need it (they have no custom hostname), but PROD serves ONLY
-# the vanity Route (openshift.vanity-route.yml) — no default route there.
-#
-# OpenShift v1 templates can't render an object conditionally (`oc process`
-# emits every object), so the gating lives in the pipeline: reusable-deploy.yml
-# applies this template only when `inputs.target != 'prod'`.
+# Split out of openshift.deploy.yml. reusable-deploy.yml applies it in every
+# environment (TEST, PR previews and PROD); PROD's vanity hostname and its TLS
+# certificate are managed separately by .github/workflows/cert-keeper.yml
+# (AGENTS.md). If the vanity Route needs the same HAProxy timeout as this one
+# (large uploads), that belongs to cert-keeper, not here (docs/cutover.md).
 apiVersion: template.openshift.io/v1
 kind: Template
 metadata:

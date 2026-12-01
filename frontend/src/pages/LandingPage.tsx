@@ -48,7 +48,7 @@ const LandingPage: FC = () => {
             </h1>
 
             <h2 data-testid="landing-subtitle" className="landing-subtitle">
-              Reporting Silviculture Updates and Land status Tracking System
+              Reporting Silviculture Updates and Land Status Tracking System
             </h2>
 
             {sessionExpired && (
@@ -115,6 +115,7 @@ const LandingPage: FC = () => {
         modalHeading="Request access to RESULTS"
         passiveModal
         size="sm"
+        className="results-dialog"
         onRequestClose={() => setRequestAccessOpen(false)}
       >
         <div className="landing-request-modal">
@@ -143,6 +144,11 @@ const LandingPage: FC = () => {
             <li>First and last name, or IDIR username</li>
             <li>District or region, and requested RESULTS role</li>
           </ul>
+        </div>
+        <div className="results-dialog__actions">
+          <Button kind="primary" onClick={() => setRequestAccessOpen(false)}>
+            Close
+          </Button>
         </div>
       </Modal>
     </div>

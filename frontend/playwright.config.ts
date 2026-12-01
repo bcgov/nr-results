@@ -14,6 +14,9 @@ import { baseURL, STORAGE_STATE } from './e2e/utils';
  *
  * Override the target with E2E_BASE_URL (e.g. http://localhost:3000 for local).
  */
+/** Signed-in browser projects skip the signed-out and the opt-in write specs. */
+const SIGNED_IN_IGNORE = [/public\//, /writes\//];
+
 export default defineConfig({
   // 30s ceiling per test attempt (and per individual wait in the specs).
   // Keeping it tight bounds the blast radius of any hang: with retries: 2 a
@@ -64,9 +67,22 @@ export default defineConfig({
       // MFA page. Debug sign-in locally instead.
       use: { ...devices['Desktop Chrome'], trace: 'off', screenshot: 'off', video: 'off' },
     },
+    // Signed-in, read-only smoke of every ported screen (e2e/signed-in/).
     {
       name: 'chromium',
-      testIgnore: /public\//,
+      testIgnore: SIGNED_IN_IGNORE,
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: STORAGE_STATE,
+      },
+      dependencies: ['setup'],
+    },
+    // Opt-in write flows that clean up after themselves (e2e/writes/). Every
+    // spec skips unless E2E_ALLOW_WRITES=true; see e2e/README.md for the data
+    // each one touches.
+    {
+      name: 'writes',
+      testMatch: /writes\/.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: STORAGE_STATE,
@@ -75,6 +91,7 @@ export default defineConfig({
     },
     {
       name: 'Google Chrome',
+      testIgnore: SIGNED_IN_IGNORE,
       use: {
         ...devices['Desktop Chrome'],
         channel: 'chrome',
@@ -84,6 +101,7 @@ export default defineConfig({
     },
     {
       name: 'firefox',
+      testIgnore: SIGNED_IN_IGNORE,
       use: {
         ...devices['Desktop Firefox'],
         storageState: STORAGE_STATE,
@@ -92,6 +110,7 @@ export default defineConfig({
     },
     {
       name: 'safari',
+      testIgnore: SIGNED_IN_IGNORE,
       use: {
         ...devices['Desktop Safari'],
         storageState: STORAGE_STATE,
@@ -100,6 +119,7 @@ export default defineConfig({
     },
     {
       name: 'Microsoft Edge',
+      testIgnore: SIGNED_IN_IGNORE,
       use: {
         ...devices['Desktop Edge'],
         channel: 'msedge',

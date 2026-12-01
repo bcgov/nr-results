@@ -9,7 +9,7 @@ import LayoutHeaderGlobalBar from './LayoutHeaderGlobalBar';
 import './LayoutHeader.css';
 
 const APP_NAME =
-  env.VITE_APP_NAME || 'Reporting Silviculture Updates and Land status Tracking System';
+  env.VITE_APP_NAME || 'Reporting Silviculture Updates and Land Status Tracking System';
 
 export const LayoutHeader: FC = () => {
   const { isSideNavExpanded, toggleSideNav } = useLayout();

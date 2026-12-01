@@ -1,17 +1,16 @@
 # Copy to application-local.properties (gitignored) for local runs with
 # SPRING_PROFILES_ACTIVE=local. Needs the BC Gov VPN to reach Oracle.
 #
-# Oracle truststore: copy /cert/jssecacerts from a running backend pod into
-# backend/src/main/resources/cert/jssecacerts (gitignored), e.g.
-#   oc cp <pod>:/cert/jssecacerts backend/src/main/resources/cert/jssecacerts
+# Locally the app connects over plain TCP (port 1521), as nr-fsp-new does, so
+# no truststore is needed; TCPS + the /cert truststore are OpenShift only.
 
 DATABASE_HOST=
-DATABASE_PORT=1543
+DATABASE_PORT=1521
 DATABASE_SERVICE_NAME=
 DATABASE_USER=
 DATABASE_PASSWORD=
-KEYSTORE_SECRET=
-TRUSTSTORE_PATH=src/main/resources/cert/jssecacerts
+# Plain TCP for local runs (overrides the TCPS URL in application.properties)
+spring.datasource.url=jdbc:oracle:thin:@//${DATABASE_HOST}:${DATABASE_PORT}/${DATABASE_SERVICE_NAME}
 
 # BC Gov SSO (dev realm) and this app's CSS client id (checked as `azp`).
 KEYCLOAK_ISSUER_URI=https://dev.loginproxy.gov.bc.ca/auth/realms/standard
@@ -27,5 +26,7 @@ S3_ACCESS_KEY_ID=
 S3_SECRET_ACCESS_KEY=
 
 EMAIL_SEND_ENABLED=false
+# The daily notice batch needs THE.RESULTS_SHEDLOCK (Q14); keep it off locally.
+RESULTS_BATCH_ENABLED=false
 LOG_FILE=target/app.log
 APP_LOG_LEVEL=DEBUG

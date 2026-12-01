@@ -1,5 +1,4 @@
 import {
-  Email,
   Folders,
   RecentlyViewed,
   Report,
@@ -12,15 +11,26 @@ import type { ComponentType } from 'react';
 
 /**
  * The side nav, mirroring the legacy RESULTS menu (menuLinks.js; see
- * docs/legacy/screens.md §1.1). Carbon's SideNav nests one level, so the
- * legacy "Search > Code Table Search" and "Search > Links" sub-menus are
- * flattened into their parent.
+ * docs/legacy/screens.md §1.1) in the same shape as nr-fta's: a small set of
+ * section headings, each with an icon, holding a flat list of destinations as
+ * plain labels. Carbon's SideNav nests one level, so legacy's
+ * "Search > Code Table Search" and "Search > Links" sub-menus are flattened.
  *
- * Gating: legacy showed every menu item and refused unauthorised screens on
- * entry. Here an entry is shown only when the user may enter that screen,
- * using the same legacy WebADE screen-entry action (`action`) the server
- * checks, so the menu never offers a screen that would be refused.
- * `external` entries open in a new window, as legacy did.
+ * Departures from legacy, as nr-fta does:
+ *   - Entries under Search drop legacy's "Search" suffix, as the heading
+ *     already says it ("Opening Tenure Search" is "Opening Tenures").
+ *   - Legacy's top-level links (Inbox, Openings, Reports) sit inside a section,
+ *     so every heading behaves the same and the collapsed rail is one icon per
+ *     section.
+ *   - Gating: legacy showed every item and refused unauthorised screens on
+ *     entry. Here an entry is shown only when the user may enter it, using the
+ *     legacy WebADE screen-entry action (`action`) the server checks; a
+ *     section with no visible entry is dropped.
+ *
+ * Detail and tab screens (an opening's tabs, inbox items, standards regimes,
+ * maps) are reached from a search or list, not from the nav, so they are not
+ * here. As in nr-fta, an entry is highlighted only on its own page, and the
+ * section holding that page opens on load.
  */
 export type MenuLeaf = {
   id: string;
@@ -30,107 +40,108 @@ export type MenuLeaf = {
   action?: string;
   /** Required role (hasAuthority) for screens with no legacy action, e.g. new screens. */
   minRole?: string;
-  external?: boolean;
-  icon?: ComponentType;
 };
 
-export type MenuParent = {
+/** A heading with its destinations. */
+export type MenuSection = {
   id: string;
   label: string;
-  icon?: ComponentType;
-  children: MenuLeaf[];
+  /** Beside the heading, and alone in the collapsed rail (clicking it opens the nav on this section). */
+  icon: ComponentType;
+  items: MenuLeaf[];
 };
 
-export type MenuItem = MenuLeaf | MenuParent;
-
-export function isMenuParent(item: MenuItem): item is MenuParent {
-  return 'children' in item;
-}
-
-export const NAV: MenuItem[] = [
+export const NAV: MenuSection[] = [
   {
     id: 'search',
     label: 'Search',
     icon: Search,
-    children: [
+    items: [
       {
         id: 'opening-search',
-        label: 'Opening Tenure Search',
+        label: 'Opening Tenures',
         path: '/search/openings',
         action: 'RESULTS56OPENTENSRCHACTION',
       },
       {
         id: 'activity-search',
-        label: 'Activity Search',
+        label: 'Activities',
         path: '/search/activities',
         action: 'RESULTS105ACTIVITYSEARCHACTION',
       },
       {
         id: 'su-search',
-        label: 'Standards Unit Search',
+        label: 'Standards Units',
         path: '/search/standards-units',
         action: 'RESULTS110STDUNITSRCHACTION',
       },
       {
         id: 'client-search',
-        label: 'Client Search',
+        label: 'Clients',
         path: '/search/clients',
         action: 'SIL21CLIENTSEARCH',
       },
       {
         id: 'bgc-search',
-        label: 'BGC Zone/Sub Zone Search',
+        label: 'BGC Zones/Subzones',
         path: '/search/bgc',
         action: 'SIL52BGCSEARCHACTION',
       },
       {
         id: 'activity-code-search',
-        label: 'Activity Code Search',
+        label: 'Activity Codes',
         path: '/search/activity-codes',
         action: 'SIL67ACTIVITYCODESEARCHACTION',
       },
       {
         id: 'silv-system-search',
-        label: 'Silvicultural System Search',
+        label: 'Silvicultural Systems',
         path: '/search/silviculture-systems',
         action: 'SIL35SILVSYSSRCHACTION',
       },
       {
         id: 'objective-search',
-        label: 'Objective Search',
+        label: 'Objectives',
         path: '/search/objectives',
         action: 'RESULTS120OBJECTIVESEARCHACTION',
       },
       {
         id: 'standards-search',
-        label: 'Standards Search',
+        label: 'Standards',
         path: '/search/standards',
         action: 'RESULTS501STDSSRCHACTION',
       },
       {
         id: 'damage-agent-search',
-        label: 'Damage Agent Search',
+        label: 'Damage Agents',
         path: '/search/damage-agents',
         action: 'RESULTS125DAMAGEAGENTSRCHACTION',
       },
     ],
   },
-  { id: 'inbox', label: 'Inbox', path: '/inbox', action: 'RESULTS201INBOXSRCHACTION', icon: Email },
+  // Legacy top-level links Inbox and Openings.
   {
     id: 'openings',
     label: 'Openings',
-    path: '/openings',
-    action: 'RESULTS301OPENINGINQUIRYACTION',
     icon: Tree,
+    items: [
+      { id: 'inbox', label: 'Inbox', path: '/inbox', action: 'RESULTS201INBOXSRCHACTION' },
+      {
+        id: 'opening-inquiry',
+        label: 'Opening Inquiry',
+        path: '/openings',
+        action: 'RESULTS301OPENINGINQUIRYACTION',
+      },
+    ],
   },
   {
     id: 'projects',
     label: 'Projects',
     icon: Folders,
-    children: [
+    items: [
       {
         id: 'project-search',
-        label: 'Projects Search',
+        label: 'Project Search',
         path: '/projects/search',
         action: 'RESULTS520PROJECTSSEARCHACTION',
       },
@@ -146,7 +157,7 @@ export const NAV: MenuItem[] = [
     id: 'data-submission',
     label: 'Data Submission',
     icon: Upload,
-    children: [
+    items: [
       // Replaces the external ESF "XML Submission" link. No legacy WebADE
       // action existed (ESF gated it), so it requires the data-entry role.
       {
@@ -177,12 +188,12 @@ export const NAV: MenuItem[] = [
   },
   {
     id: 'admin',
-    label: 'Admin',
+    label: 'Administration',
     icon: Settings,
-    children: [
+    items: [
       {
         id: 'standards-admin',
-        label: 'Standards Admin',
+        label: 'Standards',
         path: '/admin/standards',
         action: 'RESULTS501STDSSRCHACTION',
       },
@@ -210,46 +221,49 @@ export const NAV: MenuItem[] = [
     id: 'event-tracking',
     label: 'Event Tracking',
     icon: RecentlyViewed,
-    children: [
+    items: [
       {
         id: 'et-openings',
-        label: 'Opening Tenure Search',
+        label: 'Opening Tenures',
         path: '/event-tracking/openings',
         action: 'RESULTS610EVENTTRACKHISTACTION',
       },
       {
         id: 'et-standards',
-        label: 'Standards Search',
+        label: 'Standards',
         path: '/event-tracking/standards',
         action: 'RESULTS610EVENTTRACKHISTACTION',
       },
     ],
   },
-  // Legacy "Reports" was an ungated link to the JCRS reports folder.
-  { id: 'reports', label: 'Reports', path: '/reports', icon: Report },
+  // Legacy "Reports" was an ungated top-level link to the JCRS reports folder.
+  {
+    id: 'reports',
+    label: 'Reports',
+    icon: Report,
+    items: [{ id: 'reports', label: 'JCRS Reports', path: '/reports' }],
+  },
 ];
 
-/** Every leaf, flattened (for the route guard). */
-export const ALL_LEAVES: MenuLeaf[] = NAV.flatMap((i) => (isMenuParent(i) ? i.children : [i]));
+/** Every leaf, flattened (for the route guard and the route table). */
+export const ALL_LEAVES: MenuLeaf[] = NAV.flatMap((section) => section.items);
 
 /**
  * The nav filtered to what the user may enter. `can` is the legacy WebADE
- * canPerformAction; `hasRole` is legacy hasAuthority.
+ * canPerformAction; `hasRole` is legacy hasAuthority. Sections left empty are dropped.
  */
-export function getMenuEntries(
+export function getMenuSections(
   can: (action: string) => boolean,
   hasRole: (role: string) => boolean,
-): MenuItem[] {
+): MenuSection[] {
   const allowed = (leaf: MenuLeaf) =>
     (!leaf.action || can(leaf.action)) && (!leaf.minRole || hasRole(leaf.minRole));
-  const out: MenuItem[] = [];
-  for (const item of NAV) {
-    if (isMenuParent(item)) {
-      const children = item.children.filter(allowed);
-      if (children.length > 0) out.push({ ...item, children });
-    } else if (allowed(item)) {
-      out.push(item);
-    }
-  }
-  return out;
+  return NAV.map((section) => ({ ...section, items: section.items.filter(allowed) })).filter(
+    (section) => section.items.length > 0,
+  );
+}
+
+/** The id of the section holding the page at `path` (exact match, as nr-fta), or undefined. */
+export function sectionIdForPath(sections: MenuSection[], path: string): string | undefined {
+  return sections.find((section) => section.items.some((item) => item.path === path))?.id;
 }

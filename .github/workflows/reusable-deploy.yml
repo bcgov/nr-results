@@ -5,13 +5,21 @@
 # `secrets: inherit`; environment-scoped secrets/vars come from the job's
 # `environment` (dev for PR previews, test, prod).
 #
-# Secrets (per environment): OC_TOKEN, DATABASE_HOST, DATABASE_SERVICE_NAME,
+# EMAIL_SEND_ENABLED and RESULTS_BATCH_ENABLED default to true only for target
+# 'prod' (PR previews and TEST send nothing unless the variable is set).
+#
+# Secrets (per environment): OC_NAMESPACE, OC_TOKEN, DATABASE_HOST, DATABASE_SERVICE_NAME,
 #   DATABASE_USER, DATABASE_PASSWORD, KEYSTORE_SECRET, CLAMAV_HOST,
-#   S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
-# Variables: OC_NAMESPACE, OC_SERVER, KEYCLOAK_ISSUER_URI, KEYCLOAK_CLIENT_ID,
-#   S3_ENDPOINT, S3_BUCKET, CLAMAV_ENABLED, CLAMAV_PORT, CLAMAV_FAIL_OPEN,
-#   EMAIL_SEND_ENABLED, RESULTS_MAIL_FROM, VITE_API_BASE_URL,
-#   VITE_SUPPORT_EMAIL, VITE_ACCESS_REQUEST_EMAIL, VITE_JCRS_REPORTS_URL
+#   S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
+# Variables: OC_SERVER, KEYCLOAK_ISSUER_URI, KEYCLOAK_CLIENT_ID,
+#   CLAMAV_ENABLED, CLAMAV_PORT, CLAMAV_FAIL_OPEN,
+#   EMAIL_SEND_ENABLED, RESULTS_MAIL_FROM, OPENING_SUMMARY_REPORT_URL,
+#   RESULTS_APP_URL, RESULTS_BATCH_ENABLED, RESULTS_BATCH_CRON, RESULTS_BATCH_ZONE,
+#   RESULTS_BATCH_OVERDUE_DAY_OF_WEEK, RESULTS_XML_SUBMISSION_ID_FLOOR,
+#   RESULTS_AMALGAMATION_DELETE_CHILDREN, RESULTS_AUDIT_NLS_DATE_FORMAT,
+#   VITE_API_BASE_URL,
+#   VITE_SUPPORT_EMAIL, VITE_ACCESS_REQUEST_EMAIL, VITE_JCRS_REPORTS_URL, VITE_FSPTS_URL,
+#   VITE_BASEMAP_URL, VITE_MAPVIEW_URL
 #
 # The PROD vanity Route and its TLS certificate are NOT handled here: they are
 # owned by .github/workflows/cert-keeper.yml (see AGENTS.md).
@@ -68,6 +76,8 @@ jobs:
       DATABASE_SERVICE_NAME: ${{ secrets.DATABASE_SERVICE_NAME }}
       KEYSTORE_SECRET: ${{ secrets.KEYSTORE_SECRET }}
       CLAMAV_HOST: ${{ secrets.CLAMAV_HOST }}
+      S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+      S3_BUCKET: ${{ secrets.S3_BUCKET }}
       S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
       S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
     outputs:
@@ -77,7 +87,7 @@ jobs:
         id: deploy
         with:
           file: backend/openshift.deploy.yml
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
           oc_server: ${{ vars.OC_SERVER }}
           oc_token: ${{ secrets.OC_TOKEN }}
           # Off on purpose: debug logs the processed Template, including the
@@ -92,16 +102,25 @@ jobs:
             -p MAX_REPLICAS="${{ inputs.backend_replicas }}"
             -p KEYCLOAK_ISSUER_URI="${{ vars.KEYCLOAK_ISSUER_URI }}"
             -p KEYCLOAK_CLIENT_ID="${{ vars.KEYCLOAK_CLIENT_ID }}"
-            -p S3_ENDPOINT="${{ vars.S3_ENDPOINT }}"
-            -p S3_BUCKET="${{ vars.S3_BUCKET }}"
+            -p S3_ENDPOINT="$S3_ENDPOINT"
+            -p S3_BUCKET="$S3_BUCKET"
             -p S3_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
             -p S3_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
             -p CLAMAV_ENABLED="${{ vars.CLAMAV_ENABLED || 'true' }}"
             -p CLAMAV_HOST="$CLAMAV_HOST"
             -p CLAMAV_PORT="${{ vars.CLAMAV_PORT || '3310' }}"
             -p CLAMAV_FAIL_OPEN="${{ vars.CLAMAV_FAIL_OPEN || 'false' }}"
-            -p EMAIL_SEND_ENABLED="${{ vars.EMAIL_SEND_ENABLED || 'true' }}"
+            -p EMAIL_SEND_ENABLED="${{ vars.EMAIL_SEND_ENABLED || (inputs.target == 'prod' && 'true' || 'false') }}"
             -p RESULTS_MAIL_FROM="${{ vars.RESULTS_MAIL_FROM }}"
+            -p OPENING_SUMMARY_REPORT_URL="${{ vars.OPENING_SUMMARY_REPORT_URL }}"
+            -p RESULTS_APP_URL="${{ vars.RESULTS_APP_URL }}"
+            -p RESULTS_BATCH_ENABLED="${{ vars.RESULTS_BATCH_ENABLED || (inputs.target == 'prod' && 'true' || 'false') }}"
+            -p RESULTS_XML_SUBMISSION_ID_FLOOR="${{ vars.RESULTS_XML_SUBMISSION_ID_FLOOR || '0' }}"
+            -p RESULTS_AMALGAMATION_DELETE_CHILDREN="${{ vars.RESULTS_AMALGAMATION_DELETE_CHILDREN || 'false' }}"
+            -p RESULTS_AUDIT_NLS_DATE_FORMAT="${{ vars.RESULTS_AUDIT_NLS_DATE_FORMAT || 'dd-MMM-yy' }}"
+            -p RESULTS_BATCH_CRON="${{ vars.RESULTS_BATCH_CRON || '0 0 8 * * *' }}"
+            -p RESULTS_BATCH_ZONE="${{ vars.RESULTS_BATCH_ZONE || 'America/Vancouver' }}"
+            -p RESULTS_BATCH_OVERDUE_DAY_OF_WEEK="${{ vars.RESULTS_BATCH_OVERDUE_DAY_OF_WEEK || '1' }}"
             -p DATABASE_HOST="$DATABASE_HOST"
             -p DATABASE_SERVICE_NAME="$DATABASE_SERVICE_NAME"
             -p DATABASE_USER="$DATABASE_USER"
@@ -126,7 +145,7 @@ jobs:
         id: deploy
         with:
           file: frontend/openshift.deploy.yml
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
           oc_server: ${{ vars.OC_SERVER }}
           oc_token: ${{ secrets.OC_TOKEN }}
           debug: false
@@ -144,6 +163,9 @@ jobs:
             -p VITE_SUPPORT_EMAIL="${{ vars.VITE_SUPPORT_EMAIL }}"
             -p VITE_ACCESS_REQUEST_EMAIL="${{ vars.VITE_ACCESS_REQUEST_EMAIL }}"
             -p VITE_JCRS_REPORTS_URL="${{ vars.VITE_JCRS_REPORTS_URL }}"
+            -p VITE_FSPTS_URL="${{ vars.VITE_FSPTS_URL }}"
+            -p VITE_BASEMAP_URL="${{ vars.VITE_BASEMAP_URL }}"
+            -p VITE_MAPVIEW_URL="${{ vars.VITE_MAPVIEW_URL }}"
           triggers: ${{ inputs.triggers }}
 
       # Default cluster-domain Route (<repo>-<target>.apps.silver...), in every
@@ -152,7 +174,7 @@ jobs:
         uses: bcgov/action-deployer-openshift@e2d60eb9cacceb89c3b97d8dcf0a2c460eea5eab # v4.2.3
         with:
           file: frontend/openshift.route.yml
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
           oc_server: ${{ vars.OC_SERVER }}
           oc_token: ${{ secrets.OC_TOKEN }}
           debug: false

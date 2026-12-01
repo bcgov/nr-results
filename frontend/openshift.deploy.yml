@@ -44,13 +44,21 @@ parameters:
     description: Browser-facing API base path; usually '/api'
     value: /api
   - name: VITE_APP_NAME
-    value: Reporting Silviculture Updates and Land status Tracking System
+    value: Reporting Silviculture Updates and Land Status Tracking System
   # Optional mailboxes / links shown in the UI (empty hides them).
   - name: VITE_SUPPORT_EMAIL
     value: ""
   - name: VITE_ACCESS_REQUEST_EMAIL
     value: ""
   - name: VITE_JCRS_REPORTS_URL
+    value: ""
+  - name: VITE_FSPTS_URL
+    value: ""
+  # RESULTS335/336/337/342 live maps: basemap tile URL template (empty = the public BC Gov
+  # web mercator tile cache) and the legacy MapView link (empty hides it).
+  - name: VITE_BASEMAP_URL
+    value: ""
+  - name: VITE_MAPVIEW_URL
     value: ""
 
 objects:
@@ -134,6 +142,12 @@ objects:
                   value: ${VITE_ACCESS_REQUEST_EMAIL}
                 - name: VITE_JCRS_REPORTS_URL
                   value: ${VITE_JCRS_REPORTS_URL}
+                - name: VITE_FSPTS_URL
+                  value: ${VITE_FSPTS_URL}
+                - name: VITE_BASEMAP_URL
+                  value: ${VITE_BASEMAP_URL}
+                - name: VITE_MAPVIEW_URL
+                  value: ${VITE_MAPVIEW_URL}
               volumeMounts:
                 - name: srv
                   mountPath: /srv
@@ -190,10 +204,9 @@ objects:
           targetPort: 3000
 
   # ── Route ─────────────────────────────────────────────────
-  # The public Route lives in its own templates so it can be applied per env:
-  #   • non-PROD (TEST + PR previews) → frontend/openshift.route.yml
-  #   • PROD → frontend/openshift.vanity-route.yml ONLY (no default route)
-  # Both are gated in reusable-deploy.yml.
+  # The public Route lives in its own template (frontend/openshift.route.yml),
+  # applied by reusable-deploy.yml in every environment (cluster-domain host).
+  # PROD's vanity hostname is added separately by .github/workflows/cert-keeper.yml.
 
   # ── NetworkPolicy: ingress from OpenShift router ───────────
   - apiVersion: networking.k8s.io/v1

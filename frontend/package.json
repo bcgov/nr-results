@@ -21,15 +21,18 @@
     "pree2e:login": "playwright install chromium && rm -f e2e/.auth/user.json e2e/.auth/session-storage.json",
     "e2e:login": "playwright test --project=setup --headed",
     "e2e": "playwright test --project=chromium",
+    "e2e:writes": "playwright test --project=writes",
     "e2e:report": "playwright show-report"
   },
   "dependencies": {
     "@carbon/icons-react": "^11.64.0",
     "@carbon/pictograms-react": "^11.107.0",
     "@carbon/react": "^1.105.0",
+    "leaflet": "^1.9.4",
     "oidc-client-ts": "^3.5.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
+    "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.18.2"
   },
   "devDependencies": {
@@ -38,6 +41,7 @@
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.0.0",
     "@testing-library/user-event": "^14.4.3",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.0.0",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",

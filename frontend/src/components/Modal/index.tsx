@@ -1,5 +1,6 @@
 import { Modal as CarbonModal, type ModalProps } from '@carbon/react';
 import { forwardRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 /**
  * Thin wrapper around Carbon's Modal that overrides the default
@@ -31,12 +32,24 @@ const Modal = forwardRef<HTMLDivElement, ModalProps>((props, ref) => {
     return () => cancelAnimationFrame(raf);
   }, [props.open]);
 
-  return (
+  // Rendered on <body>, not where it is declared. A dialog is often declared inside a page's
+  // <form> (a lookup beside a criteria field); left there, its own search form was nested in the
+  // page form, and Chrome stops the inner form's native submit at the outer form, so React never
+  // saw it, nothing cancelled it, and the browser did a plain GET submit that reloaded the page
+  // and closed the dialog. React still bubbles the synthetic submit up the component tree, so it is
+  // also stopped at the dialog, or the page form's handler would run as well. Theme overrides
+  // already cover dialogs outside the <Theme> div (styles/_overrides.scss).
+  return createPortal(
     <CarbonModal
       selectorPrimaryFocus="input:not([type='hidden']), select, textarea, button:not(.cds--modal-close)"
       {...props}
+      onSubmit={(e) => {
+        e.stopPropagation();
+        props.onSubmit?.(e);
+      }}
       ref={ref}
-    />
+    />,
+    document.body,
   );
 });
 

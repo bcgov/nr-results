@@ -1490,7 +1490,7 @@ Per row: Select (only with `searchRequest`). Each row form posts hidden `dataBea
 | Select | `Select` | `createSearchResponse(row Sil35SilvSysSrchBean)` → 316 | `.../Select` |
 | Back | | | `.../Back` |
 
-The package body is **not in this repo** (external SIL schema). Sort order and filtering are therefore unknown; the docs spec is `Search_Screens_-_SIL35_...`.
+**Correction (Phase 2 port):** the package body is in nr-mof-db, `PACKAGE_BODIES/V9.01057__SIL_35_SILV_SYS_SRCH_V002.sql`; the port (`search/silvsystem`) follows it. The docs spec is `Search_Screens_-_SIL35_...`.
 
 ---
 
@@ -1592,7 +1592,7 @@ Then Select (with `searchRequest`). Rows also post hidden `dataBean.p_descriptio
 | Select | `Select` | `createSearchResponse(row Sil67ActivityCodeSearchBean)`. 105 copies technique, method and base. | same |
 | Back | | | |
 
-The package body is not in this repo; sort order is unknown.
+**Correction (Phase 2 port):** the package body is in nr-mof-db, `PACKAGE_BODIES/V9.01065`; it sorts by `NVL(base,'1'), NVL(technique,'1'), NVL(method,'1')` (port: `search/activitycode`).
 
 ---
 
@@ -1675,7 +1675,7 @@ Then **Select** (with `searchRequest`; the row posts hidden `updateBean.file_typ
 
 `P_ACTION`, `P_FOREST_FILE_ID`, `P_FILE_TYPE_CODE`, `P_ADMIN_ORG_UNIT_NO`, `P_CLIENT_NAME`, `P_CLIENT_NUMBER`, `P_CLIENT_LOCN_CODE`, `P_FILE_CLIENT_TYPE`, `P_FILE_STATUS_ST`, `P_MGMT_UNIT_TYPE`, `P_MGMT_UNIT_ID`, `P_ISSUE_DATE_FROM`, `P_ISSUE_DATE_TO`, `P_EXPIRY_DATE_FROM`, `P_EXPIRY_DATE_TO`, `P_ASSOC_FILE_ID`, `P_FILE_SOURCE`, `P_TENURE_TYPE`, `P_FILE_NAME`, `P_SORT_BY_ORG_IND`, `P_SORT_BY_CLIENT_IND`, `P_SORT_BY_FILETYPE_IND`, `P_SALVAGE_IND`, `P_CASH_SALE_IND`, `P_TRACE_IND`, `P_ERROR_MESSAGE`, `P_SEARCH_RESULTS`.
 
-The package body is **not in this repo** (external FTA/SIL schema). Matching rules are therefore unknown, apart from File ID accepting `%`.
+The package body is **not in this repo** (external FTA/SIL schema). Matching rules are therefore unknown, apart from File ID accepting `%`. (Check nr-mof-db `PACKAGE_BODIES` by name before porting: SIL35 and SIL67 turned out to be there.)
 
 ---
 

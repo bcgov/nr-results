@@ -12,7 +12,7 @@ Decision: uploads (submission files, attachments) are stored in **BC Gov object 
 | Unit tests (mocked `S3Client`/`S3Presigner`) | `backend/src/test/java/ca/bc/gov/nrs/fta/integration/S3DocumentStoreTest.java` |
 | Config | `backend/src/main/resources/application.yml` (`fta.documents.s3.*`) |
 | Maven deps | `backend/pom.xml`: `software.amazon.awssdk:s3` (excluding `netty-nio-client`) + `apache-client`, `awssdk.version` property |
-| OpenShift wiring | `backend/openshift.deploy.yml`: template params → Secret → env (`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) |
+| OpenShift wiring | `backend/openshift.deploy.yml`: GitHub secrets → template params → Secret → env (`S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`) |
 | CI | `.github/workflows/merge.yml` passes `secrets.S3_*` to the deploy |
 
 ## Pattern to replicate
@@ -43,21 +43,25 @@ Decision: uploads (submission files, attachments) are stored in **BC Gov object 
 
 - Config namespace `results.storage.s3.*`, using the same env var names as nr-fta (`S3_ENDPOINT`,
   `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION`, `S3_LINK_EXPIRY`).
-- **Legacy already uses this bucket.** `nr-results` `fileHandler/ObjectStorageHandler.java`
+- **Legacy's bucket and key convention.** `nr-results` `fileHandler/ObjectStorageHandler.java`
   (MinIO client) stores attachments (401 opening attachments, 108 FRPA, 505 standards proposals)
   and map images as **flat keys at the bucket root**: an uppercase, dash-less UUID
   (`UUID.randomUUID().toString().replace("-", "").toUpperCase()`), content type
   `application/octet-stream`, with the GUID recorded on the DB row (`*_MAP_IMAGE`, attachment
   tables). The bucket name came from the `object-storage-bucket` servlet init param.
-- **Compatibility rule:** existing objects must stay readable and both apps may run against the
-  same bucket during cutover, so attachments and map images keep the legacy convention: new
-  objects use a flat uppercase-GUID key, and the GUID goes in the same column legacy uses.
+- **New bucket (Q7):** each environment uses its own new bucket, not legacy's, configured through
+  the GitHub secrets `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`
+  (dev, test and prod), set with `scripts/setup-environments.sh`. Legacy's attachment
+  objects are copied into it with their keys unchanged before go-live (docs/cutover.md P14).
+- **Compatibility rule:** existing objects must stay readable after that copy (and after a copy back
+  on rollback), so attachments keep the legacy convention: new objects use a flat uppercase-GUID
+  key, and the GUID goes in the same column legacy uses.
   Unlike legacy, we set the real `Content-Type` and `Content-Disposition` (original filename).
 - **Legacy defects not to copy:** a failed upload was ignored while the DB row still committed,
   and forest-cover delete removed S3 images before the DB delete. New order: put the object,
   then commit the row (deleting the orphan object if the commit fails); on delete, commit the
   DB change first, then remove the object.
 - **New: submission files** (formerly kept only by ESF) need a new key space that can't collide
-  with the flat GUIDs: `submissions/<submission id>/<stored name>`.
+  with the flat GUIDs: `xml-submissions/<submission id>/<stored name>` (see docs/xml-submission.md for the layout).
 - Do **not** reuse anything from `nr-resultsvc` `ObjectStorageHandler`: it contains a
-  hard-coded credential (see the security note in the discovery summary), which must be rotated.
+  hard-coded credential for legacy's bucket.

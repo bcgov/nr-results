@@ -200,6 +200,30 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
    * meaningful. An unknown key renders the way legacy rendered it
    * ("System Error. Contact Support.&lt;key&gt;") so gaps are visible, not silent.
    */
+  /**
+   * Object storage failures: missing object 404, storage not configured 503,
+   * anything else 502. Only the safe message is returned; the cause is logged.
+   */
+  @ExceptionHandler(ca.bc.gov.nrs.results.api.storage.StorageException.class)
+  protected ResponseEntity<Object> handleStorage(ca.bc.gov.nrs.results.api.storage.StorageException ex) {
+    var status = ex instanceof ca.bc.gov.nrs.results.api.storage.StorageException.NotFound ? NOT_FOUND
+        : ex instanceof ca.bc.gov.nrs.results.api.storage.StorageException.NotConfigured ? SERVICE_UNAVAILABLE
+        : BAD_GATEWAY;
+    log.warn("Object storage: {}", ex.getMessage(), ex.getCause());
+    ApiError apiError = new ApiError(status);
+    apiError.setMessage(ex.getMessage());
+    return buildResponseEntity(apiError);
+  }
+
+  /** An audited value too long for the legacy audit trail (register R19). */
+  @ExceptionHandler(ca.bc.gov.nrs.results.api.audit.AuditValueTooLongException.class)
+  protected ResponseEntity<Object> handleAuditTooLong(ca.bc.gov.nrs.results.api.audit.AuditValueTooLongException ex) {
+    log.warn(ex.getMessage());
+    ApiError apiError = new ApiError(UNPROCESSABLE_ENTITY);
+    apiError.setMessage(ex.getMessage());
+    return buildResponseEntity(apiError);
+  }
+
   @ExceptionHandler(BusinessRuleException.class)
   protected ResponseEntity<Object> handleBusinessRule(BusinessRuleException ex) {
     ApiError apiError = new ApiError(UNPROCESSABLE_ENTITY);

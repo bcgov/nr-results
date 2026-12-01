@@ -43,3 +43,26 @@
 .bc-empty-state__action {
   margin-block-start: 24px;
 }
+
+/* Compact: an empty sub-list inside a larger screen (results-section). */
+.bc-empty-state--compact {
+  min-block-size: 0;
+  padding: 24px 16px;
+}
+
+.bc-empty-state--compact .bc-empty-state__pictogram {
+  margin-block-end: 12px;
+}
+
+.bc-empty-state--compact .bc-empty-state__pictogram svg {
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+.bc-empty-state--compact .bc-empty-state__title {
+  font-size: 16px;
+}
+
+.bc-empty-state--compact .bc-empty-state__body {
+  font-size: 14px;
+}

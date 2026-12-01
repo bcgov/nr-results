@@ -14,10 +14,12 @@
   <artifactId>results-api</artifactId>
   <version>0.0.1-SNAPSHOT</version>
   <name>results-api</name>
-  <description>RESULTS (Reporting Silviculture Updates and Land status Tracking System) API</description>
+  <description>RESULTS (Reporting Silviculture Updates and Land Status Tracking System) API</description>
 
   <properties>
     <java.version>21</java.version>
+    <!-- Override (-Dbuild.dir=target-x) to run builds side by side in one checkout. -->
+    <build.dir>target</build.dir>
     <sonar.language>java</sonar.language>
     <org.mapstruct.version>1.5.3.Final</org.mapstruct.version>
     <!-- 5.x is the Spring Boot 3 / Spring 6 compatible line. -->
@@ -68,6 +70,11 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>
     </dependency>
+    <!-- Cache with expiry: code lists refresh every 5 minutes, as legacy CodesManager did. -->
+    <dependency>
+      <groupId>com.github.ben-manes.caffeine</groupId>
+      <artifactId>caffeine</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.retry</groupId>
       <artifactId>spring-retry</artifactId>
@@ -81,6 +88,12 @@
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-jdbc</artifactId>
+    </dependency>
+    <!-- Legacy RESULTS e-mails (migration plan Q11; docs/notifications.md):
+         JavaMailSender over the BC Gov SMTP relay. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-mail</artifactId>
     </dependency>
     <dependency>
       <groupId>com.oracle.database.jdbc</groupId>
@@ -98,6 +111,25 @@
       <groupId>net.javacrumbs.shedlock</groupId>
       <artifactId>shedlock-provider-jdbc-template</artifactId>
       <version>${shedlock.version}</version>
+    </dependency>
+
+    <!-- XML submissions (ESF replacement, phase 9): GML 2.1.2 geometry parsing and validation
+         (legacy used JTS too, as com.vividsolutions), and reprojection of non-BC-Albers input
+         (legacy: vixb ProjectionPrecisionValidationDriver). docs/xml-submission.md. -->
+    <dependency>
+      <groupId>org.locationtech.jts</groupId>
+      <artifactId>jts-core</artifactId>
+      <version>1.20.0</version>
+    </dependency>
+    <dependency>
+      <groupId>org.locationtech.proj4j</groupId>
+      <artifactId>proj4j</artifactId>
+      <version>1.4.0</version>
+    </dependency>
+    <dependency>
+      <groupId>org.locationtech.proj4j</groupId>
+      <artifactId>proj4j-epsg</artifactId>
+      <version>1.4.0</version>
     </dependency>
 
     <!-- BC Gov object storage (S3-compatible) through the AWS SDK v2, as
@@ -175,6 +207,7 @@
   </dependencies>
 
   <build>
+    <directory>${project.basedir}/${build.dir}</directory>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

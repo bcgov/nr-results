@@ -45,7 +45,7 @@ jobs:
       - name: Clean up stale PR deployments
         uses: bcgov/actions-openshift/pr-env-cleanup@510a8105fdffbb718094e8a093e638132e300975 # v0.10.0
         with:
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
           oc_server: ${{ vars.OC_SERVER }}
           oc_token: ${{ secrets.OC_TOKEN }}
 

@@ -87,10 +87,9 @@ export const test = base.extend<{ persistRotatedTokens: void }>({
         writeFileSync(SESSION_STORAGE_STATE, session);
       }
 
-      await withTimeout(
-        context.storageState({ path: STORAGE_STATE }),
-        TEARDOWN_STEP_MS,
-      ).catch(() => undefined);
+      await withTimeout(context.storageState({ path: STORAGE_STATE }), TEARDOWN_STEP_MS).catch(
+        () => undefined,
+      );
     },
     { auto: true },
   ],
