@@ -1,0 +1,21 @@
+Subject:RESULTS XML Submission Outcome
+
+Body:
+-----START OF MESSAGE-----
+
+This is an automated message from the RESULTS System.
+Please do not reply to this message.
+
+This message was sent to: ${TO_RECIPIENT}
+RESULTS XML submission ${SUBMISSION_ID} (file ${FILE_NAME}), submitted by
+${SUBMITTER} on ${SUBMISSION_DATE}, has been processed.
+
+Status: ${STATUS}
+Validation only: ${VALIDATION_ONLY}
+
+${OUTCOME}
+
+The submission and its messages are at:
+${LINK}
+
+-----END OF MESSAGE-----

@@ -1,0 +1,24 @@
+// RESULTS311 Stocking Standard edit: only what is particular to this screen.
+// Sections, form grids, read-only fields and actions come from styles/_forms.scss.
+
+.su311__wrap .results-readonly__value {
+  white-space: pre-wrap;
+}
+
+.su311__copy,
+.su311__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.su311__layers,
+.su311__comment {
+  border-top: 1px solid var(--cds-border-subtle);
+  padding-top: 1rem;
+}
+
+.su311__numeric {
+  text-align: right;
+}

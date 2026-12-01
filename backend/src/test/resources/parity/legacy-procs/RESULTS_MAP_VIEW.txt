@@ -1,0 +1,11 @@
+# Parameter list of RESULTS_MAP_VIEW, generated from nr-results
+# source/ear/.../data/pkgdefinitions/ResultsMapView.java. Order matters (positional call).
+[MAINLINE]
+P_OPENING_ID VARCHAR INOUT
+P_ATU_ID VARCHAR INOUT
+P_SILV_MAP_CAT_CODE VARCHAR INOUT
+P_MIN_X VARCHAR INOUT
+P_MIN_Y VARCHAR INOUT
+P_MAX_X VARCHAR INOUT
+P_MAX_Y VARCHAR INOUT
+P_ERROR_MESSAGE VARCHAR INOUT

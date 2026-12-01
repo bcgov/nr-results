@@ -1,0 +1,26 @@
+// RESULTS610 Event Tracking History / RESULTS615 Event Tracking Details: only what is particular to
+// these screens (shared look: styles/_forms.scss, _tables.scss).
+
+.event-tracking {
+  &__pager {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    justify-content: flex-end;
+  }
+
+  &__table-wrap {
+    overflow-x: auto;
+  }
+
+  .event-tracking__center {
+    text-align: center;
+  }
+
+  &__modal-actions {
+    display: flex;
+    justify-content: center;
+    margin-block-start: 1rem;
+  }
+}

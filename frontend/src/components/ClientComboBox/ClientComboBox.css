@@ -1,0 +1,27 @@
+/* A suggestion: the label takes the room and truncates; the status pill keeps its size. */
+.client-combo__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.client-combo__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.client-combo__option .bc-status-tag {
+  flex-shrink: 0;
+}
+
+/*
+ * In a dialog the list floats (autoAlign) and may run past the dialog's bottom edge, so it
+ * stacks above the dialog itself (Carbon's modal sits at z-index 9000).
+ */
+.client-combo--floating .cds--list-box__menu {
+  z-index: 9100;
+}

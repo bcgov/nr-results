@@ -1,0 +1,23 @@
+// RESULTS305 Multi-Tenure: only what is particular to this screen; layout comes from styles/_forms.scss.
+
+.multi-tenure__vcr {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.multi-tenure__vcr-page {
+  padding: 0 0.5rem;
+}
+
+.multi-tenure__table .multi-tenure__numeric {
+  text-align: right;
+}
+
+.multi-tenure__row-actions {
+  white-space: nowrap;
+}
+
+.multi-tenure__table-wrap {
+  overflow-x: auto;
+}

@@ -1,0 +1,32 @@
+// FRPA 108 Application: layout comes from styles/_forms.scss and _opening.scss;
+// only what is particular to this screen stays here.
+
+// The application body below the criteria tile: its sections, a step apart.
+.frpa108 {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-inline-size: 0;
+}
+
+// Before / After Event Date: the select with its Forest Cover Details link under it.
+.frpa108-date {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+// "Save the application first" note above the regime editor.
+.frpa108-warning {
+  font-style: italic;
+}
+
+// A wide table scrolls inside its section instead of widening the page.
+.frpa108-table {
+  min-inline-size: 0;
+  overflow-x: auto;
+}
+
+.frpa108-num {
+  text-align: end;
+}

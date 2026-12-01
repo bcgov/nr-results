@@ -1,0 +1,14 @@
+// Activity Maintenance: only what is particular to this screen (shared look: styles/_forms.scss).
+.activity-codes {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  &__table-wrap {
+    overflow-x: auto;
+  }
+
+  .activity-codes__number {
+    text-align: end;
+  }
+}

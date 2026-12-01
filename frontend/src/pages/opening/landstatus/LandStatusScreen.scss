@@ -1,0 +1,54 @@
+// RESULTS330 Land Status: the area grid (legacy four column groups with their
+// totals on one "a + b + c + d = total" line) and the pager. Section, read-only
+// fields and actions come from styles/_forms.scss.
+
+.land-status__record {
+  border-top: 1px solid var(--cds-border-subtle);
+  padding-top: 1rem;
+}
+
+.land-status__grid-wrap {
+  overflow-x: auto;
+}
+
+.land-status__grid {
+  border-collapse: collapse;
+
+  thead th {
+    padding: 0.25rem 0.5rem;
+    text-align: center;
+    font-weight: 600;
+    border-bottom: 1px solid var(--cds-border-subtle);
+  }
+
+  th,
+  td {
+    padding: 0.25rem 0.5rem;
+    white-space: nowrap;
+  }
+}
+
+.land-status__label {
+  font-weight: 400;
+  text-align: left;
+  color: var(--cds-text-secondary);
+}
+
+.land-status__value,
+.land-status__grand {
+  text-align: right;
+}
+
+.land-status__totals td {
+  border-top: 1px solid var(--cds-border-strong);
+}
+
+.land-status__op {
+  text-align: center;
+}
+
+.land-status__pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}

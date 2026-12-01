@@ -1,0 +1,8 @@
+# Parameter list of RESULTS_125_DAMAGE_AGENT_SRCH, generated from nr-results
+# source/ear/.../data/pkgdefinitions/Results125DamageAgentSrch.java. Order matters (positional call).
+[MAINLINE]
+P_ACTION VARCHAR INOUT
+P_DAMAGE_AGENT_CODE VARCHAR INOUT
+P_DESCRIPTION VARCHAR INOUT
+P_ERROR_MESSAGE VARCHAR INOUT
+P_RESULTS CURSOR INOUT

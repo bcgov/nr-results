@@ -1,0 +1,127 @@
+// ── Dialogs ────────────────────────────────────────────────────────────
+// Every modal is built as nr-fta's: a passive Carbon Modal (components/Modal)
+// with class `results-dialog`, its fields in the body, and the button pair in
+// `results-dialog__actions` (secondary/tertiary Cancel, then the primary),
+// bottom-right. No Carbon footer buttons (primaryButtonText): those render as
+// two full-width half buttons that look unlike the rest of the app.
+// Ported from nr-fta styles/_detail.scss (.detail-dialog).
+
+// Small add dialogs — nr-fsp-new's .fsp-species-modal (via nr-fta's .detail-dialog): a stacked form with the
+// Cancel / primary pair in the body, bottom-right.
+.results-dialog {
+  // The action row is the content's last child: Carbon's 3rem bottom padding
+  // would leave dead space beneath it.
+  .cds--modal-content {
+    padding-block-end: 1rem;
+  }
+
+  // Carbon fades scrolling content's bottom edge, which would shade the buttons.
+  .cds--modal-scroll-content {
+    mask-image: none;
+  }
+
+  // Carbon marks the content as scrolling whenever it overflows, and an open
+  // autocomplete list (a combo box) overflows it. The mark adds a 2px border and
+  // 1.5rem under the last child, which grows the dialog until it no longer
+  // overflows, so the mark comes off, the dialog shrinks, and it repeats: the
+  // dialog shakes as you type. Giving both states the same box stops the loop.
+  .cds--modal-content {
+    border-block-end: 2px solid transparent;
+  }
+
+  .cds--modal-scroll-content > *:last-child {
+    margin-block-end: 0;
+  }
+}
+
+.results-dialog__subtitle {
+  margin: 0;
+  color: var(--cds-text-primary);
+}
+
+.results-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-block-start: 1.5rem;
+}
+
+// Two short fields side by side in a dialog .
+.results-dialog__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+// A dialog's fields in two columns (one on a phone); __full spans both.
+.results-dialog__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem 2rem;
+  align-items: start;
+
+  @media (min-width: 672px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.results-dialog__full {
+  grid-column: 1 / -1;
+}
+
+// Carbon fixes the single date picker's input at 18rem with (0,3,0) rules that load
+// after this file, so ties go to Carbon; the doubled classes out-rank them whatever
+// the order, and a dialog's date fills its column instead.
+.results-dialog.results-dialog .results-dialog__date.results-dialog__date {
+  // The class lands on Carbon's outer form-item, so the picker is a descendant.
+  .cds--date-picker.cds--date-picker--single .cds--date-picker__input,
+  .cds--date-picker-container,
+  .cds--date-picker-input__wrapper,
+  .cds--date-picker-input__wrapper > span {
+    inline-size: 100%;
+  }
+}
+
+// One surface per dialog, as in nr-fta / nr-fsp-new: Carbon's grey dialog
+// (layer-01) with white fields (field-02), and nothing inside painting its own
+// background. The lookups (components/search/LookupModal) host a full search
+// panel, whose white criteria tile (.results-search__tile forces layer-02 with
+// grey fields), grey results band and grey pager made a patchwork of grey and
+// white boxes inside the grey dialog. Inside a dialog they take the dialog's
+// surface instead.
+.cds--modal {
+  .results-search__tile,
+  .results-search__tile.cds--tile,
+  .cds--tile {
+    --cds-layer: var(--cds-layer-01);
+    --cds-field: var(--cds-field-02);
+    --cds-field-hover: var(--cds-field-hover-02);
+    --cds-border-subtle: var(--cds-border-subtle-02);
+    background-color: transparent;
+    padding-inline: 0;
+  }
+
+  .results-search__results-fullbleed,
+  .results-search__results-header,
+  .results-search__results .cds--pagination {
+    background-color: transparent;
+  }
+
+  .results-search__results-fullbleed {
+    margin-inline: 0;
+    margin-block-start: 1rem;
+    border-block-start-color: var(--cds-border-subtle-02);
+  }
+
+  .bc-empty-state {
+    min-block-size: 0;
+  }
+}
+
+// Dark theme gives search tiles real side padding (_overrides.scss); inside a
+// dialog the tile is not a visible panel, so keep its fields flush.
+:root[data-carbon-theme='g100'] .cds--modal .results-search__tile.cds--tile {
+  padding-inline: 0;
+}

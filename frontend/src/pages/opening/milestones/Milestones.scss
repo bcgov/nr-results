@@ -1,0 +1,41 @@
+// RESULTS325 Milestones: only what is particular to this screen; layout comes from styles/_forms.scss.
+
+.milestones__vcr {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.milestones__vcr-page {
+  padding: 0 0.5rem;
+}
+
+.milestones__table-wrap {
+  overflow-x: auto;
+}
+
+.milestones__table .milestones__numeric {
+  text-align: right;
+}
+
+.milestones__row-actions {
+  white-space: nowrap;
+}
+
+.milestones__notice {
+  margin-top: 0.75rem;
+  color: var(--cds-text-error);
+
+  // The legacy "too long" confirm: Cancel, then OK.
+  .milestones__notice-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+}
+
+.milestones__comment-user {
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--cds-text-secondary);
+}

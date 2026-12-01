@@ -1,0 +1,84 @@
+[
+  {
+    "register": "R59",
+    "screen": "315",
+    "kind": "ORDER",
+    "location": "P_RESULTS",
+    "note": "Legacy ORDER BY a string variable (constant): row order undefined; new order is deterministic per the sort labels"
+  },
+  {
+    "register": "R83",
+    "screen": "315",
+    "kind": "VALUE|FORMAT",
+    "location": "P_RESULTS\\[.*\\]\\.map",
+    "note": "Map indicator now means 'geometry exists' (live maps), not 'a rendered map image exists'"
+  },
+  {
+    "register": "R83",
+    "screen": "316",
+    "kind": "VALUE|FORMAT",
+    "location": "P_MAP_IMAGE_IND.*",
+    "note": "Map indicator now means 'geometry exists' (live maps)"
+  },
+  {
+    "register": "R83",
+    "screen": "317",
+    "kind": "VALUE|FORMAT",
+    "location": "P_SPATIAL_IND.*",
+    "note": "Spatial/map indicator now means 'geometry exists' (live maps)"
+  },
+  {
+    "register": "R83",
+    "screen": "301",
+    "kind": "MISSING_ROW|EXTRA_ROW|VALUE|ORDER",
+    "location": "P_RESULTS.*",
+    "note": "301 map list: rendered OVL map images are no longer produced (live maps)"
+  },
+  {
+    "register": "R83",
+    "screen": "329",
+    "kind": "VALUE|FORMAT",
+    "location": "P_RESULTS\\[.*\\]\\.(map|openingMapImageId)",
+    "note": "329 map availability now from live forest cover maps, not rendered images"
+  },
+  {
+    "register": "R36",
+    "screen": "401",
+    "kind": "VALUE",
+    "location": "P_RESULTS\\[.*\\]\\.fileSizeKb",
+    "legacy": "",
+    "note": "Legacy GET returns '' (size computed from S3 in Java, in bytes labelled KB); new shows KB"
+  },
+  {
+    "register": "R60",
+    "screen": "316",
+    "kind": "ERROR",
+    "location": "error",
+    "legacy": "(?i).*(ORA-01403|no data found).*",
+    "modern": "ok",
+    "note": "316 GET failed with NO_DATA_FOUND for an opening without a prime tenure; fixed"
+  },
+  {
+    "register": "R70",
+    "screen": "321",
+    "subject": ".*archived.*",
+    "kind": "MISSING_ROW|EXTRA_ROW",
+    "note": "Archived polygon query had an unconditioned join to FOREST_COVER_ARCHIVE_GEOMETRY; child reads keyed by FC id only. Review each row: same-day double archives are kept as legacy"
+  },
+  {
+    "register": "R82",
+    "screen": "610|615",
+    "kind": "VALUE",
+    "location": "P_(CUTTING_PERMIT_ID|CP_ID|TIMBER_MARK|CUT_BLOCK_ID|FOREST_FILE_ID|CLIENT_NUMBER|CLIENT_NAME|CLIENT_LOCN_CODE|LOCATION) ~ .*",
+    "legacy": "",
+    "note": "610/615 header was blanked when the prime licence had no R/O/A client; new shows the tenure"
+  },
+  {
+    "register": "R82",
+    "screen": "615",
+    "kind": "ERROR",
+    "location": "error",
+    "legacy": "(?i).*(ORA-01422|exact fetch returns more).*",
+    "note": "615 header SELECT INTO with several clients (unhandled TOO_MANY_ROWS); fixed"
+  }
+]

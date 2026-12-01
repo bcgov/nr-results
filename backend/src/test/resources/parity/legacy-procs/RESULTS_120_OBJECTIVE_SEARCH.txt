@@ -1,0 +1,7 @@
+# Parameter list of RESULTS_120_OBJECTIVE_SEARCH, generated from nr-results
+# source/ear/.../data/pkgdefinitions/Results120ObjectiveSearch.java. Order matters (positional call).
+[MAINLINE]
+P_ACTION VARCHAR INOUT
+P_SILV_BASE_CODE VARCHAR INOUT
+P_ERROR_MESSAGE VARCHAR INOUT
+P_RESULTS CURSOR INOUT

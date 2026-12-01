@@ -1,0 +1,16 @@
+// Opening Amalgamation: layout comes from styles/_forms.scss and _opening.scss;
+// only what is particular to this screen stays here.
+
+// The picked opening with its Select as Primary / Add to Amalgamation List buttons.
+.amg345-selected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+// A wide opening table scrolls inside its section instead of widening the page.
+.amg345-section {
+  min-inline-size: 0;
+  overflow-x: auto;
+}

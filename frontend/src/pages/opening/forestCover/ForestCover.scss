@@ -1,0 +1,64 @@
+// RESULTS320 Forest Cover Summary, RESULTS321 Forest Cover Detail, RESULTS329 Forest Cover History:
+// only what is particular to these screens (sections, grids, read-only fields: styles/_forms.scss).
+
+.forest-cover {
+  // Summary line above the 320 table (last action date, comments, map, row count).
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.5rem 1.5rem;
+  }
+
+  &__pager {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  &__group,
+  &__layer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  &__layer {
+    padding-block-start: 0.5rem;
+    border-block-start: 1px solid var(--cds-border-subtle);
+  }
+
+  &__table-wrap {
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: 0.5rem;
+      text-align: left;
+      border-bottom: 1px solid var(--cds-border-subtle);
+      white-space: pre;
+    }
+
+    th {
+      background: var(--cds-layer-accent);
+      font-weight: 600;
+    }
+  }
+
+  &__numeric {
+    text-align: right !important;
+  }
+
+  &__center {
+    text-align: center !important;
+  }
+
+  &__muted {
+    color: var(--cds-text-secondary);
+  }
+}

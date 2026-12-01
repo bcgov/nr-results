@@ -1,0 +1,17 @@
+// Reports: shared look in styles/_forms.scss and _tables.scss; only this page's bits here.
+.reports {
+  &__group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  &__table-wrap {
+    overflow-x: auto;
+  }
+
+  .reports__location {
+    overflow-wrap: anywhere;
+    font-family: var(--cds-code-01-font-family, monospace);
+  }
+}

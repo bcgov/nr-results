@@ -1,0 +1,11 @@
+-----START OF MESSAGE-----
+
+This is an automated message from the RESULTS System.
+Please do not reply to this message.
+
+This message was sent to: ${DISTRICT_NAME}. 
+This message is to inform you that a request for an 
+amendment was submitted for the following openings:  
+${SUBMITTED_AMENDMENTS}
+
+-----END OF MESSAGE-----

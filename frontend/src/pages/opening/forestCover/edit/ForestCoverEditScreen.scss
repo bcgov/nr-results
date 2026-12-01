@@ -1,0 +1,60 @@
+// RESULTS328 Forest Cover Edit: only what is particular to this screen
+// (sections, grids, read-only fields and buttons: styles/_forms.scss).
+.fc328 {
+  &__toolbar,
+  &__layer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  &__pager,
+  &__polygon-actions,
+  &__row-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th {
+      text-align: left;
+      font-weight: 600;
+      padding: 0.25rem;
+    }
+
+    td {
+      padding: 0.25rem;
+      vertical-align: top;
+    }
+  }
+
+  &__nma,
+  &__layer,
+  &__row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    overflow-x: auto;
+  }
+
+  &__layer {
+    border-block-start: 1px solid var(--cds-border-subtle);
+    padding-block-start: 0.75rem;
+  }
+
+  &__error {
+    color: var(--cds-text-error);
+  }
+
+  &__rules {
+    margin: 0;
+    padding-inline-start: 1rem;
+    list-style: disc;
+  }
+}

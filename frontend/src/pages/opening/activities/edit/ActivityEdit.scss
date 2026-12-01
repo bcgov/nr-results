@@ -1,0 +1,49 @@
+// RESULTS317 Maintain Activity Detail: only what is particular to this screen
+// (sections, grids, read-only fields and buttons: styles/_forms.scss).
+.act317 {
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  // Base specification group (Spacing / Pruning / Planting ...).
+  &__section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    legend {
+      margin-block-end: 1rem;
+    }
+  }
+
+  // Measurement unit beside an amount: level with the input text.
+  &__unit {
+    flex: 0 0 auto;
+    padding-block-end: 0.6875rem;
+  }
+
+  &__stock {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    overflow-x: auto;
+  }
+
+  &__stock-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+      padding: 0.25rem;
+      text-align: left;
+      vertical-align: middle;
+    }
+  }
+
+  &__confirm {
+    white-space: pre-line;
+  }
+}

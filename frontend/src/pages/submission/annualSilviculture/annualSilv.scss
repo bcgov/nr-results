@@ -1,0 +1,6 @@
+// Annual Silviculture Accomplishments: layout comes from styles/_forms.scss;
+// only the right-aligned area column is particular to this screen.
+.annual341__area input,
+.annual341__num {
+  text-align: end;
+}

@@ -1,0 +1,15 @@
+Subject: Standards Proposal Decision
+
+Body:
+-----START OF MESSAGE-----
+
+This is an automated message from the RESULTS System.
+Please do not reply to this message.
+
+This message was sent to: ${TO_RECIPIENT}
+This message is to inform you that Standards Id ${STANDARDS_ID} (${STANDARDS_NAME})
+has been ${APPROVED_REJECTED} by district manager: ${DISTRICT_MANAGER} 
+
+${REJECT_NOTE}
+
+-----END OF MESSAGE-----

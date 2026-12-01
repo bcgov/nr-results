@@ -1,0 +1,23 @@
+import OpeningSearchPanel from '@/pages/search/OpeningSearchPanel';
+
+/**
+ * Menu: Event Tracking > Opening Tenure Search. Legacy opened the same SIL56 screen
+ * (`results56OpenTenSrchAction.do?isMenuPick=true`, docs/legacy/screens.md "Event Tracking"); the
+ * row History action (RESULTS56OPENTENSRCHACTION/History) opens RESULTS610 for the opening. Its
+ * criteria and results are kept apart from Search > Opening Tenure Search.
+ */
+const EventTrackingOpeningsPage = () => (
+  <div className="results-search-page">
+    <div className="results-search__header">
+      <div>
+        <h1>Opening Tenure Search</h1>
+        <p className="results-search__subtitle">
+          Find an opening, then use History to see its event tracking.
+        </p>
+      </div>
+    </div>
+    <OpeningSearchPanel persistKey="results:eventTrackingOpeningSearch" />
+  </div>
+);
+
+export default EventTrackingOpeningsPage;

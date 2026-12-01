@@ -1,0 +1,214 @@
+// ── Shared screen patterns ─────────────────────────────────────────────
+// One look for every non-search screen (opening tabs, submissions, admin,
+// projects, standards, event tracking), matching the search screens
+// (_search.scss) and nr-fta. Screens use these classes instead of their own
+// per-screen grids, read-only fields and headings. See docs/ui-conventions.md.
+
+// Criteria / edit grid: 1 column on small screens, 2 at md, 4 at lg — the same
+// columns as .results-search__field-grid, so every form lines up the same way.
+// Cells never force their column wider than its share.
+.results-form-grid {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+
+  > * {
+    min-inline-size: 0;
+  }
+
+  @media (min-width: 672px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: 1056px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  // A cell spanning two or all columns (a long text, a BEC row, a comment).
+  .results-form-grid__wide {
+    grid-column: span 2;
+  }
+
+  .results-form-grid__full {
+    grid-column: 1 / -1;
+  }
+
+  // Force a cell to start a new row.
+  .results-form-grid__row-start {
+    grid-column-start: 1;
+  }
+
+  .cds--radio-button-group {
+    flex-wrap: wrap;
+    row-gap: 0.5rem;
+  }
+
+  // A date picker fills its cell like the other fields (components/DateField).
+  .cds--date-picker,
+  .cds--date-picker-container,
+  .cds--date-picker-input__wrapper,
+  .cds--date-picker-input__wrapper > span,
+  .cds--date-picker__input {
+    inline-size: 100% !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+  }
+}
+
+// Read-only value (components/ReadOnlyField): same label as a Carbon input
+// (14px secondary, _overrides.scss), value in body text. In a form grid the
+// value row is as tall as an input so labels and values line up across the row.
+.results-readonly {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.results-readonly__label {
+  font-size: 0.875rem;
+  line-height: 1.125rem;
+  letter-spacing: 0.16px;
+  color: var(--cds-text-secondary);
+}
+
+.results-readonly__value {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.5rem;
+  font-size: 1rem;
+  line-height: 1.375rem;
+  color: var(--cds-text-primary);
+  overflow-wrap: anywhere;
+}
+
+// Compact variant (a summary list, not beside inputs): no input-height row.
+.results-readonly--compact .results-readonly__value {
+  min-block-size: 0;
+}
+
+// A screen section inside a page or tab: title (Carbon heading-03, regular
+// weight) with its actions/paging level on the right, then the content.
+.results-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.results-section + .results-section {
+  margin-block-start: 1rem;
+}
+
+.results-section__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.results-section__title {
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.75rem;
+  color: var(--cds-text-primary);
+  margin: 0;
+}
+
+// A sub-heading inside a section (e.g. "Pre-Harvest Stand Label").
+.results-section__subtitle {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  color: var(--cds-text-primary);
+  margin: 0;
+}
+
+.results-section__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+// Form buttons under a form: right-aligned, primary last, as the search screens.
+.results-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+// The buttons of an entry row, in the row's last grid cell beside its inputs:
+// right-aligned in the cell and level with the inputs' bottom edge.
+.results-form-actions--inline {
+  align-self: end;
+}
+
+// Criteria panel at the top of a non-search screen (legacy "Go" header):
+// the same grey tile the search screens and the opening tombstone use.
+.results-criteria {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+// A field with a lookup magnifier (or a narrow companion field) beside it,
+// kept in one grid cell so the icon never lands on a row of its own.
+.results-field-with-lookup {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-inline-size: 0;
+
+  > :first-child {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  > .cds--btn,
+  > button {
+    flex: 0 0 auto;
+  }
+}
+
+// A narrow companion field inside .results-field-with-lookup (a 2-character
+// client location beside the client number): fixed width, the main field
+// takes the rest.
+.results-field-with-lookup > .results-field-with-lookup__narrow {
+  flex: 0 0 4.5rem;
+  min-inline-size: 0;
+}
+
+// A wide table inside a section scrolls sideways instead of stretching the
+// page past the content column.
+.results-table-scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+// Criteria panels outside the search screens (the opening tombstone, the
+// legacy "Go" headers on 108/341/345, admin and projects): a grey panel with
+// WHITE fields — Carbon's field-02 on layer-01. With the default field-01 the
+// inputs were the same grey as the panel and showed only as underlines.
+.results-tombstone.cds--tile,
+.results-criteria.cds--tile {
+  --cds-field: var(--cds-field-02);
+  --cds-field-hover: var(--cds-field-hover-02);
+  --cds-border-subtle: var(--cds-border-subtle-02);
+}
+
+// The magnifier (or any button) beside a field lines up with the INPUT, not the
+// bottom of the cell: a field's helper or error text under the input would
+// otherwise push the button below it. Offset = the label above the input:
+// 16px label + 8px gap generally, 18px + 4px in the search panels' criteria.
+// (An icon-only Carbon button is wrapped in its tooltip's .cds--popover-container.)
+.results-field-with-lookup > :is(.cds--btn, .cds--popover-container),
+.results-search__with-lookup > :is(.cds--btn, .cds--popover-container) {
+  margin-block-start: 1.5rem;
+}
+
+.results-search__tile .results-search__with-lookup > :is(.cds--btn, .cds--popover-container),
+.results-search__tile .results-field-with-lookup > :is(.cds--btn, .cds--popover-container) {
+  margin-block-start: 1.375rem;
+}

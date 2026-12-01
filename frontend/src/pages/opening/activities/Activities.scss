@@ -1,0 +1,47 @@
+// RESULTS315 Activities list and RESULTS316 Disturbance Results: only what is
+// particular to these screens (sections, grids, read-only fields: styles/_forms.scss).
+
+.activities__summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.activities__table-wrap {
+  overflow-x: auto;
+}
+
+.activities__table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.5rem;
+    text-align: left;
+    border-bottom: 1px solid var(--cds-border-subtle);
+    white-space: pre;
+  }
+
+  th {
+    background: var(--cds-layer-accent);
+    font-weight: 600;
+  }
+
+  .activities__numeric {
+    text-align: right;
+  }
+}
+
+.activities__row-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.disturbance__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}

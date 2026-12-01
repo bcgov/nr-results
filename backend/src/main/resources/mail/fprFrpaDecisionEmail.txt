@@ -1,0 +1,27 @@
+Subject:FRPA Decision
+
+Body:
+-----START OF MESSAGE-----
+
+This is an automated message from the RESULTS System.
+Please do not reply to this message.
+
+This message was sent to: ${TO_RECIPIENT}
+This message is to inform you that your FRPA Application for Opening Id ${OPENING_ID}
+has been ${APPROVED_REJECTED} by your local district manager.
+${SUBMITTER} - user submitted
+${SUBMISSION_DATE} - date submitted
+${DISTRICT} - district of opening?
+${DISTURBANCE_DESCRIPTION}
+${LICENSEE}
+${LINK} - link to FRPA Application
+
+License: ${LICENSE}
+CP: ${CUTTING-PERMIT}
+BLOCK: ${BLOCK}
+
+Below is any message added by the District Manager concerning the decision:
+
+${REJECT_NOTE}
+
+-----END OF MESSAGE-----

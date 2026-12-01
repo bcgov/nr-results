@@ -1,0 +1,6 @@
+# Parameter list of SIL_35_SILV_SYS_SRCH_V002, generated from nr-results
+# source/ear/.../data/pkgdefinitions/sil/Sil35SilvSysSrch.java. Order matters (positional call).
+[MAINLINE]
+P_ACTION VARCHAR INOUT
+P_ERROR_MESSAGE VARCHAR INOUT
+P_RESULTS CURSOR INOUT

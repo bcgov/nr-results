@@ -1,0 +1,29 @@
+// Treatment Regimes (530/531): shared look in styles/_forms.scss; only this screen's bits here.
+.treatment-regimes {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  // The seven BEC boxes spread across the edit form's full width, with the
+  // BGC lookup in a narrow last column right beside Seral.
+  .results-bec-fields__row {
+    gap: 1rem;
+
+    @media (min-width: 1056px) {
+      grid-template-columns: repeat(7, minmax(0, 1fr)) auto;
+    }
+  }
+
+  &__table-wrap {
+    overflow-x: auto;
+  }
+
+  &__numeric {
+    text-align: end;
+  }
+
+  &__row-actions {
+    display: flex;
+    gap: 0.25rem;
+  }
+}
