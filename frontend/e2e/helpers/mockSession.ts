@@ -1,6 +1,6 @@
 import type { BrowserContext, Route } from '@playwright/test';
 
-import { baseURL } from '../utils';
+import { baseURL, fulfillWithAssetCache } from '../utils';
 
 import { actionsFor } from './grants';
 import { answerMockApi, type MockApi } from './mockApi';
@@ -83,7 +83,8 @@ const profileFor = (user: MockUser) => {
 
 /**
  * Routes every request: other origins are aborted (the realm, map tiles), the
- * app's own files load as usual, and `/api/` calls are answered by the mock.
+ * app's own files are served from the run's cache (utils.ts fulfillWithAssetCache),
+ * and `/api/` calls are answered by the mock.
  */
 const routeMockApi = async (
   context: BrowserContext,
@@ -98,7 +99,8 @@ const routeMockApi = async (
     } else if (url.pathname.startsWith('/api/')) {
       await answerMockApi(route, me, api);
     } else {
-      await route.continue();
+      // Nothing here differs per user, so the document and bundle come from memory.
+      await fulfillWithAssetCache(route, { cacheDocuments: true });
     }
   });
 };

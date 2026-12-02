@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page, Route } from '@playwright/test';
 
 // E2E_BASE_URL is set by `.github/workflows/reusable-tests.yml` at step
 // level (resolved from the PR slot or test/prod target). For local hand-runs,
@@ -89,4 +89,70 @@ export const gotoProtected = async (page: Page, path: string): Promise<void> => 
     page.off('console', onConsole);
     page.off('pageerror', onPageError);
   }
+};
+
+interface CachedAsset {
+  status: number;
+  contentType: string;
+  body: Buffer;
+}
+
+/** Per worker; the suite runs with one worker, so the bundle is fetched once per run. */
+const staticAssetCache = new Map<string, CachedAsset>();
+
+const STATIC_ASSET_PATH =
+  /^\/(assets|fonts)\/|^\/config\.js$|\.(js|mjs|tsx?|css|scss|woff2?|ttf|otf|png|jpe?g|gif|svg|ico)$/i;
+
+/** True when `pathname` is a static frontend file rather than an SPA route or an API call. */
+export const isStaticAssetPath = (pathname: string): boolean =>
+  !pathname.startsWith('/api/') && STATIC_ASSET_PATH.test(pathname);
+
+/**
+ * Serves a GET for a static file (and, with `cacheDocuments`, the SPA's HTML shell,
+ * which is the same document for every route) from memory after its first fetch.
+ * Playwright gives each test a fresh browser context, which empties the HTTP cache,
+ * so without this every test re-downloads the whole bundle. Hundreds of page loads in
+ * a few minutes overwhelm the slot's single small Caddy + Coraza pod: it starts
+ * dropping and stalling connections mid-run (`net::ERR_ABORTED`, then timeouts),
+ * which is how nr-fta's suite found it too.
+ */
+export const fulfillWithAssetCache = async (
+  route: Route,
+  options: { cacheDocuments?: boolean } = {},
+): Promise<void> => {
+  const request = route.request();
+  const isDoc = request.resourceType() === 'document';
+  if (request.method() !== 'GET' || (isDoc && !options.cacheDocuments)) {
+    await route.continue();
+    return;
+  }
+  const url = new URL(request.url());
+  // Keep the query: the Vite dev server versions modules with it.
+  const key = isDoc ? '__spa_document__' : url.pathname + url.search;
+  const cached = staticAssetCache.get(key);
+  if (cached) {
+    await route.fulfill(cached);
+    return;
+  }
+  try {
+    const response = await route.fetch({ timeout: 15_000 });
+    const asset = {
+      status: response.status(),
+      contentType: response.headers()['content-type'] ?? 'application/octet-stream',
+      body: await response.body(),
+    };
+    if (asset.status === 200) staticAssetCache.set(key, asset);
+    await route.fulfill(asset);
+  } catch {
+    await route.abort('timedout').catch(() => undefined);
+  }
+};
+
+/** Caches the app's static files across tests (documents and `/api/` stay live). */
+export const installStaticAssetCache = async (context: BrowserContext): Promise<void> => {
+  const { origin } = new URL(baseURL);
+  await context.route(
+    (url) => url.origin === origin && isStaticAssetPath(url.pathname),
+    (route) => fulfillWithAssetCache(route),
+  );
 };

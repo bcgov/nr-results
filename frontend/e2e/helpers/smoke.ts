@@ -1,5 +1,5 @@
 import { expect, test as base, type Locator, type Page } from '../fixtures';
-import { gotoProtected } from '../utils';
+import { gotoProtected, installStaticAssetCache } from '../utils';
 
 /**
  * POSTs that read rather than write: the searches, the tombstone lookups, the
@@ -33,6 +33,7 @@ const READ_ONLY_POSTS = [
 export const test = base.extend<{ smokeGuards: void }>({
   // `runTest` rather than `use`: see the note in e2e/fixtures.ts.
   page: async ({ page }, runTest) => {
+    await installStaticAssetCache(page.context());
     await page.addInitScript(() => {
       for (const key of Object.keys(window.sessionStorage)) {
         if (/^results:.*[Ss]earch/.test(key)) window.sessionStorage.removeItem(key);
