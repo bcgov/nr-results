@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4_files/Opening_Summary_FORHTH_02.jrxml (subreport of opening_summary_4,
+  RLSTCore01-Opening Details_Report), ported for the in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_ECOLOGY_JR}
+  cursor is rewritten as plain SQL (nr-mof-db scripts/THE/PROCEDURES/V7.02517__RSLTRPT_OPENING_SUM_ECOLOGY_JR.sql), helper functions inlined
+  (see the query comment). language groovy -> java; layout unchanged.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_Forhth_02" language="java" pageWidth="612" pageHeight="792" columnWidth="555" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_ECOLOGY_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02517__RSLTRPT_OPENING_SUM_ECOLOGY_JR.sql) as plain
+   SQL; RSLTRPT_GET_STOCK_COMMENT_IND (FUNCTIONS/V10.01600) inlined. */
+SELECT OP.OPENING_ID AS OPENING_ID,
+       SSU.STANDARDS_UNIT_ID AS ECO_SU_ID,
+       SSU.NET_AREA AS ECO_TREATABLE_AREA,
+       (SELECT CASE WHEN COUNT('1') > 0 THEN 'Y' ELSE 'N' END FROM THE.STOCKING_COMMENT_LINK SCL
+        WHERE SCL.STOCKING_STANDARD_UNIT_ID = SSU.STOCKING_STANDARD_UNIT_ID) AS STOCKING_COMMENT_IND,
+       SSU.MAX_ALLOW_SOIL_DISTURBANCE_PCT AS MAX_ALLOW_SOIL_DISTURBANCE_PCT,
+       SE.BGC_ZONE_CODE AS ECO_BGC_ZONE,
+       SE.BGC_SUBZONE_CODE AS ECO_BGC_SUBZONE,
+       SE.BGC_VARIANT AS ECO_BGC_VARIANT,
+       SE.BGC_PHASE AS ECO_BGC_PHASE,
+       SE.BEC_SITE_SERIES AS ECO_BGC_SITE_SERIES,
+       SE.BEC_SITE_TYPE AS ECO_BGC_SITE_TYPE,
+       SE.BEC_SERAL AS ECO_BEC_SERAL
+FROM THE.STOCKING_STANDARD_UNIT SSU,
+     THE.STOCKING_ECOLOGY SE,
+     THE.OPENING OP
+WHERE SSU.OPENING_ID = SE.OPENING_ID(+)
+AND SSU.STOCKING_STANDARD_UNIT_ID = SE.STOCKING_STANDARD_UNIT_ID(+)
+AND SSU.OPENING_ID = OP.OPENING_ID
+AND OP.OPENING_ID = TO_NUMBER($P{p_opening_id})
+ORDER BY OP.OPENING_ID, SSU.STANDARDS_UNIT_ID]]>
+	</queryString>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="ECO_SU_ID" class="java.lang.String"/>
+	<field name="ECO_TREATABLE_AREA" class="java.lang.String"/>
+	<field name="STOCKING_COMMENT_IND" class="java.lang.String"/>
+	<field name="MAX_ALLOW_SOIL_DISTURBANCE_PCT" class="java.lang.String"/>
+	<field name="ECO_BGC_ZONE" class="java.lang.String"/>
+	<field name="ECO_BGC_SUBZONE" class="java.lang.String"/>
+	<field name="ECO_BGC_VARIANT" class="java.lang.String"/>
+	<field name="ECO_BGC_PHASE" class="java.lang.String"/>
+	<field name="ECO_BGC_SITE_SERIES" class="java.lang.String"/>
+	<field name="ECO_BGC_SITE_TYPE" class="java.lang.String"/>
+	<field name="ECO_BEC_SERAL" class="java.lang.String"/>
+	<columnHeader>
+		<band height="42" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="40abda83-acfe-463d-bfb4-ffc5e5973e27" x="3" y="0" width="63" height="20"/>
+				<textElement>
+					<font size="10" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Ecology]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="c13608f6-76d5-43d2-8659-b284c2774ada" x="2" y="22" width="20" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[SU]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="ea668cca-afb8-4ecd-aba8-fba7ebd94a05" x="36" y="22" width="30" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Zone]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="6dc6dac2-7905-491b-ae0e-195da462c43d" x="77" y="22" width="48" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Sub Zone]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d16a4eb8-5105-41b6-8f70-62fb8b7a7bf5" x="131" y="22" width="43" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Variant]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d7a444a7-36cf-410e-925e-467c1b444895" x="177" y="22" width="40" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Phase]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e2982620-19c6-4560-9044-e4387f82e837" x="222" y="22" width="43" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Site Series]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="cb60e80c-0b45-481c-9117-5bc3db0e54c2" x="270" y="22" width="43" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Site Phase]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="480101c5-a0e3-4527-94e2-bdeadcb150dd" x="316" y="22" width="29" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Seral]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="91e32cdd-f997-4140-ab50-f8883b0815bd" x="349" y="22" width="43" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[NAR (ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="3888cdde-0d5e-49b7-81e5-3ee8a0b67106" x="397" y="22" width="81" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Max Soil Disturbance]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="f73fa636-4807-4d64-8b65-3a2d4e00a1e4" x="482" y="22" width="42" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Comment]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="22" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="ee05012a-ca59-47de-bef7-af95f7a630c1" x="2" y="0" width="30" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ECO_SU_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e0e9333d-501d-4dc2-8b8c-f76a1764f1c2" x="36" y="0" width="30" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ECO_BGC_ZONE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="0841c273-1f38-4df1-93e9-b38e4c36065c" x="77" y="0" width="30" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ECO_BGC_SUBZONE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="7f1bc0f8-02ef-437c-9340-7ff378e4e2d3" x="131" y="0" width="30" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ECO_BGC_VARIANT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9fba08b6-fa32-4c49-b2dc-63b3a68250d6" x="177" y="0" width="30" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ECO_BGC_PHASE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="571ef4f0-be5d-4ae0-af4e-b2caeec23c6f" x="222" y="0" width="43" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ECO_BGC_SITE_SERIES}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3967d2d8-7945-4a2f-86e3-53efcf7467bc" x="270" y="0" width="43" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ECO_BGC_SITE_TYPE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="f87d5908-e93f-4a62-afd3-7433d0336e8c" x="316" y="0" width="29" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ECO_BEC_SERAL}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="6df3d5d2-9f28-4798-85fe-4c7210472714" x="349" y="0" width="43" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ECO_TREATABLE_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="ce241769-7271-444b-b72a-aa5604cf86d1" x="397" y="0" width="81" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAX_ALLOW_SOIL_DISTURBANCE_PCT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d2e16a3d-0e1a-44d2-a9c5-f8c0b98a7162" x="482" y="0" width="42" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STOCKING_COMMENT_IND}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

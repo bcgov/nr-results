@@ -1,9 +1,9 @@
 # Activities core (phase 5+): the `RESULTS_ATU` port
 
 The shared core for every write to `ACTIVITY_TREATMENT_UNIT` (ATU): screens 315 (list/delete), 316 (disturbance), 317
-(maintain activity, every silviculture base), 531 (copy a treatment regime as planned activities), and later the
-ESF/XML submission (phase 9) and 108/525. It ports the legacy package `RESULTS_ATU` table by table (D2) and the pieces it
-called. Spec: [legacy/plsql-catalog.md](legacy/plsql-catalog.md) §2.3 "RESULTS_ATU"; source of truth: nr-mof-db
+(maintain activity, every silviculture base), 531 (copy a treatment regime as planned activities), and 108/525
+(XML submissions stay with ESF and the legacy packages: the in-app upload was removed, December 2026). It ports the
+legacy package `RESULTS_ATU` table by table (D2) and the pieces it called. Spec: [legacy/plsql-catalog.md](legacy/plsql-catalog.md) §2.3 "RESULTS_ATU"; source of truth: nr-mof-db
 `PACKAGE_BODIES/V9.00850__RESULTS_ATU.sql`.
 
 Backend package: `ca.bc.gov.nrs.results.api.opening.activity`. There is no controller here; screens add their own and
@@ -110,7 +110,6 @@ afterCommit(() -> storage.delete(keys));                     // T5: map-image ob
 | 317 REMOVE | UPD event if updatable; PL/DS: delete the plant stock first (audited) | `deleteEvent`; opening update as SAVE |
 | 315 REMOVE | no event | `deleteEvent` only (no opening update) |
 | 531 COPY | per regime activity: `create()`, org unit, opening, base, pa method/technique/objectives, UOM, pa completion = planned date (`c_disturb` rule), pa amount = opening NAR, `results_ind='N'`; `validate`; `add` if valid; errors of all activities accumulate | nothing |
-| ESF (phase 9) | `add(d, user, presetId)` with the pre-generated key, or `change` | plant stock via `refreshActualPlanted` |
 
 Screen-level Java checks that legacy ran before the package (form validators, button managers, status locks, the
 317 "Activity Base can not be DN" rule, etc.) stay in each screen: see [legacy/screens.md](legacy/screens.md) A315-A317

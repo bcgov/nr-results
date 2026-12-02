@@ -1,6 +1,6 @@
 # Object storage (BC Gov object storage, S3-compatible)
 
-Decision: uploads (submission files, attachments) are stored in **BC Gov object storage**
+Decision: uploads (attachments) are stored in **BC Gov object storage**
 (S3-compatible), **not AWS S3**. We follow the approach used in `nr-fta`.
 
 ## Reference implementation (nr-fta)
@@ -61,7 +61,5 @@ Decision: uploads (submission files, attachments) are stored in **BC Gov object 
   and forest-cover delete removed S3 images before the DB delete. New order: put the object,
   then commit the row (deleting the orphan object if the commit fails); on delete, commit the
   DB change first, then remove the object.
-- **New: submission files** (formerly kept only by ESF) need a new key space that can't collide
-  with the flat GUIDs: `xml-submissions/<submission id>/<stored name>` (see docs/xml-submission.md for the layout).
 - Do **not** reuse anything from `nr-resultsvc` `ObjectStorageHandler`: it contains a
   hard-coded credential for legacy's bucket.

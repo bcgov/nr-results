@@ -6,7 +6,6 @@ import jakarta.validation.ConstraintViolation;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
-import org.hibernate.validator.internal.engine.path.PathImpl;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
@@ -170,9 +169,18 @@ public class ApiError implements Serializable {
    *
    * @param cv the ConstraintViolation
    */
+  /** The last node of a violation's path (the field), via the standard API rather than Hibernate's internal PathImpl. */
+  private static String leafNode(jakarta.validation.Path path) {
+    String leaf = "";
+    for (jakarta.validation.Path.Node node : path) {
+      leaf = node.toString();
+    }
+    return leaf;
+  }
+
   private void addValidationError(ConstraintViolation<?> cv) {
     this.addValidationError(cv.getRootBeanClass().getSimpleName(),
-            ((PathImpl) cv.getPropertyPath()).getLeafNode().asString(), cv.getInvalidValue(), cv.getMessage());
+            leafNode(cv.getPropertyPath()), cv.getInvalidValue(), cv.getMessage());
   }
 
   /**

@@ -32,8 +32,6 @@ export const E2E = {
   inboxStandardsId: opt('E2E_INBOX_STANDARDS_ID'),
   /** RESULTS210: an amalgamation id (else the first inbox Amalgamate row). */
   amalgamationId: opt('E2E_AMALGAMATION_ID'),
-  /** XML submission detail to open directly (else the first row of the list). */
-  xmlSubmissionId: opt('E2E_XML_SUBMISSION_ID'),
 
   /** Opt-in write project gate. */
   allowWrites: process.env.E2E_ALLOW_WRITES === 'true',
@@ -41,6 +39,4 @@ export const E2E = {
   writeOpeningId: opt('E2E_WRITE_OPENING_ID'),
   /** Comment type for the comment write flow (default: first type offered other than STOCKING). */
   commentType: opt('E2E_COMMENT_TYPE'),
-  /** Path to a valid RESULTS XML file for the validation-only upload. */
-  xmlFile: opt('E2E_XML_FILE'),
 } as const;

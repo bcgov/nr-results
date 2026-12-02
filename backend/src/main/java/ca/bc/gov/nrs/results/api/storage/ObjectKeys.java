@@ -24,14 +24,6 @@ public final class ObjectKeys {
     return key != null && LEGACY_GUID.matcher(key).matches();
   }
 
-  /**
-   * An uploaded submission file (new: legacy left files with ESF). A separate
-   * prefix so it can never collide with the flat GUID keys.
-   */
-  public static String submission(long submissionId, String fileName) {
-    return "submissions/" + submissionId + "/" + safeName(fileName);
-  }
-
   /** The file name with path separators and control characters removed. */
   static String safeName(String fileName) {
     String n = fileName == null ? "" : fileName;

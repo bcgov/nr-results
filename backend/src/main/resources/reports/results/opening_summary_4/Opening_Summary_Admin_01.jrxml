@@ -1,0 +1,1134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 subreport Opening_Summary_Admin_01 (opening_summary_4_files/Opening_Summary_Admin_01.jrxml.data), ported for the
+  in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_ADMIN_JR} cursor is rewritten as plain SQL
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02506__RSLTRPT_OPENING_SUM_ADMIN_JR.sql; helpers in scripts/THE/FUNCTIONS and PROCEDURES/V7.02476__RSLTRPT_GET_MILESTONE_INFO.sql, see the query comment). Groovy -> Java expressions; cursor parameter and JasperServer properties removed.
+  Layout unchanged. p_opening_id (String) is bound and converted with TO_NUMBER, as the procedure's NUMBER parameter did.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_Admin_01" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="752" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_ADMIN_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02506__RSLTRPT_OPENING_SUM_ADMIN_JR.sql) as plain SQL,
+   with RSLTRPT_GET_MILESTONE_INFO (PROCEDURES/V7.02476) and the scalar helpers (scripts/THE/FUNCTIONS) inlined:
+   RSLTRPT_GET_REGN_NO/_REGN_CODE (REG_DIST_ORGN, ROWNUM = 1), RSLTRPT_GET_ORG_CODE/_ORG_NAME, RSLTRPT_GET_CODE_DESCR
+   (CODE_LIST_TABLE; NULL unless exactly one row, as its WHEN OTHERS), RSLTRPT_GET_FOREST_COVER_AREA, RSLTRPT_GET_NET_AREA,
+   RSLTRPT_GET_SILV_ADMIN_DESC, RSLTRPT_GET_SPATIAL_DATA_IND, RSLTRPT_GET_OPENING_COMMNT_IND, RSLTRPT_GET_CURRENT_AMENDMENT,
+   RSLTRPT_GET_FTC_DESCR, RSLTRPT_GET_MGMT_UNIT_ID_DESC, RSLTRPT_GET_TENURE_ORG_UNIT_CD/_NM (first cursor row),
+   RSLTRPT_REGEN_OVERDUE_IND / _FREE_GROW_ / _POST_HARV_, RSLTRPT_FTASCLT_CLIENT_NUMBER / _CLIENT_LOCN (first 'O' link
+   ordered by CUT_BLOCK_ID, else first 'A' link), RSLTRPT_FTASCLT_CLIENT_NAME (THE.V_CLIENT_PUBLIC; NULL beyond its
+   VARCHAR2(123)), RSLTRPT_FTASB (TMARK_TSB_LINK; NULL unless exactly one row), SIL_DATE_CONVERSION.CONVERT_TO_CHAR
+   (TO_CHAR 'YYYY-MM-DD'). Kept quirk: ROWNUM = 1 before ORDER BY (one row, whichever the join returns first).
+   WP1 round 2 fixes (legacy helper overflows): the client name (VARCHAR2(123)) and the current amendment
+   (VARCHAR2(45)) are no longer NULL when longer. */
+SELECT A.*,
+	(SELECT TRIM(V.CLIENT_NAME) || ', ' || TRIM(V.LEGAL_FIRST_NAME) || ' ' || TRIM(V.LEGAL_MIDDLE_NAME)
+	 FROM THE.V_CLIENT_PUBLIC V WHERE V.CLIENT_NUMBER = A.CLIENT_NUMBER) AS CLIENT_NAME,
+	DECODE(A.TIMBER_SUPPLY_BLOCK_CODE, NULL, ' ',
+	  (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT
+	   WHERE CLT.COLUMN_NAME = 'TSB_NUMBER' AND CLT.CODE_ARGUMENT = A.TIMBER_SUPPLY_BLOCK_CODE)) AS TIMBER_SUPPLY_BLOCK_DESC
+FROM (
+SELECT OP.OPENING_ID AS OPENING_ID,
+	(SELECT RDO.FOR_REGION_NO FROM THE.REG_DIST_ORGN RDO WHERE RDO.FOR_DISTRICT_NO = OP.ADMIN_DISTRICT_NO AND ROWNUM = 1) AS ADMIN_REGION_NO,
+	(SELECT RDO.FOR_REGION_CODE FROM THE.REG_DIST_ORGN RDO WHERE RDO.FOR_DISTRICT_NO = OP.ADMIN_DISTRICT_NO AND ROWNUM = 1) AS ADMIN_REGION_CODE,
+	(SELECT OU.ORG_UNIT_NAME FROM THE.ORG_UNIT OU WHERE OU.ORG_UNIT_NO =
+	   (SELECT RDO.FOR_REGION_NO FROM THE.REG_DIST_ORGN RDO WHERE RDO.FOR_DISTRICT_NO = OP.ADMIN_DISTRICT_NO AND ROWNUM = 1)) AS ADMIN_REGION_NAME,
+	OP.ADMIN_DISTRICT_NO AS ADMIN_DISTRICT_NO,
+	(SELECT OU.ORG_UNIT_CODE FROM THE.ORG_UNIT OU WHERE OU.ORG_UNIT_NO = OP.ADMIN_DISTRICT_NO) AS ADMIN_DISTRICT_CODE,
+	(SELECT OU.ORG_UNIT_NAME FROM THE.ORG_UNIT OU WHERE OU.ORG_UNIT_NO = OP.ADMIN_DISTRICT_NO) AS ADMIN_DISTRICT_NAME,
+	OP.MAPSHEET_GRID || OP.MAPSHEET_LETTER || ' ' || OP.MAPSHEET_SQUARE || ' ' || OP.MAPSHEET_QUAD || '.' ||
+	  OP.MAPSHEET_SUB_QUAD || ' ' || OP.OPENING_NUMBER AS OPENING_NUMBER,
+	OP.OPENING_LOCN_NAME AS OPENING_LOCATION_NAME,
+	OP.LICENSEE_OPENING_ID AS LICENSEE_OPENING_ID,
+	OP.OPEN_CATEGORY_CODE AS OPEN_CATEGORY_CD,
+	(SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT
+	 WHERE CLT.COLUMN_NAME = 'OPEN_CATEGORY_CD' AND CLT.CODE_ARGUMENT = OP.OPEN_CATEGORY_CODE) AS OPEN_CATEGORY_DESC,
+	OP.OPENING_STATUS_CODE AS PRESCRIPTN_STS_ST,
+	CBOA.FOREST_FILE_ID AS FOREST_FILE_ID,
+	CBOA.CUTTING_PERMIT_ID AS CUTTING_PERMIT_ID,
+	CBOA.CUT_BLOCK_ID AS CUT_BLOCK_ID,
+	CBOA.TIMBER_MARK AS TIMBER_MARK,
+	CBOA.OPENING_GROSS_AREA AS TAUP_AREA,
+	(SELECT NVL(SUM(FCV.SILV_POLYGON_AREA), 0) FROM THE.FOREST_COVER FCV WHERE FCV.OPENING_ID = OP.OPENING_ID) AS FOREST_COVER_AREA,
+	(SELECT SUM(SSU.NET_AREA) FROM THE.STOCKING_STANDARD_UNIT SSU WHERE SSU.OPENING_ID = OP.OPENING_ID) AS NET_AREA,
+	CBOA.DISTURBANCE_START_DATE AS DISTURBANCE_DATE,
+	CBOA.DISTURBANCE_END_DATE AS DISTURBANCE_END_DATE,
+	(SELECT TO_CHAR(MAX(SM.DECLARED_DATE), 'YYYY-MM-DD') FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SM
+	 WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SM.STOCKING_STANDARD_UNIT_ID
+	 AND SM.SILV_MILESTONE_TYPE_CODE = 'PH') AS POST_HARV_DECLARE_DATE,
+	(SELECT TO_CHAR(MAX(SM.DUE_LATE_DATE), 'YYYY-MM') FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SM
+	 WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SM.STOCKING_STANDARD_UNIT_ID
+	 AND SM.SILV_MILESTONE_TYPE_CODE = 'RG') AS REGEN_DUE_DATE,
+	(SELECT TO_CHAR(MAX(SM.DECLARED_DATE), 'YYYY-MM-DD') FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SM
+	 WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SM.STOCKING_STANDARD_UNIT_ID
+	 AND SM.SILV_MILESTONE_TYPE_CODE = 'RG') AS REGEN_DECLARED_DATE,
+	(SELECT TO_CHAR(MAX(SM.LATE_OFFSET_YEARS)) FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SM
+	 WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SM.STOCKING_STANDARD_UNIT_ID
+	 AND SM.SILV_MILESTONE_TYPE_CODE = 'RG') AS REGEN_OFFSET,
+	(SELECT TO_CHAR(MAX(SM.DUE_LATE_DATE), 'YYYY-MM') FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SM
+	 WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SM.STOCKING_STANDARD_UNIT_ID
+	 AND SM.SILV_MILESTONE_TYPE_CODE = 'FG') AS FREE_GROW_DUE_DATE,
+	(SELECT TO_CHAR(MAX(SM.DECLARED_DATE), 'YYYY-MM-DD') FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SM
+	 WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SM.STOCKING_STANDARD_UNIT_ID
+	 AND SM.SILV_MILESTONE_TYPE_CODE = 'FG') AS FREE_GROW_DECLARED_DATE,
+	(SELECT TO_CHAR(MAX(SM.LATE_OFFSET_YEARS)) FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SM
+	 WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SM.STOCKING_STANDARD_UNIT_ID
+	 AND SM.SILV_MILESTONE_TYPE_CODE = 'FG') AS FREE_GROW_OFFSET,
+	OP.APPROVE_DATE AS APPROVE_DATE,
+	(SELECT NVL(SUM(CBOA1.PLANNED_GROSS_BLOCK_AREA), 0) FROM THE.CUT_BLOCK_OPEN_ADMIN CBOA1 WHERE CBOA1.OPENING_ID = OP.OPENING_ID) AS PLANNED_GROSS_BLOCK_AREA,
+	(SELECT NVL(SUM(CBOA1.DISTURBANCE_GROSS_AREA), 0) FROM THE.CUT_BLOCK_OPEN_ADMIN CBOA1 WHERE CBOA1.OPENING_ID = OP.OPENING_ID) AS DISTURBANCE_GROSS_AREA,
+	DECODE(CBOA.DISTURBANCE_GROSS_AREA, NULL, CBOA.PLANNED_GROSS_BLOCK_AREA, 0, CBOA.PLANNED_GROSS_BLOCK_AREA,
+	       CBOA.DISTURBANCE_GROSS_AREA) AS FTAS_AREA,
+	CB.BLOCK_STATUS_ST AS BLOCK_STATUS,
+	(SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT
+	 WHERE CLT.COLUMN_NAME = 'TIMBER_STATUS_CODE' AND CLT.CODE_ARGUMENT = CB.BLOCK_STATUS_ST) AS BLOCK_STATUS_DESC,
+	OP.GEO_DISTRICT_NO AS GEO_DISTRICT_NO,
+	(SELECT OU.ORG_UNIT_CODE FROM THE.ORG_UNIT OU WHERE OU.ORG_UNIT_NO = OP.GEO_DISTRICT_NO) AS GEO_DISTRICT_CODE,
+	(SELECT OU.ORG_UNIT_NAME FROM THE.ORG_UNIT OU WHERE OU.ORG_UNIT_NO = OP.GEO_DISTRICT_NO) AS GEO_DISTRICT_NAME,
+	OP.PREV_STOCKING_STATUS_CODE AS PREV_STAND_TYPE,
+	(SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT
+	 WHERE CLT.COLUMN_NAME = 'STOCKING_STATUS_CD' AND CLT.CODE_ARGUMENT = OP.PREV_STOCKING_STATUS_CODE) AS PREV_STAND_TYPE_DESC,
+	OP.PREV_TREE_SPP1_CODE,
+	OP.PREV_TREE_SPP2_CODE,
+	OP.PREV_TREE_SPP1_CODE || ' ' || OP.PREV_TREE_SPP2_CODE AS PREV_TIMBER_TYPE,
+	OP.PREV_AGE_CLASS_CODE AS PREV_AGE_CLASS_CODE,
+	OP.PREV_HEIGHT_CLASS_CODE AS PREV_HEIGHT_CLASS_CODE,
+	OP.PREV_STOCKING_CLASS_CODE AS PREV_STOCKING_CLASS_CODE,
+	OP.PREV_SITE_INDEX AS PREV_SITE_INDEX,
+	OP.PREV_SITE_INDEX_SOURCE_CODE AS PREV_SITE_INDEX_SOURCE_CODE,
+	OP.PREV_SITE_CLASS_CODE AS PREV_SITE_CLASS_CODE,
+	OP.MAX_ALLOW_PERMNT_ACCESS_PCT AS MAX_ALLOW_PERMNT_ACCESS_PCT,
+	CBOA.OPENING_GROSS_AREA AS OPENING_GROSS_AREA,
+	OP.APP_ENT_BY_USERID AS APP_ENT_BY_USERID,
+	OP.AMENDMENT_IND AS AMENDMENT_IND,
+	OP.RESULTS_SUBMISSION_ID AS RESULTS_SUBMISSION_ID,
+	CB.SP_EXEMPT_IND AS SP_EXEMPT_IND,
+	OP.ORG_UNIT_NO AS ORG_UNIT_NO,
+	(SELECT OU.ORG_UNIT_CODE FROM THE.ORG_UNIT OU WHERE OU.ORG_UNIT_NO = OP.ORG_UNIT_NO) AS DISTRICT_CODE,
+	(SELECT OU.ORG_UNIT_NAME FROM THE.ORG_UNIT OU WHERE OU.ORG_UNIT_NO = OP.ORG_UNIT_NO) AS DISTRICT_NAME,
+	OP.DIST_ADMIN_ZONE AS DIST_ADMIN_ZONE,
+	(SELECT CASE WHEN COUNT(*) = 1 THEN MAX(SAZ.ADMIN_ZONE_DESC) END FROM THE.SILV_ADMIN_ZONE SAZ
+	 WHERE SAZ.DIST_ADMIN_ZONE = OP.DIST_ADMIN_ZONE AND SAZ.ORG_UNIT_NO = OP.ADMIN_DISTRICT_NO) AS DIST_ADMIN_ZONE_DESC,
+	OP.TSB_NUMBER_CODE AS TSB_NUMBER_CODE,
+	(SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT
+	 WHERE CLT.COLUMN_NAME = 'TSB_NUMBER' AND CLT.CODE_ARGUMENT = OP.TSB_NUMBER_CODE) AS TSB_NUMBER_DESC,
+	(SELECT DECODE(COUNT('1'), 0, 'N', 'Y') FROM THE.OPENING_MAP_IMAGE OMI WHERE OMI.OPENING_ID = OP.OPENING_ID) AS SPATIAL_DATA_IND,
+	(SELECT DECODE(COUNT('1'), 0, 'N', 'Y') FROM THE.OPENING_COMMENT_LINK OCL WHERE OCL.OPENING_ID = OP.OPENING_ID) AS OPENING_COMMNT_IND,
+	OP.UPDATE_USERID AS OPENING_UPDATE_USERID,
+	OP.UPDATE_TIMESTAMP AS UPDATE_TIMESTAMP,
+	OP.ENTRY_USERID AS ENTRY_USERID,
+	OP.ENTRY_TIMESTAMP AS OPENING_ENTRY_TIMESTAMP,
+	OP.REVISION_COUNT AS REVISION_COUNT,
+	DECODE(OP.APPROVE_DATE, TO_DATE('9999-12-31', 'YYYY-MM-DD'), NULL,
+	       OP.APP_ENT_BY_USERID || ' ' || TO_CHAR(OP.APPROVE_DATE, 'YYYY-MM-DD')) AS ORIGINAL_APPROVAL,
+	(SELECT OAH.AMENDMENT_USERID || ' ' || TO_CHAR(OAH.AMENDMENT_DATE, 'YYYY-MM-DD')
+	 FROM THE.OPENING_AMENDMENT_HISTORY OAH WHERE OAH.OPENING_ID = OP.OPENING_ID
+	 ORDER BY OAH.OPENING_AMENDMENT_NUMBER DESC FETCH FIRST 1 ROW ONLY) AS CURRENT_AMENDMENT,
+	PFU.FILE_TYPE_CODE AS TENURE_TYPE_CODE,
+	(SELECT FTC.DESCRIPTION FROM THE.FILE_TYPE_CODE FTC WHERE FTC.FILE_TYPE_CODE = PFU.FILE_TYPE_CODE) AS TENURE_TYPE_DESC,
+	PFU.MGMT_UNIT_TYPE AS MGMT_UNIT_TYPE,
+	(SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT
+	 WHERE CLT.COLUMN_NAME = 'MGMT_UNIT_TYPE' AND CLT.CODE_ARGUMENT = PFU.MGMT_UNIT_TYPE) AS MGMT_UNIT_TYPE_DESC,
+	PFU.MGMT_UNIT_ID AS MGMT_UNIT_ID,
+	(SELECT CASE WHEN COUNT(*) = 1 THEN MAX(FMU.DESCRIPTION) END FROM THE.FOREST_MGMT_UNIT FMU
+	 WHERE FMU.MGMT_UNIT_TYPE_CODE = PFU.MGMT_UNIT_TYPE AND FMU.MGMT_UNIT_ID = PFU.MGMT_UNIT_ID) AS MGMT_UNIT_ID_DESC,
+	PFU.FOREST_REGION AS FOREST_REGION,
+	(SELECT OU.ORG_UNIT_NAME FROM THE.ORG_UNIT OU WHERE OU.ORG_UNIT_NO = PFU.FOREST_REGION) AS FOREST_REGION_NAME,
+	(SELECT OU.ORG_UNIT_CODE FROM THE.ORG_UNIT OU WHERE OU.ORG_UNIT_NO = PFU.FOREST_REGION) AS FOREST_REGION_CODE,
+	(SELECT ORG.ORG_UNIT_CODE FROM THE.CUT_BLOCK_OPEN_ADMIN TC, THE.TIMBER_MARK TMK, THE.ORG_UNIT ORG
+	 WHERE TC.OPENING_ID = OP.OPENING_ID AND TC.OPENING_PRIME_LICENCE_IND = 'Y' AND TC.FOREST_FILE_ID = TMK.FOREST_FILE_ID
+	 AND TC.TIMBER_MARK = TMK.TIMBER_MARK AND TMK.FOREST_DISTRICT = ORG.ORG_UNIT_NO AND ROWNUM = 1) AS TENURE_ORG_UNIT_CODE,
+	(SELECT ORG.ORG_UNIT_NAME FROM THE.CUT_BLOCK_OPEN_ADMIN TC, THE.TIMBER_MARK TMK, THE.ORG_UNIT ORG
+	 WHERE TC.OPENING_ID = OP.OPENING_ID AND TC.OPENING_PRIME_LICENCE_IND = 'Y' AND TC.FOREST_FILE_ID = TMK.FOREST_FILE_ID
+	 AND TC.TIMBER_MARK = TMK.TIMBER_MARK AND TMK.FOREST_DISTRICT = ORG.ORG_UNIT_NO AND ROWNUM = 1) AS TENURE_ORG_UNIT_NAME,
+	(SELECT DECODE(COUNT('1'), 0, 'N', 'Y') FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SMS
+	 WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SMS.STOCKING_STANDARD_UNIT_ID
+	 AND SMS.SILV_MILESTONE_TYPE_CODE = 'RG' AND SMS.DUE_LATE_DATE < SYSDATE AND SMS.DECLARED_DATE IS NULL) AS REGENERATION_OVERDUE_IND,
+	(SELECT DECODE(COUNT('1'), 0, 'N', 'Y') FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SMS
+	 WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SMS.STOCKING_STANDARD_UNIT_ID
+	 AND SMS.SILV_MILESTONE_TYPE_CODE = 'FG' AND SMS.DUE_LATE_DATE < SYSDATE AND SMS.DECLARED_DATE IS NULL) AS FREE_GROW_OVERDUE_IND,
+	(SELECT DECODE(COUNT('1'), 0, 'N', 'Y') FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SMS
+	 WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SMS.STOCKING_STANDARD_UNIT_ID
+	 AND SMS.SILV_MILESTONE_TYPE_CODE = 'PH' AND SMS.DUE_LATE_DATE < SYSDATE AND SMS.DECLARED_DATE IS NULL) AS POST_HARVEST_OVERDUE_IND,
+	COALESCE(
+	  (SELECT FCL.CLIENT_NUMBER FROM THE.FOR_CLIENT_LINK FCL
+	   WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND NVL(FCL.CUTTING_PERMIT_ID, ' ') = NVL(TRIM(CBOA.CUTTING_PERMIT_ID), ' ')
+	   AND NVL(FCL.CUT_BLOCK_ID, ' ') IN (NVL(TRIM(CBOA.CUT_BLOCK_ID), ' '), ' ') AND FCL.FILE_CLIENT_TYPE = 'O'
+	   ORDER BY FCL.CUT_BLOCK_ID FETCH FIRST 1 ROW ONLY),
+	  (SELECT FCL.CLIENT_NUMBER FROM THE.FOR_CLIENT_LINK FCL
+	   WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND FCL.FILE_CLIENT_TYPE = 'A' AND ROWNUM = 1)) AS CLIENT_NUMBER,
+	COALESCE(
+	  (SELECT FCL.CLIENT_LOCN_CODE FROM THE.FOR_CLIENT_LINK FCL
+	   WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND NVL(FCL.CUTTING_PERMIT_ID, ' ') = NVL(TRIM(CBOA.CUTTING_PERMIT_ID), ' ')
+	   AND NVL(FCL.CUT_BLOCK_ID, ' ') IN (NVL(TRIM(CBOA.CUT_BLOCK_ID), ' '), ' ') AND FCL.FILE_CLIENT_TYPE = 'O'
+	   ORDER BY FCL.CUT_BLOCK_ID FETCH FIRST 1 ROW ONLY),
+	  (SELECT FCL.CLIENT_LOCN_CODE FROM THE.FOR_CLIENT_LINK FCL
+	   WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND FCL.FILE_CLIENT_TYPE = 'A' AND ROWNUM = 1)) AS CLIENT_LOCN,
+	DECODE(PFU.MGMT_UNIT_TYPE, 'U', PFU.MGMT_UNIT_ID, 'V', SUBSTR(PFU.MGMT_UNIT_ID, 1, 2)) AS TIMBER_SUPPLY_AREA_CODE,
+	DECODE(PFU.MGMT_UNIT_TYPE,
+	       'U', SUBSTR(PFU.MGMT_UNIT_ID, 1, 2) ||
+	            (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(TTL.TSB_ID) END FROM THE.TMARK_TSB_LINK TTL WHERE TTL.TIMBER_MARK = CBOA.TIMBER_MARK),
+	       'V', PFU.MGMT_UNIT_ID) AS TIMBER_SUPPLY_BLOCK_CODE
+FROM THE.OPENING OP, THE.CUT_BLOCK_OPEN_ADMIN CBOA, THE.CUT_BLOCK CB, THE.PROV_FOREST_USE PFU
+WHERE CBOA.OPENING_PRIME_LICENCE_IND = 'Y'
+AND CBOA.FOREST_FILE_ID = PFU.FOREST_FILE_ID(+)
+AND CBOA.CUT_BLOCK_ID = CB.CUT_BLOCK_ID(+)
+AND CBOA.FOREST_FILE_ID = CB.FOREST_FILE_ID(+)
+AND CBOA.TIMBER_MARK = CB.TIMBER_MARK(+)
+AND OP.OPENING_ID = CBOA.OPENING_ID
+AND OP.OPENING_ID = TO_NUMBER($P{p_opening_id})
+AND ROWNUM = 1
+ORDER BY OP.OPENING_ID
+) A
+ORDER BY A.OPENING_ID]]>
+	</queryString>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="ADMIN_REGION_NO" class="java.lang.String"/>
+	<field name="ADMIN_REGION_CODE" class="java.lang.String"/>
+	<field name="ADMIN_REGION_NAME" class="java.lang.String"/>
+	<field name="ADMIN_DISTRICT_NO" class="java.lang.String"/>
+	<field name="ADMIN_DISTRICT_CODE" class="java.lang.String"/>
+	<field name="ADMIN_DISTRICT_NAME" class="java.lang.String"/>
+	<field name="OPENING_NUMBER" class="java.lang.String"/>
+	<field name="OPENING_LOCATION_NAME" class="java.lang.String"/>
+	<field name="LICENSEE_OPENING_ID" class="java.lang.String"/>
+	<field name="OPEN_CATEGORY_CD" class="java.lang.String"/>
+	<field name="OPEN_CATEGORY_DESC" class="java.lang.String"/>
+	<field name="PRESCRIPTN_STS_ST" class="java.lang.String"/>
+	<field name="FOREST_FILE_ID" class="java.lang.String"/>
+	<field name="CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<field name="CUT_BLOCK_ID" class="java.lang.String"/>
+	<field name="TIMBER_MARK" class="java.lang.String"/>
+	<field name="TAUP_AREA" class="java.lang.String"/>
+	<field name="FOREST_COVER_AREA" class="java.lang.String"/>
+	<field name="NET_AREA" class="java.lang.String"/>
+	<field name="DISTURBANCE_DATE" class="java.lang.String"/>
+	<field name="DISTURBANCE_END_DATE" class="java.lang.String"/>
+	<field name="POST_HARV_DECLARE_DATE" class="java.lang.String"/>
+	<field name="REGEN_DUE_DATE" class="java.lang.String"/>
+	<field name="REGEN_DECLARED_DATE" class="java.lang.String"/>
+	<field name="REGEN_OFFSET" class="java.lang.String"/>
+	<field name="FREE_GROW_DUE_DATE" class="java.lang.String"/>
+	<field name="FREE_GROW_DECLARED_DATE" class="java.lang.String"/>
+	<field name="FREE_GROW_OFFSET" class="java.lang.String"/>
+	<field name="APPROVE_DATE" class="java.lang.String"/>
+	<field name="PLANNED_GROSS_BLOCK_AREA" class="java.lang.String"/>
+	<field name="DISTURBANCE_GROSS_AREA" class="java.lang.String"/>
+	<field name="FTAS_AREA" class="java.lang.String"/>
+	<field name="BLOCK_STATUS" class="java.lang.String"/>
+	<field name="BLOCK_STATUS_DESC" class="java.lang.String"/>
+	<field name="GEO_DISTRICT_NO" class="java.lang.String"/>
+	<field name="GEO_DISTRICT_CODE" class="java.lang.String"/>
+	<field name="GEO_DISTRICT_NAME" class="java.lang.String"/>
+	<field name="PREV_STAND_TYPE" class="java.lang.String"/>
+	<field name="PREV_STAND_TYPE_DESC" class="java.lang.String"/>
+	<field name="PREV_TREE_SPP1_CODE" class="java.lang.String"/>
+	<field name="PREV_TREE_SPP2_CODE" class="java.lang.String"/>
+	<field name="PREV_TIMBER_TYPE" class="java.lang.String"/>
+	<field name="PREV_AGE_CLASS_CODE" class="java.lang.String"/>
+	<field name="PREV_HEIGHT_CLASS_CODE" class="java.lang.String"/>
+	<field name="PREV_STOCKING_CLASS_CODE" class="java.lang.String"/>
+	<field name="PREV_SITE_INDEX" class="java.lang.String"/>
+	<field name="PREV_SITE_INDEX_SOURCE_CODE" class="java.lang.String"/>
+	<field name="PREV_SITE_CLASS_CODE" class="java.lang.String"/>
+	<field name="MAX_ALLOW_PERMNT_ACCESS_PCT" class="java.lang.String"/>
+	<field name="OPENING_GROSS_AREA" class="java.lang.String"/>
+	<field name="APP_ENT_BY_USERID" class="java.lang.String"/>
+	<field name="AMENDMENT_IND" class="java.lang.String"/>
+	<field name="RESULTS_SUBMISSION_ID" class="java.lang.String"/>
+	<field name="SP_EXEMPT_IND" class="java.lang.String"/>
+	<field name="ORG_UNIT_NO" class="java.lang.String"/>
+	<field name="DISTRICT_CODE" class="java.lang.String"/>
+	<field name="DIST_ADMIN_ZONE" class="java.lang.String"/>
+	<field name="DIST_ADMIN_ZONE_DESC" class="java.lang.String"/>
+	<field name="TSB_NUMBER_CODE" class="java.lang.String"/>
+	<field name="TSB_NUMBER_DESC" class="java.lang.String"/>
+	<field name="SPATIAL_DATA_IND" class="java.lang.String"/>
+	<field name="OPENING_COMMNT_IND" class="java.lang.String"/>
+	<field name="OPENING_UPDATE_USERID" class="java.lang.String"/>
+	<field name="UPDATE_TIMESTAMP" class="java.lang.String"/>
+	<field name="ENTRY_USERID" class="java.lang.String"/>
+	<field name="OPENING_ENTRY_TIMESTAMP" class="java.lang.String"/>
+	<field name="REVISION_COUNT" class="java.lang.String"/>
+	<field name="ORIGINAL_APPROVAL" class="java.lang.String"/>
+	<field name="CURRENT_AMENDMENT" class="java.lang.String"/>
+	<field name="TENURE_TYPE_CODE" class="java.lang.String"/>
+	<field name="TENURE_TYPE_DESC" class="java.lang.String"/>
+	<field name="MGMT_UNIT_TYPE" class="java.lang.String"/>
+	<field name="MGMT_UNIT_TYPE_DESC" class="java.lang.String"/>
+	<field name="MGMT_UNIT_ID" class="java.lang.String"/>
+	<field name="MGMT_UNIT_ID_DESC" class="java.lang.String"/>
+	<field name="FOREST_REGION" class="java.lang.String"/>
+	<field name="FOREST_REGION_NAME" class="java.lang.String"/>
+	<field name="FOREST_REGION_CODE" class="java.lang.String"/>
+	<field name="TENURE_ORG_UNIT_CODE" class="java.lang.String"/>
+	<field name="TENURE_ORG_UNIT_NAME" class="java.lang.String"/>
+	<field name="REGENERATION_OVERDUE_IND" class="java.lang.String"/>
+	<field name="FREE_GROW_OVERDUE_IND" class="java.lang.String"/>
+	<field name="POST_HARVEST_OVERDUE_IND" class="java.lang.String"/>
+	<field name="CLIENT_NUMBER" class="java.lang.String"/>
+	<field name="CLIENT_LOCN" class="java.lang.String"/>
+	<field name="CLIENT_NAME" class="java.lang.String"/>
+	<field name="TIMBER_SUPPLY_AREA_CODE" class="java.lang.String"/>
+	<field name="TIMBER_SUPPLY_BLOCK_CODE" class="java.lang.String"/>
+	<field name="TIMBER_SUPPLY_BLOCK_DESC" class="java.lang.String"/>
+	<title>
+		<band height="20" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="55037892-4ba2-47e0-95e6-f1882e80f31d" x="0" y="0" width="100" height="20"/>
+				<textElement>
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Admin]]></text>
+			</staticText>
+		</band>
+	</title>
+	<detail>
+		<band height="160" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d6cba833-513d-4798-9589-93e14ae8250b" x="100" y="0" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ADMIN_REGION_NO}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="36072b6c-2971-4ac0-a950-dd5c1f007f3e" x="156" y="0" width="170" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ADMIN_REGION_NAME}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="ebafd5b1-ae05-44bc-8e81-32562efbb3b5" x="0" y="0" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Region:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="7064ef0c-e4a5-47eb-bc1f-43ec18b7428c" x="0" y="100" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Exhibit A Areas (ha):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="ddee17e1-3295-4acc-8b54-fefff77df9dc" x="100" y="20" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ADMIN_DISTRICT_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="7814b205-f78d-4cbc-b294-ea2c3dabe63a" x="156" y="20" width="170" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ADMIN_DISTRICT_NAME}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="bf42cd2b-51ed-491a-a5c8-8001cb1f41ea" x="0" y="20" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[District:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c579cb3b-de5a-46cd-adf9-e043d946cf45" x="100" y="40" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CLIENT_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e0c4186f-327f-4854-a69c-6f5935a164e9" x="200" y="40" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CLIENT_LOCN}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="18801d26-8a28-4cef-9007-2b7fc14767cb" x="0" y="40" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Client Number:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a476a60b-3e58-45dd-a680-c6fcf6e1898b" x="100" y="60" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="9a2d72f8-ba2a-4d68-9f85-0b2265b62ce9" x="0" y="60" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Opening Number:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9714375d-2975-4a87-8064-496e873bba61" x="100" y="80" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FOREST_FILE_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="7fb4fa22-0b7a-45bc-9325-b4ed418751f7" x="0" y="80" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[License No:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="833bdf8a-73b2-46eb-aa5f-6beee497f42a" x="100" y="100" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_GROSS_BLOCK_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="62be09b7-f7b4-4e37-86fc-27ac10446f19" x="100" y="120" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SP_EXEMPT_IND}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1d8bd951-b940-4b08-a44b-9313101c0ca8" x="0" y="120" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[SP Exempt:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9e8123b7-76df-487a-b5c1-9a71bd35e44b" x="100" y="140" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPEN_CATEGORY_CD}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a63cf5f8-0c03-47c3-8e5c-3681ad423957" x="156" y="140" width="170" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPEN_CATEGORY_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="5ac0c869-14cb-4af2-927a-7862af80c4b4" x="0" y="140" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Opening Cat:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="b5e0d0c8-a322-4533-ac96-64bce71c89b6" x="156" y="100" width="114" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Dist Gross Area (ha):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="cdd4f583-560e-4fd9-9ec6-cb37c170e15e" x="270" y="100" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DISTURBANCE_GROSS_AREA}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d37588e9-4906-41df-804c-0700c1db1d3b" x="326" y="100" width="135" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Opening Gross Area (ha):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="2a2b085b-253e-4061-a705-126cfc733aa0" x="461" y="100" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_GROSS_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="dc53d9dc-3755-42c5-8f2d-8e97a0d6889c" x="541" y="100" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{NET_AREA}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="89cc0932-153c-46b6-8d57-38dca42b3ca0" x="517" y="100" width="24" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[NAR:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="8baa4164-fd12-4004-989d-a507405e7d2e" x="689" y="100" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FOREST_COVER_AREA}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="b82e0124-5f29-4c1d-bd02-7ecf0f90824a" x="597" y="100" width="92" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Forest Cover (ha):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d164c75e-52d2-416b-ac27-a3f936a05203" x="426" y="0" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PRESCRIPTN_STS_ST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="252ba26a-a974-402f-a705-53dd079ec196" x="326" y="0" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Status:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b4cb960b-e48d-4b70-9f98-5ecf6509768a" x="426" y="20" width="316" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_LOCATION_NAME}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="6106bb71-6501-4a9e-8810-0c964e3d68fc" x="326" y="20" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Location:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1bd06d6d-7251-4d1c-9906-5c29e39d3ce7" x="426" y="40" width="316" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CLIENT_NAME}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="14b31c9b-d0b4-436b-b2d9-cf2ae23c4460" x="326" y="40" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Name:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="ef2e1a5c-991d-4406-bc46-6945a3e51cc7" x="426" y="60" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="8cb60d41-bb85-4485-92cb-a705c98cd3c6" x="326" y="60" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Opening Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="acb60722-ad69-4bbe-94d7-5e15d1be2518" x="426" y="120" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DIST_ADMIN_ZONE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="92506280-ac82-465a-9565-ebce17c53859" x="526" y="120" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DIST_ADMIN_ZONE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="9f7b5e38-68e8-4749-9a95-424a2ad40ce6" x="326" y="120" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Dist Admin Zone:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a10f05c3-fbc6-44c6-9559-61c62cdabb37" x="426" y="140" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{BLOCK_STATUS}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="389f24af-6ec9-4663-99f6-c7b98fae7a46" x="526" y="140" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{BLOCK_STATUS_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d6964f0d-56b5-4707-8701-2726379c6298" x="326" y="140" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Block Status:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9cce31fd-6320-4a42-ab2c-9bd29f8ee736" x="642" y="60" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LICENSEE_OPENING_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="e33b0b7b-5767-4b40-a3e2-4d6b648260bc" x="542" y="60" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Lic Opening Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="271f3bfc-dceb-4b1f-8e24-2fbfbb38b926" x="238" y="80" width="88" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CUTTING_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="63cd0c99-f1b4-43c5-8b27-ecb8c3a014c3" x="217" y="80" width="21" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[CP:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d374178a-6e30-4758-9665-28cdfcb4df56" x="426" y="80" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TIMBER_MARK}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="8ed69e20-b6e7-44f4-837d-a96831fd832c" x="326" y="80" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Timber Mark:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d45b0023-e68a-4124-a9f0-88c6b3d0afa9" x="642" y="80" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CUT_BLOCK_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="2b4ea168-c2b4-48e8-b9f7-26a42a99ff96" x="541" y="80" width="101" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Cut Block:]]></text>
+			</staticText>
+		</band>
+		<band height="341">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d51abce9-c670-49ff-a788-98dbd47377e1" x="100" y="0" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TENURE_TYPE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="db920b0f-0562-403d-bb91-09c9a1fabf54" x="156" y="0" width="170" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TENURE_TYPE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="77d10058-2b2a-413c-b293-3c086a6231b3" x="0" y="0" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Tenure Type:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="42d8ed1c-06bf-4c68-ac0f-7a656ac8ba82" x="100" y="20" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ADMIN_DISTRICT_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="06d453e2-037d-40d7-98cd-92a68c880c36" x="156" y="20" width="170" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ADMIN_DISTRICT_NAME}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="654ae72b-a6d5-4fb0-955a-bdf9f2f684ce" x="0" y="20" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Admin Forest Org:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5e480aaa-5186-4c22-8e33-2e9d125c7e6e" x="100" y="40" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MGMT_UNIT_TYPE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="0c76fc98-6f91-4a5d-b0f5-d8230163f4ed" x="156" y="40" width="170" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MGMT_UNIT_TYPE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="edd5c860-70dd-4bdb-ac69-a7351724365c" x="0" y="40" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Mgmt Unit Type:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="703cc7de-9c49-492b-a747-c3600239ec04" x="100" y="60" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TENURE_ORG_UNIT_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e8036a5f-1ecd-4a04-9c3b-b713285936b4" x="156" y="60" width="170" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TENURE_ORG_UNIT_NAME}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c6df817a-1158-4757-808d-b6ec5347e7b4" x="0" y="60" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Tenure Admin Org:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="fc648a6b-d48e-4bd4-a751-e7c031da0879" x="100" y="80" width="226" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ORIGINAL_APPROVAL}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c0c1709e-604c-4e76-a82f-60f7a22e8659" x="0" y="80" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Original Approval:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c0755da8-fac7-47a2-99f3-e7a1fe64559b" x="426" y="0" width="47" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TSB_NUMBER_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="42a1c67f-7d15-43ca-907d-a1f79486d7c6" x="473" y="0" width="153" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TSB_NUMBER_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="865ea3ab-c7e9-4591-87dd-ae376a455311" x="326" y="0" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[TSB:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="997d9084-73e5-4d75-a2bd-bcbd443d5ea8" x="426" y="40" width="47" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MGMT_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="88bf183e-ba18-4575-9e8b-f2d285b2ea2c" x="473" y="40" width="153" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MGMT_UNIT_ID_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="b515add2-f55f-4fd4-882a-8205219868e0" x="326" y="40" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Mgmt Unit Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="82703f24-eb49-4bf1-bf3b-eb3ffe62419c" x="426" y="80" width="200" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CURRENT_AMENDMENT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="9e45425d-9060-4f95-b7b3-c60f57590b32" x="326" y="80" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Current Amendment:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9135d268-1287-40ec-98e5-8ac778fa92a6" x="124" y="100" width="54" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DISTURBANCE_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="79397ec1-245d-4d50-86aa-49e153ceaaeb" x="0" y="100" width="125" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Actual Dist Start:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="af09bcba-36f3-4ce3-810f-2540585304ca" x="124" y="120" width="54" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{POST_HARV_DECLARE_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="2d2e5fc4-5e39-425f-a67b-1ed9e9d8250a" x="0" y="120" width="125" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Post Harvest Declared:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5d3aa658-fc08-4057-b0a6-96a83825156c" x="124" y="140" width="54" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{REGEN_DECLARED_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="f43bbcc0-27db-40dd-abeb-67c50ec835a6" x="0" y="140" width="125" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Regen Declared Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="7321d733-f93f-4bd4-847e-2b8bbd62cb06" x="124" y="160" width="54" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FREE_GROW_DECLARED_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="17f99077-e3ca-4a39-8e09-9854c6c5b5ca" x="0" y="160" width="125" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Free Grow Declared Date:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d8e0fb72-9f1d-4083-b6c4-06097c86003a" x="189" y="140" width="102" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Regeneration Offset:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="ebb9fa91-b779-4896-8669-1c619789d5a8" x="189" y="160" width="102" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Free Grow Offset:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="fecf22e4-ffbf-4d4c-a6c2-183147ade90e" x="291" y="140" width="54" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{REGEN_OFFSET}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="eee7ea3b-5929-4a99-a478-f24f02556dde" x="291" y="160" width="54" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FREE_GROW_OFFSET}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="840604f7-d7d5-49e4-81e9-b51e99e8155b" x="352" y="140" width="102" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Regen Due Date:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="b6199620-4892-40d6-acaa-75804b9861e5" x="352" y="160" width="102" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Free Grow Due Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5f9188e1-4835-4292-8c5d-b29d90ae47f1" x="454" y="140" width="54" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{REGEN_DUE_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="978c47b9-9a11-4e1b-b92b-54055f8b9a06" x="454" y="160" width="54" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FREE_GROW_DUE_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="493eaec3-8112-47c8-9f9f-b2e378e92776" x="515" y="140" width="111" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Regen Overdue:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="987f1e4a-5a1c-4eb2-b33c-727004dee459" x="515" y="160" width="111" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Free Growing Overdue:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="74807968-3bbc-486a-ac55-cacf6e4d650b" x="626" y="160" width="26" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FREE_GROW_OVERDUE_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a605f728-ac8f-4a1e-855f-f307783b6582" x="626" y="140" width="26" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{REGENERATION_OVERDUE_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="391e179a-9f39-46ca-b803-4c075de8588b" x="100" y="180" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PREV_STAND_TYPE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b6344fe7-340e-4e4e-883a-0e7543c0a29d" x="156" y="180" width="170" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PREV_STAND_TYPE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="90d51920-1c38-42f5-90b4-d33f35af4660" x="0" y="180" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Prev Stand Type:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="4174f617-a39d-4ccb-9d92-e7c95599d8e3" x="0" y="200" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Previous Timber Type:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e73ffab3-d31f-4662-9eb0-278de689ea88" x="98" y="220" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PREV_TREE_SPP1_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="dc449a6b-7314-4d53-a96a-c9f7a67b9611" x="298" y="220" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PREV_TREE_SPP2_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bf3ed2f7-e094-4296-9dd7-b00a1ce76780" x="100" y="240" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PREV_AGE_CLASS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="064e188f-3744-4205-bedd-76740c213e84" x="298" y="240" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PREV_HEIGHT_CLASS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b800967c-ffcd-430e-9fc6-a36f7723fbe7" x="100" y="260" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PREV_SITE_INDEX}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="6cb4cc42-6d04-4252-884b-1022691d1f35" x="298" y="260" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PREV_SITE_INDEX_SOURCE_CODE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="21746927-0786-4f23-afe7-89cb6666caeb" x="0" y="220" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[SP1:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="15e63dab-99c5-45ab-9367-4e54cbde1c92" x="198" y="220" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[SP2:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="4ae21649-fd73-4e68-9d6c-f3761b2c8d62" x="0" y="240" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Age Class:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a6900b9a-98d6-4418-80d8-6b1311046abb" x="198" y="240" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Height Class:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="439aae33-6b0b-49f3-a948-9a056412cb7a" x="398" y="240" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Stocking Class:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="95204cb7-3b81-4b97-89b8-db05897b4a53" x="498" y="240" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PREV_STOCKING_CLASS_CODE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="5e23fde7-696c-4f7f-ad19-63ffd5a79a9d" x="0" y="260" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Site Index:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="ebf29b35-6222-4cc1-8fc5-50adce37bf33" x="198" y="260" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Site Index Source:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bf7f64ee-b277-49ba-9ffc-aaefee0814af" x="198" y="280" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAX_ALLOW_PERMNT_ACCESS_PCT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="2d836a3d-2416-42c8-8b1c-9ec6135e0cdf" x="0" y="280" width="198" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Maximum Allowable Permanent Access:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="cea16179-921f-4684-a147-ae2557f080ac" x="98" y="300" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_UPDATE_USERID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="76285fa5-bac5-4bee-8eb6-d5b13fee97c1" x="0" y="300" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Last Updated By:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="2ee741d1-2550-4e0d-b7b9-23097bc361a0" x="0" y="320" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Spatial Data Exists:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="edceb026-bfbd-4564-b407-6d563384a314" x="98" y="320" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SPATIAL_DATA_IND}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="fec09612-27ca-4ce4-aef3-ff707f9850aa" x="198" y="300" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Last Updated Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="11f97e39-c6c0-49ff-b933-5ab2e6ec075b" x="298" y="300" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{UPDATE_TIMESTAMP}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a6beb5ea-92c2-4a39-9277-711cd32f1f05" x="198" y="320" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Opening Comments:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bdf57df1-3156-4dde-bd97-5813ff1d798e" x="298" y="320" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_COMMNT_IND}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

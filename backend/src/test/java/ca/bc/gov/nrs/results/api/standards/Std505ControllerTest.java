@@ -21,7 +21,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
@@ -37,6 +37,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
  * RESULTS505 / RESULTS205-from-501 gates: the legacy screen or button action and, for StandardsDataManager calls, the
  * DB action of the package (real webade-action-grants.csv).
  */
+// Permission-gate tests send one generic body to every endpoint, so unknown fields are
+// expected here; everywhere else the API refuses them (application.properties).
+@org.springframework.test.context.TestPropertySource(properties = "spring.jackson.deserialization.fail-on-unknown-properties=false")
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = "spring.messages.basename=messages/legacy,messages/results")

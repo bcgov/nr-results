@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 subreport Opening_Summary_ATU_Comments (opening_summary_4_files/Opening_Summary_ATU_Comments.jrxml.data), ported for the
+  in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_CMT_ATU_JR} cursor is rewritten as plain SQL (nr-mof-db
+  scripts/THE/PROCEDURES/V7.02512__RSLTRPT_OPENING_SUM_CMT_ATU_JR.sql; inlined helpers are listed in the query comment). Groovy expressions converted to Java;
+  layout unchanged. Parameter: p_opening_id (String) from opening_summary_4.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_ATU_Comments" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="555" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_CMT_ATU_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02512__RSLTRPT_OPENING_SUM_CMT_ATU_JR.sql) as plain SQL. */
+SELECT ATU.ACTIVITY_TREATMENT_UNIT_ID,
+       ATU.ACTIVITY_TU_SEQ_NO,
+       ATU.OPENING_ID,
+       SCM.SILVICULTURE_COMMENT_ID,
+       SCM.COMMENT_DATE,
+       SCM.SILV_COMMENT_SOURCE_CODE,
+       SCSC.DESCRIPTION SILV_COMMENT_SOURCE_DESC,
+       SCM.SILV_COMMENT_TYPE_CODE,
+       SCTC.DESCRIPTION SILV_COMMENT_TYPE_DESC,
+       SCM.COMMENT_TEXT,
+       SCM.ENTRY_USERID,
+       SCM.ENTRY_TIMESTAMP,
+       SCM.UPDATE_USERID,
+       SCM.UPDATE_TIMESTAMP,
+       SCM.REVISION_COUNT
+  FROM THE.SILVICULTURE_COMMENT SCM,
+       THE.ACTIVITY_TREATMENT_UNIT ATU,
+       THE.ACTIVITY_TU_COMMENT_LINK ATCL,
+       THE.SILV_COMMENT_TYPE_CODE SCTC,
+       THE.SILV_COMMENT_SOURCE_CODE SCSC
+ WHERE ATU.OPENING_ID = TO_NUMBER($P{p_opening_id})
+   AND ATU.ACTIVITY_TREATMENT_UNIT_ID = ATCL.ACTIVITY_TREATMENT_UNIT_ID
+   AND ATCL.SILVICULTURE_COMMENT_ID = SCM.SILVICULTURE_COMMENT_ID
+   AND SCM.SILV_COMMENT_SOURCE_CODE = SCSC.SILV_COMMENT_SOURCE_CODE
+   AND SCM.SILV_COMMENT_TYPE_CODE = SCTC.SILV_COMMENT_TYPE_CODE
+ ORDER BY ATU.ACTIVITY_TU_SEQ_NO,
+          SCM.COMMENT_DATE DESC]]>
+	</queryString>
+	<field name="ACTIVITY_TREATMENT_UNIT_ID" class="java.lang.String"/>
+	<field name="ACTIVITY_TU_SEQ_NO" class="java.lang.String"/>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="SILVICULTURE_COMMENT_ID" class="java.lang.String"/>
+	<field name="COMMENT_DATE" class="java.lang.String"/>
+	<field name="SILV_COMMENT_SOURCE_CODE" class="java.lang.String"/>
+	<field name="SILV_COMMENT_SOURCE_DESC" class="java.lang.String"/>
+	<field name="SILV_COMMENT_TYPE_CODE" class="java.lang.String"/>
+	<field name="SILV_COMMENT_TYPE_DESC" class="java.lang.String"/>
+	<field name="COMMENT_TEXT" class="java.lang.String"/>
+	<field name="ENTRY_USERID" class="java.lang.String"/>
+	<field name="ENTRY_TIMESTAMP" class="java.lang.String"/>
+	<field name="UPDATE_USERID" class="java.lang.String"/>
+	<field name="UPDATE_TIMESTAMP" class="java.lang.String"/>
+	<field name="REVISION_COUNT" class="java.lang.String"/>
+	<pageHeader>
+		<band height="26" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="23824c87-bf27-4095-8716-de4deac67fea" x="0" y="0" width="200" height="20"/>
+				<textElement>
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Activity Treatment Unit Comments]]></text>
+			</staticText>
+		</band>
+	</pageHeader>
+	<detail>
+		<band height="63" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="c86101e2-b36a-4802-b33f-951984e05863" x="135" y="0" width="32" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="f2f5f811-5b59-48f0-b1b5-4e15d7bc8d73" x="167" y="0" width="50" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMMENT_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="8d50a725-f2ab-4f9a-93d7-d6ac7d9a7ebd" x="249" y="0" width="41" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Source:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="21af1283-d6d5-47f2-a1b9-126d800926f6" x="290" y="0" width="73" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_COMMENT_SOURCE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e14bac7a-fb6d-4e94-bf49-89498d5bbdf8" x="363" y="0" width="137" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_COMMENT_SOURCE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="49d9f45b-79f2-4451-a675-41c9f8db564e" x="0" y="0" width="41" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ATU Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="57101f91-486d-4099-ab39-8a6a76a90e21" x="41" y="0" width="70" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_TREATMENT_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="56dabea1-e1d9-4bad-8e21-9ef035e65035" x="290" y="20" width="73" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_COMMENT_TYPE_CODE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="970fc745-e605-453a-bb9e-9e29d8bfde02" x="249" y="20" width="41" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Type:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="cc04f984-2bbd-44ea-a6c4-080e93a6f56e" x="363" y="20" width="137" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_COMMENT_TYPE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="76aaeaac-cb15-4ea5-b641-cec2ccf81991" x="539" y="0" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Last Updated by:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3c606ef0-6b4f-4b6d-9cca-34f44426ed19" x="639" y="0" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{UPDATE_USERID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="826f3ac6-761a-493d-a358-484814cfa1eb" x="539" y="20" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Last Updated on:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="041575b5-37b0-42f4-9398-2dc3a8e96ccb" x="639" y="20" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{UPDATE_TIMESTAMP}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d223ebc6-b8d5-4200-b50e-30109f938ddc" x="0" y="43" width="53" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Comment:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="9eafba0d-247c-42f9-9261-17fa90af5d4a" x="53" y="43" width="686" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMMENT_TEXT}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

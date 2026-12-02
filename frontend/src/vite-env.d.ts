@@ -15,6 +15,9 @@ interface ImportMetaEnv {
   // links. Should match the host the backend's FOM_API_URL points at (test
   // FOM for TEST/local, prod for PROD). Empty falls back to the prod host.
   readonly VITE_FOM_PUBLIC_URL: string;
+  // ESF (Electronic Submission Framework), behind the Data Submission menu's
+  // "XML Submission" link (legacy xml-url). Empty hides the link.
+  readonly VITE_ESF_URL?: string;
 }
 
 interface ImportMeta {

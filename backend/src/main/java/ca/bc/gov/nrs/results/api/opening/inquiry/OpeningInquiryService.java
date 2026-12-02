@@ -25,7 +25,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.MessageSource;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.security.access.AccessDeniedException;
@@ -59,7 +58,6 @@ public class OpeningInquiryService {
   private final ExhibitAGeometry exhibitA;
   private final CodeListService codes;
   private final MessageSource messages;
-  private final String summaryReportUrl;
   private final Clock clock;
   /** Legacy retire e-mails (null in unit tests that don't cover them). */
   private final MailNotifier mail;
@@ -67,21 +65,19 @@ public class OpeningInquiryService {
   @org.springframework.beans.factory.annotation.Autowired
   public OpeningInquiryService(OpeningInquiryDao dao, TombstoneService tombstones, OpeningWriteSupport writes,
       AuditService audit, OpeningCategoryMilestones milestones, ExhibitAGeometry exhibitA, CodeListService codes,
-      MessageSource messages, @Value("${results.opening.summary-report-url:}") String summaryReportUrl,
-      MailNotifier mail) {
-    this(dao, tombstones, writes, audit, milestones, exhibitA, codes, messages, summaryReportUrl,
-        Clock.systemDefaultZone(), mail);
+      MessageSource messages, MailNotifier mail) {
+    this(dao, tombstones, writes, audit, milestones, exhibitA, codes, messages, Clock.systemDefaultZone(), mail);
   }
 
   OpeningInquiryService(OpeningInquiryDao dao, TombstoneService tombstones, OpeningWriteSupport writes,
       AuditService audit, OpeningCategoryMilestones milestones, ExhibitAGeometry exhibitA, CodeListService codes,
-      MessageSource messages, String summaryReportUrl, Clock clock) {
-    this(dao, tombstones, writes, audit, milestones, exhibitA, codes, messages, summaryReportUrl, clock, null);
+      MessageSource messages, Clock clock) {
+    this(dao, tombstones, writes, audit, milestones, exhibitA, codes, messages, clock, null);
   }
 
   OpeningInquiryService(OpeningInquiryDao dao, TombstoneService tombstones, OpeningWriteSupport writes,
       AuditService audit, OpeningCategoryMilestones milestones, ExhibitAGeometry exhibitA, CodeListService codes,
-      MessageSource messages, String summaryReportUrl, Clock clock, MailNotifier mail) {
+      MessageSource messages, Clock clock, MailNotifier mail) {
     this.mail = mail;
     this.dao = dao;
     this.tombstones = tombstones;
@@ -91,7 +87,6 @@ public class OpeningInquiryService {
     this.exhibitA = exhibitA;
     this.codes = codes;
     this.messages = messages;
-    this.summaryReportUrl = summaryReportUrl;
     this.clock = clock;
   }
 
@@ -394,16 +389,20 @@ public class OpeningInquiryService {
   // ---------------------------------------------------------------- Summary Report
 
   /**
-   * "Summary Report": {@code results.opening.summary.report.url} +
-   * {@code &p_opening_id=<id>&p_dist_num=<admin district>} (JCRS Opening Summary).
-   * Null when the URL is not configured for the environment.
+   * "Summary Report" (RESULTS301): legacy redirected to the JCRS Opening Details report
+   * ({@code results.opening.summary.report.url} + {@code &p_opening_id=<id>&p_dist_num=<admin district>},
+   * docs/legacy/screens.md RESULTS301 "Summary Report"). The report now runs in-process
+   * (report {@code opening_summary_4}, docs/reports.md); these are the prompts legacy put on the URL,
+   * after the same view check as the screen.
    */
   @Transactional(readOnly = true)
-  public String summaryReportUrl(long openingId, UserContext user) {
+  public java.util.Map<String, Object> summaryReportParameters(long openingId, UserContext user) {
     tombstones.requireViewable(openingId, user);
-    if (summaryReportUrl == null || summaryReportUrl.isBlank()) return null;
     Long district = dao.adminDistrictNo(openingId);
-    return summaryReportUrl + "&p_opening_id=" + openingId + "&p_dist_num=" + (district == null ? "" : district);
+    java.util.Map<String, Object> params = new java.util.LinkedHashMap<>();
+    params.put("p_opening_id", String.valueOf(openingId));
+    params.put("p_dist_num", district == null ? "" : String.valueOf(district));
+    return params;
   }
 
   // ---------------------------------------------------------------- helpers

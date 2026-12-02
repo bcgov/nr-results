@@ -20,7 +20,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
@@ -46,11 +46,16 @@ class OpeningInquiryControllerTest {
   @MockitoBean
   UserContextService users;
 
+  @MockitoBean
+  ca.bc.gov.nrs.results.api.report.ReportService reports;
+
   @BeforeEach
   void setUp() {
     when(users.current()).thenReturn(new UserContext("IDIR\\X", "RESULTS_UPDATE", true, 1L, "D", "", ""));
     when(service.get(anyLong(), any())).thenReturn(null);
     when(addService.save(any(), any())).thenReturn(new AddOpeningResult(77L, List.of()));
+    when(reports.run(any(), any(), any(), any())).thenReturn(
+        new ca.bc.gov.nrs.results.api.report.ReportFile(new byte[] {1}, "opening_summary_4.pdf", "application/pdf", 1));
   }
 
   private static RequestPostProcessor roles(String... r) {

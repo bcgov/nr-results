@@ -25,7 +25,7 @@ The job only sends e-mails and sets `RESULTS_AUDIT_EVENT.EMAIL_SENT_IND`. It cha
 - Every pod schedules the job; ShedLock lock **`results601NotificationBatch`** lets exactly one run it.
   `lockAtMostFor` PT1H (a crashed pod frees the lock after an hour), `lockAtLeastFor` PT5M (a pod whose clock is a
   little behind cannot run it a second time after a quick first run).
-- The lock uses the shared JDBC `LockProvider` from `xml/XmlShedLockConfiguration` (phase 9; not moved), table
+- The lock uses the JDBC `LockProvider` from `config/ShedLockConfiguration` (the batch is its only user), table
   `results.shedlock.table` = `THE.RESULTS_SHEDLOCK`. **The table does not exist yet** (migration plan Q14, DBAs):
   until it does, each scheduled attempt fails to take the lock, logs an error, and nothing is sent.
 - Day check (`BatchMain`): `java.util.Calendar` numbering, 1 = Sunday … 7 = Saturday, in the configured zone. On

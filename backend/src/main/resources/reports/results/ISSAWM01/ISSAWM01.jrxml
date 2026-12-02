@@ -1,0 +1,1573 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 6.16.0.final using JasperReports Library version 6.4.3  -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="ISSAWM01 - Free Growing/Regeneration Report" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="752" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="f4e9a778-4786-4750-805a-82cc6a4e6c95">
+	<property name="ireport.zoom" value="2.0000000000000036"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="41"/>
+	<property name="ireport.jasperserver.reportUnit" value="/JCRS/RESULTS/Reports/ISSAWM01_WIP"/>
+	<property name="ireport.jasperserver.url" value="https://d1apps.cgi-dev.ca/int/nrsrs/"/>
+	<property name="ireport.jasperserver.user" value="jasperadmin"/>
+	<property name="com.jaspersoft.studio.report.unit.description">
+		<![CDATA[Provides a summary of all opening's standards units that have regen/free growing due, declared or submitted dates. Useful for identifying the total population for inspection purposes for declared or not declared though the use of the Y/N Indicator.]]>
+	</property>
+	<property name="ireport.jasperserver.report.resource" value="/JCRS/RESULTS/Reports/ISSAWM01_WIP_files/ISSAWM01_"/>
+	<style name="Hyperlink">
+		<conditionalStyle>
+			<conditionExpression><![CDATA["Y".equals($F{map_image_ind})]]></conditionExpression>
+			<style forecolor="#0066FF" pattern="" isUnderline="true">
+				<box>
+					<bottomPen lineWidth="0.0"/>
+				</box>
+			</style>
+		</conditionalStyle>
+	</style>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_user_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{P_USER_ID}]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["ISSAWM01"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_category" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_report_name" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["Free Growing/Regeneration Report"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_client_name" class="java.lang.String"/>
+	<parameter name="p_client_number" class="java.lang.String"/>
+	<parameter name="p_client_locn_code" class="java.lang.String"/>
+	<parameter name="p_forest_file_id" class="java.lang.String"/>
+<parameter name="pm_open_category" class="java.util.Collection" nestedType="java.lang.String"/>
+	<parameter name="p_due_start_year" class="java.lang.String"/>
+	<parameter name="p_due_end_year_C" class="java.lang.String"/>
+	<parameter name="p_declare_ind" class="java.lang.String"/>
+	<parameter name="p_received_start_year_C" class="java.lang.String"/>
+	<parameter name="p_received_end_year_C" class="java.lang.String"/>
+	<parameter name="p_silv_milestone_type_code" class="java.lang.String"/>
+	<parameter name="p_url_path_1" class="java.lang.String"/>
+	<parameter name="p_url_path_2" class="java.lang.String"/>
+	<parameter name="p_url_source" class="java.lang.String"/>
+	<parameter name="p_output_format" class="java.lang.String"/>
+	<parameter name="pm_org_unit" class="java.util.Collection">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_org_unit_string" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_org_unit}.toString().substring(1,$P{pm_org_unit}.toString().length()-1)]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_due_start_year_C" class="java.lang.String"/>
+	<parameter name="pm_open_category_string" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_open_category}.toString().substring(1,$P{pm_open_category}.toString().length()-1)]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_org_unit_sel" class="java.util.Collection" nestedType="java.lang.String" isForPrompting="false">
+		<parameterDescription><![CDATA[pm_org_unit for $X{IN}: empty (every org unit) when only the -All- entry (-1) is selected]]></parameterDescription>
+		<defaultValueExpression><![CDATA[$P{pm_org_unit} == null || ($P{pm_org_unit}.size() == 1 && $P{pm_org_unit}.contains("-1")) ? new java.util.ArrayList() : $P{pm_org_unit}]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_open_category_sel" class="java.util.Collection" nestedType="java.lang.String" isForPrompting="false">
+		<parameterDescription><![CDATA[pm_open_category for $X{IN}: empty (every opening category) when only the -All- entry (*) is selected]]></parameterDescription>
+		<defaultValueExpression><![CDATA[$P{pm_open_category} == null || ($P{pm_open_category}.size() == 1 && $P{pm_open_category}.contains("*")) ? new java.util.ArrayList() : $P{pm_open_category}]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_org_unit_all" class="java.lang.String" isForPrompting="false">
+		<parameterDescription><![CDATA[Y when no org unit or only -All- (-1) is selected]]></parameterDescription>
+		<defaultValueExpression><![CDATA[$P{pm_org_unit_sel} == null || $P{pm_org_unit_sel}.isEmpty() ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_MAPVIEW_URL" class="java.lang.String" isForPrompting="false"/>
+	<queryString language="sql">
+		<![CDATA[/* ISSAWM01 (RSLTMilestone01 Regeneration/Free Growing Report): plain-SQL port of THE.RSLTRPT_REGEN_FG_DUE_YEAR_JR_M
+   (nr-mof-db scripts/THE/PROCEDURES/V7.02585__RSLTRPT_REGEN_FG_DUE_YEAR_JR_M.sql), called by the legacy JRXML with
+   p_url_path_1/2 NULL, p_url_source '2', p_output_format NULL. Helper functions inlined (scripts/THE/FUNCTIONS):
+   CURRENT_SERVER (V10.00177) = SYS_CONTEXT('USERENV','CON_NAME'); RSLTRPT_FTASCLT_CLIENT_NUMBER (V10.01537) and
+   RSLTRPT_FTASCLT_CLIENT_LOCN (V10.01535) = first 'O' link of the block (by CUT_BLOCK_ID) else an 'A' link of the
+   file; RSLTRPT_OSHDR_CLIENT_LOCN_CODE (V10.01613) = the prompted location when the prompted client/location is
+   linked, else an 'O' then 'A' link; RSLTRPT_GET_CLIENT_NAME (V10.01549); RSLTRPT_GET_COMMENCEMENT_DATE (V10.01551)
+   = first DN activity start; RSLTRPT_ADD_YEARS (V10.01524); RSLTRPT_GET_SSU_MILESTONE_DT2 (V10.01597);
+   RLSTRPT_GET_LINEWORK_CODE (V10.01514). "First row" of an unordered cursor is MIN() here. MapView strings from
+   RSLT_REPORT_PACKAGE with the engine's P_MAPVIEW_URL as p_mapview_url_base.
+   Kept quirks: Org Unit "-All-" (-1) alone or nothing means all, else the admin district's region or district
+   rollup is in the list; due/received dates: a received date replaces the due date at the same end; client
+   filters are LIKE patterns (number, location prefix, upper-case name prefix); fixed opening-category list.
+   Fixes (docs/reports.md "WP4 notes"): Declared Ind "Y" keeps declared milestones (the procedure compared the
+   value with the quoted text 'Y', so Yes returned the undeclared ones, as No does); the map link (url_path) and
+   the spatial-tool strings are plain URLs (the procedure turned every & and % into '&' / '%' and padded url_path
+   to 1000 characters, so the PDF links were broken); Forest File is compared upper-cased and trimmed, as the
+   other milestone reports (a lower-case entry found nothing); the damage LISTAGG truncates instead of failing
+   past 4000 characters. */
+SELECT b.stocking_standard_unit_id
+     , b.opening_id
+     , b.standards_unit_id
+     , b.standards_regime_id
+     , b.net_area
+     , b.max_allow_soil_disturbance_pct
+     , b.variance_ind
+     , b.stocking_standard_unit_id_1
+     , b.silv_milestone_type_code
+     , b.results_submission_id
+     , b.declared_date
+     , b.declared_userid
+     , b.declare_ind
+     , b.early_offset_years
+     , b.late_offset_years
+     , b.due_early_date
+     , b.due_late_date
+     , b.entry_userid
+     , b.entry_timestamp
+     , b.update_userid
+     , b.update_timestamp
+     , b.revision_count
+     , b.regen_declared_date
+     , b.months_between
+     , b.months_left
+     , b.bgc_zone_code
+     , b.bgc_subzone_code
+     , b.bgc_variant
+     , b.bgc_phase
+     , b.bec_site_series
+     , b.bec_site_type
+     , b.bec_seral
+     , SUBSTR(b.ftasclt_client_number, 1, 8) AS client_number
+     , b.client_locn_code
+     , (SELECT CASE WHEN RTRIM(vcp.legal_first_name) IS NULL AND RTRIM(vcp.legal_middle_name) IS NULL THEN RTRIM(vcp.client_name)
+                    ELSE RTRIM(vcp.client_name) || ', ' || RTRIM(vcp.legal_first_name) || ' ' || RTRIM(vcp.legal_middle_name) END
+        FROM v_client_public vcp WHERE vcp.client_number = b.ftasclt_client_number) AS client_name
+     , b.commencement_date
+     , CASE WHEN NVL(b.early_offset_years, 0) <> 0 AND b.commencement_date IS NOT NULL AND TO_CHAR(b.commencement_date, 'YYYY') <> '9999'
+            THEN ADD_MONTHS(b.commencement_date, b.early_offset_years * 12) ELSE b.commencement_date END AS early_offset_date
+     , CASE WHEN NVL(b.late_offset_years, 0) <> 0 AND b.commencement_date IS NOT NULL AND TO_CHAR(b.commencement_date, 'YYYY') <> '9999'
+            THEN ADD_MONTHS(b.commencement_date, b.late_offset_years * 12) ELSE b.commencement_date END AS late_offset_date
+     , b.received_date
+     , b.received_userid
+     , b.org_unit_code
+     , b.org_unit_name
+     , b.admin_district_no
+     , b.opening_number
+     , b.display_opening_number
+     , b.open_category_code
+     , b.amendment_ind
+     , b.forest_file_id
+     , b.timber_mark
+     , b.cut_block_id
+     , b.cutting_permit_id
+     , b.disturbance_gross_area
+     , b.url_path
+     , b.map_image_ind
+     , b.map_ind_4_spatial_tool1
+     , b.map_linework_code
+     , b.spatial_tool_number_of_sets
+     , b.group_organ_4_spatial_tool1
+     , b.id_2_pass_2_spatial_tool1
+     , b.seperator_4_spatial_tool1
+     , b.spatial_tool_header_str1
+     , b.spatial_tool_footer_str1
+     , b.db_name
+     , b.report_title
+     , b.dsp_org_unit_code
+     , b.damage
+FROM (
+  SELECT ssu.stocking_standard_unit_id AS stocking_standard_unit_id
+       , ssu.opening_id AS opening_id
+       , ssu.standards_unit_id AS standards_unit_id
+       , ssu.standards_regime_id AS standards_regime_id
+       , ssu.net_area AS net_area
+       , ssu.max_allow_soil_disturbance_pct AS max_allow_soil_disturbance_pct
+       , ssu.variance_ind AS variance_ind
+       , sms.stocking_standard_unit_id AS stocking_standard_unit_id_1
+       , sms.silv_milestone_type_code AS silv_milestone_type_code
+       , sms.results_submission_id AS results_submission_id
+       , sms.declared_date AS declared_date
+       , sms.declared_userid AS declared_userid
+       , NVL(sms.declare_ind, 'N') AS declare_ind
+       , sms.early_offset_years AS early_offset_years
+       , sms.late_offset_years AS late_offset_years
+       , sms.due_early_date AS due_early_date
+       , sms.due_late_date AS due_late_date
+       , sms.entry_userid AS entry_userid
+       , sms.entry_timestamp AS entry_timestamp
+       , sms.update_userid AS update_userid
+       , sms.update_timestamp AS update_timestamp
+       , sms.revision_count AS revision_count
+       , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(rg.declared_date) END
+          FROM stocking_milestone rg
+          WHERE rg.silv_milestone_type_code = 'RG'
+            AND rg.stocking_standard_unit_id = ssu.stocking_standard_unit_id
+            AND rg.declare_ind = 'Y') AS regen_declared_date
+       , MONTHS_BETWEEN(SYSDATE, sms.declaration_submitted_date) AS months_between
+       , (CASE WHEN (15 - (MONTHS_BETWEEN(SYSDATE, sms.declaration_submitted_date))) < 0 THEN 0
+               ELSE 15 - (MONTHS_BETWEEN(SYSDATE, sms.declaration_submitted_date)) END) AS months_left
+       , sec.bgc_zone_code AS bgc_zone_code
+       , sec.bgc_subzone_code bgc_subzone_code
+       , sec.bgc_variant AS bgc_variant
+       , sec.bgc_phase AS bgc_phase
+       , sec.bec_site_series AS bec_site_series
+       , sec.bec_site_type AS bec_site_type
+       , sec.bec_seral AS bec_seral
+       , COALESCE(
+           (SELECT MIN(f.client_number) KEEP (DENSE_RANK FIRST ORDER BY f.cut_block_id)
+            FROM for_client_link f
+            WHERE f.forest_file_id = cboa.forest_file_id
+              AND NVL(f.cutting_permit_id, ' ') = NVL(TRIM(cboa.cutting_permit_id), ' ')
+              AND NVL(f.cut_block_id, ' ') IN (NVL(TRIM(cboa.cut_block_id), ' '), ' ')
+              AND f.file_client_type = 'O'),
+           (SELECT MIN(f.client_number) FROM for_client_link f
+            WHERE f.forest_file_id = cboa.forest_file_id AND f.file_client_type = 'A')) AS ftasclt_client_number
+       , CASE WHEN $P{p_client_number} IS NULL AND $P{p_client_locn_code} IS NULL AND $P{p_client_name} IS NULL THEN
+                -- RSLTRPT_FTASCLT_CLIENT_LOCN
+                COALESCE(
+                  (SELECT MIN(f.client_locn_code) KEEP (DENSE_RANK FIRST ORDER BY f.cut_block_id)
+                   FROM for_client_link f
+                   WHERE f.forest_file_id = cboa.forest_file_id
+                     AND NVL(f.cutting_permit_id, ' ') = NVL(TRIM(cboa.cutting_permit_id), ' ')
+                     AND NVL(f.cut_block_id, ' ') IN (NVL(TRIM(cboa.cut_block_id), ' '), ' ')
+                     AND f.file_client_type = 'O'),
+                  (SELECT MIN(f.client_locn_code) FROM for_client_link f
+                   WHERE f.forest_file_id = cboa.forest_file_id AND f.file_client_type = 'A'))
+              -- RSLTRPT_OSHDR_CLIENT_LOCN_CODE
+              WHEN $P{p_client_number} IS NOT NULL AND $P{p_client_locn_code} IS NOT NULL
+                   AND (EXISTS (SELECT 1 FROM for_client_link f
+                                WHERE f.forest_file_id = cboa.forest_file_id
+                                  AND NVL(f.cutting_permit_id, ' ') = NVL(cboa.cutting_permit_id, ' ')
+                                  AND NVL(f.cut_block_id, ' ') IN (NVL(cboa.cut_block_id, ' '), ' ')
+                                  AND f.file_client_type = 'O'
+                                  AND f.client_number = $P{p_client_number}
+                                  AND f.client_locn_code = $P{p_client_locn_code})
+                        OR EXISTS (SELECT 1 FROM for_client_link f
+                                   WHERE f.forest_file_id = cboa.forest_file_id
+                                     AND f.file_client_type = 'A'
+                                     AND f.client_number = $P{p_client_number}
+                                     AND f.client_locn_code = $P{p_client_locn_code})) THEN $P{p_client_locn_code}
+              ELSE COALESCE(
+                  (SELECT MIN(f.client_locn_code) FROM for_client_link f
+                   WHERE f.forest_file_id = cboa.forest_file_id
+                     AND NVL(f.cutting_permit_id, ' ') = NVL(cboa.cutting_permit_id, ' ')
+                     AND NVL(f.cut_block_id, ' ') IN (NVL(cboa.cut_block_id, ' '), ' ')
+                     AND f.file_client_type = 'O'),
+                  (SELECT MIN(f.client_locn_code) FROM for_client_link f
+                   WHERE f.forest_file_id = cboa.forest_file_id AND f.file_client_type = 'A'))
+         END AS client_locn_code
+       , (SELECT MIN(atu.atu_start_date) FROM activity_treatment_unit atu
+          WHERE atu.opening_id = ssu.opening_id AND atu.silv_base_code = 'DN') AS commencement_date
+       , declaration_submitted_date AS received_date
+       , DECODE(sms.declared_date, NULL, NULL, sms.update_userid) AS received_userid
+       , org.org_unit_code AS org_unit_code
+       , org.org_unit_name AS org_unit_name
+       , opn.admin_district_no
+       , opn.mapsheet_grid || opn.mapsheet_letter || ' ' || opn.mapsheet_square || ' ' || opn.mapsheet_quad || '.'
+           || opn.mapsheet_sub_quad || opn.opening_number || TO_CHAR(opn.opening_id) AS opening_number
+       , opn.mapsheet_grid || opn.mapsheet_letter || ' ' || opn.mapsheet_square || ' ' || opn.mapsheet_quad
+           || DECODE(TRIM(opn.mapsheet_grid), NULL, NULL, '.') || opn.mapsheet_sub_quad || opn.opening_number AS display_opening_number
+       , opn.open_category_code AS open_category_code
+       , opn.amendment_ind AS amendment_ind
+       , cboa.forest_file_id AS forest_file_id
+       , cboa.timber_mark AS timber_mark
+       , cboa.cut_block_id AS cut_block_id
+       , cboa.cutting_permit_id AS cutting_permit_id
+       , cboa.disturbance_gross_area AS disturbance_gross_area
+       , url.path_1
+           || TRIM(TO_CHAR(omi.min_x)) || ',' || TRIM(TO_CHAR(omi.min_y)) || ','
+           || TRIM(TO_CHAR(omi.max_x)) || ',' || TRIM(TO_CHAR(omi.max_y)) AS url_path
+       , DECODE(omi.opening_id, NULL, 'N', 'Y') map_image_ind
+       , DECODE(omi.opening_id, NULL, '0', '1') map_ind_4_spatial_tool1
+       , CASE WHEN omi.update_userid IS NULL THEN NULL
+              WHEN INSTR(UPPER(omi.update_userid), 'IDIR') > 0 THEN 'IDIR'
+              WHEN INSTR(UPPER(omi.update_userid), 'BCEID') > 0 THEN 'BCEID'
+              WHEN INSTR(UPPER(omi.update_userid), 'ROSC') > 0 THEN 'ROSC'
+              ELSE 'OTHER' END AS map_linework_code
+       , 1 AS spatial_tool_number_of_sets
+       , LPAD(opn.mapsheet_grid, 3) || opn.mapsheet_letter || ' ' || LPAD(opn.mapsheet_square, 3) AS group_organ_4_spatial_tool1
+       , TRIM(TO_CHAR(opn.opening_id)) AS id_2_pass_2_spatial_tool1
+       , '%2C' AS seperator_4_spatial_tool1
+       , url.header_str AS spatial_tool_header_str1
+       , url.footer_str AS spatial_tool_footer_str1
+       , SYS_CONTEXT('USERENV', 'CON_NAME') AS db_name
+       , CASE WHEN $P{p_silv_milestone_type_code} = 'FG' THEN 'Free Growing Report' ELSE 'Regeneration Report' END AS report_title
+       , CASE WHEN $P{pm_org_unit_all} = 'Y' THEN 'All'
+              ELSE (SELECT LISTAGG(o2.org_unit_code, ';') WITHIN GROUP (ORDER BY o2.org_unit_no) FROM org_unit o2
+                    WHERE SYSDATE BETWEEN o2.effective_date AND o2.expiry_date
+                      AND $X{IN, o2.org_unit_no, pm_org_unit_sel}) END AS dsp_org_unit_code
+       , dmg.damage
+  FROM stocking_standard_unit ssu
+     , stocking_milestone sms
+     , opening opn
+     , org_unit org
+     , (SELECT omi1.opening_map_image_id, omi1.opening_id, omi1.max_x, omi1.max_y, omi1.min_x, omi1.min_y, omi1.update_userid
+        FROM opening_map_image omi1
+        WHERE omi1.silv_map_category_code = 'SP') omi
+     , stocking_ecology sec
+     , cut_block_open_admin cboa
+     , harvest_sale hsl
+     , (SELECT opening_id, LISTAGG(silv_damage_agent_code, '; ' ON OVERFLOW TRUNCATE) WITHIN GROUP (ORDER BY observation_date) damage
+        FROM forhealth_rslt
+        GROUP BY opening_id) dmg
+     , (SELECT $P{P_MAPVIEW_URL} || '&theme=silv' || '&extent=' AS path_1
+             , $P{P_MAPVIEW_URL} || '&qlyr=RSLT_OPENING_SVW&qry=WHSE_FOREST_VEGETATION.RSLT_OPENING_SVW.OPENING_ID'
+                 || '%20IN%20(' AS header_str
+             , ')&qzoom=true&qhlt=true' || '&theme=silv' AS footer_str
+        FROM dual) url
+  WHERE (org.org_unit_no IN (SELECT orgfilter.org_unit_no FROM org_unit orgfilter WHERE $X{IN, orgfilter.rollup_region_no, pm_org_unit_sel})
+         OR org.org_unit_no IN (SELECT orgfilter.org_unit_no FROM org_unit orgfilter WHERE $X{IN, orgfilter.rollup_dist_no, pm_org_unit_sel}))
+    AND sms.silv_milestone_type_code = $P{p_silv_milestone_type_code}
+    AND ($P{p_forest_file_id} IS NULL OR NVL(UPPER(TRIM(cboa.forest_file_id)), ' ') = UPPER(TRIM($P{p_forest_file_id})))
+    AND $X{IN, opn.open_category_code, pm_open_category_sel}
+    AND opn.open_category_code IN ('FG', 'FTFSM', 'FTLEVY', 'FTML', 'FTSBF', 'FTWL', 'FTCF', 'FTPI', 'UHCF', 'UHWL', 'UHFS', 'UHML')
+    AND ($P{p_declare_ind} IS NULL OR $P{p_declare_ind} = '*' OR NVL(sms.declare_ind, 'N') = $P{p_declare_ind})
+    AND opn.opening_id = omi.opening_id (+)
+    AND opn.opening_id = ssu.opening_id
+    AND ssu.stocking_standard_unit_id = sms.stocking_standard_unit_id
+    AND ssu.opening_id = sec.opening_id (+)
+    AND ssu.stocking_standard_unit_id = sec.stocking_standard_unit_id (+)
+    AND opn.opening_id = cboa.opening_id
+    AND cboa.opening_prime_licence_ind = 'Y'
+    AND opn.admin_district_no = org.org_unit_no
+    AND cboa.forest_file_id = hsl.forest_file_id (+)
+    AND ssu.opening_id = dmg.opening_id (+)
+    -- client number / location / name: openings whose owner ('O') or file agreement holder ('A') link matches
+    AND (($P{p_client_number} IS NULL AND $P{p_client_locn_code} IS NULL AND $P{p_client_name} IS NULL)
+         OR opn.opening_id IN (
+              SELECT cboa.opening_id
+                FROM for_client_link fcl
+                   , v_client_public vcp
+                   , cut_block_open_admin cboa
+               WHERE cboa.forest_file_id = fcl.forest_file_id
+                 AND fcl.client_number = vcp.client_number
+                 AND cboa.cut_block_id = fcl.cut_block_id
+                 AND NVL(cboa.cutting_permit_id, ' ') = NVL(fcl.cutting_permit_id, ' ')
+                 AND fcl.client_number LIKE NVL($P{p_client_number}, '%')
+                 AND fcl.client_locn_code LIKE $P{p_client_locn_code} || '%'
+                 AND vcp.client_name LIKE UPPER($P{p_client_name}) || '%'
+                 AND fcl.file_client_type = 'O'
+                 AND cboa.opening_prime_licence_ind = 'Y'
+              UNION
+              SELECT cboa.opening_id
+                FROM for_client_link fcl
+                   , v_client_public vcp
+                   , cut_block_open_admin cboa
+               WHERE cboa.forest_file_id = fcl.forest_file_id
+                 AND fcl.client_number = vcp.client_number
+                 AND fcl.client_number LIKE NVL($P{p_client_number}, '%')
+                 AND fcl.client_locn_code LIKE $P{p_client_locn_code} || '%'
+                 AND vcp.client_name LIKE UPPER($P{p_client_name}) || '%'
+                 AND fcl.file_client_type = 'A'
+                 AND NOT EXISTS (SELECT '1' FROM for_client_link fclo2
+                                 WHERE fclo2.forest_file_id = cboa.forest_file_id
+                                   AND fclo2.cutting_permit_id = cboa.cutting_permit_id
+                                   AND fclo2.cut_block_id = cboa.cut_block_id
+                                   AND cboa.opening_prime_licence_ind = 'Y'
+                                   AND fclo2.file_client_type = 'O')
+                 AND cboa.opening_prime_licence_ind = 'Y'))
+) b
+WHERE 1 = 1
+-- due / received period: a received date replaces the due date at the same end
+AND (CASE WHEN $P{p_received_start_year_C} IS NOT NULL
+            THEN CASE WHEN b.received_date >= TO_DATE($P{p_received_start_year_C}, 'YYYY-MM-DD') THEN 1 END
+          WHEN $P{p_due_start_year_C} IS NOT NULL
+            THEN CASE WHEN CASE WHEN NVL(b.late_offset_years, 0) <> 0 AND b.commencement_date IS NOT NULL AND TO_CHAR(b.commencement_date, 'YYYY') <> '9999'
+                                THEN ADD_MONTHS(b.commencement_date, b.late_offset_years * 12) ELSE b.commencement_date END
+                           >= TO_DATE($P{p_due_start_year_C}, 'YYYY-MM-DD') THEN 1 END
+          ELSE 1 END) = 1
+AND (CASE WHEN $P{p_received_end_year_C} IS NOT NULL
+            THEN CASE WHEN b.received_date <= TO_DATE($P{p_received_end_year_C}, 'YYYY-MM-DD') THEN 1 END
+          WHEN $P{p_due_end_year_C} IS NOT NULL
+            THEN CASE WHEN CASE WHEN NVL(b.late_offset_years, 0) <> 0 AND b.commencement_date IS NOT NULL AND TO_CHAR(b.commencement_date, 'YYYY') <> '9999'
+                                THEN ADD_MONTHS(b.commencement_date, b.late_offset_years * 12) ELSE b.commencement_date END
+                           <= TO_DATE($P{p_due_end_year_C}, 'YYYY-MM-DD') THEN 1 END
+          ELSE 1 END) = 1
+ORDER BY b.org_unit_code, SUBSTR(b.ftasclt_client_number, 1, 8), b.opening_number, b.standards_unit_id]]>
+	</queryString>
+	<field name="stocking_standard_unit_id" class="java.lang.String"/>
+	<field name="opening_id" class="java.lang.String"/>
+	<field name="standards_unit_id" class="java.lang.String"/>
+	<field name="standards_regime_id" class="java.lang.String"/>
+	<field name="net_area" class="java.lang.Number"/>
+	<field name="max_allow_soil_disturbance_pct" class="java.lang.String"/>
+	<field name="variance_ind" class="java.lang.String"/>
+	<field name="stocking_standard_unit_id_1" class="java.lang.String"/>
+	<field name="silv_milestone_type_code" class="java.lang.String"/>
+	<field name="results_submission_id" class="java.lang.String"/>
+	<field name="declared_date" class="java.lang.String"/>
+	<field name="declared_userid" class="java.lang.String"/>
+	<field name="declare_ind" class="java.lang.String"/>
+	<field name="early_offset_years" class="java.lang.String"/>
+	<field name="late_offset_years" class="java.lang.String"/>
+	<field name="due_early_date" class="java.lang.String"/>
+	<field name="due_late_date" class="java.lang.String"/>
+	<field name="entry_userid" class="java.lang.String"/>
+	<field name="entry_timestamp" class="java.lang.String"/>
+	<field name="update_userid" class="java.lang.String"/>
+	<field name="update_timestamp" class="java.lang.String"/>
+	<field name="revision_count" class="java.lang.String"/>
+	<field name="regen_declared_date" class="java.lang.String"/>
+	<field name="months_between" class="java.lang.String"/>
+	<field name="months_left" class="java.lang.String"/>
+	<field name="bgc_zone_code" class="java.lang.String"/>
+	<field name="bgc_subzone_code" class="java.lang.String"/>
+	<field name="bgc_variant" class="java.lang.String"/>
+	<field name="bgc_phase" class="java.lang.String"/>
+	<field name="bec_site_series" class="java.lang.String"/>
+	<field name="bec_site_type" class="java.lang.String"/>
+	<field name="bec_seral" class="java.lang.String"/>
+	<field name="client_number" class="java.lang.String"/>
+	<field name="client_locn_code" class="java.lang.String"/>
+	<field name="client_name" class="java.lang.String"/>
+	<field name="commencement_date" class="java.lang.String"/>
+	<field name="early_offset_date" class="java.lang.String"/>
+	<field name="late_offset_date" class="java.lang.String"/>
+	<field name="received_date" class="java.lang.String"/>
+	<field name="received_userid" class="java.lang.String"/>
+	<field name="org_unit_code" class="java.lang.String"/>
+	<field name="org_unit_name" class="java.lang.String"/>
+	<field name="admin_district_no" class="java.lang.String"/>
+	<field name="opening_number" class="java.lang.String"/>
+	<field name="display_opening_number" class="java.lang.String"/>
+	<field name="open_category_code" class="java.lang.String"/>
+	<field name="amendment_ind" class="java.lang.String"/>
+	<field name="forest_file_id" class="java.lang.String"/>
+	<field name="timber_mark" class="java.lang.String"/>
+	<field name="cut_block_id" class="java.lang.String"/>
+	<field name="cutting_permit_id" class="java.lang.String"/>
+	<field name="disturbance_gross_area" class="java.lang.String"/>
+	<field name="url_path" class="java.lang.String"/>
+	<field name="map_image_ind" class="java.lang.String"/>
+	<field name="map_ind_4_spatial_tool1" class="java.lang.String"/>
+	<field name="map_linework_code" class="java.lang.String"/>
+	<field name="spatial_tool_number_of_sets" class="java.lang.String"/>
+	<field name="group_organ_4_spatial_tool1" class="java.lang.String"/>
+	<field name="id_2_pass_2_spatial_tool1" class="java.lang.String"/>
+	<field name="seperator_4_spatial_tool1" class="java.lang.String"/>
+	<field name="spatial_tool_header_str1" class="java.lang.String"/>
+	<field name="spatial_tool_footer_str1" class="java.lang.String"/>
+	<field name="db_name" class="java.lang.String"/>
+	<field name="report_title" class="java.lang.String"/>
+	<field name="dsp_org_unit_code" class="java.lang.String"/>
+	<field name="damage" class="java.lang.String"/>
+	<variable name="CURRENT_PAGE_NUMBER" class="java.lang.String" resetType="Page">
+		<variableExpression><![CDATA[String.valueOf($V{PAGE_NUMBER})]]></variableExpression>
+		<initialValueExpression><![CDATA["1"]]></initialValueExpression>
+	</variable>
+	<variable name="BEC" class="java.lang.String">
+		<variableExpression><![CDATA[($F{bgc_zone_code} == null ? "" : " " + $F{bgc_zone_code}) +
+($F{bgc_subzone_code} == null ? "" : " " + $F{bgc_subzone_code}) +
+($F{bgc_variant}  == null ? "" : " " + $F{bgc_variant})  +
+($F{bgc_phase} == null ? "" : " " + $F{bgc_phase}) +
+($F{bec_site_series} == null ? "" : " " + $F{bec_site_series}) +
+($F{bec_site_type}  == null ? "" : " " + $F{bec_site_type})]]></variableExpression>
+	</variable>
+	<variable name="standards_unit_id" class="java.lang.Integer" resetType="Group" resetGroup="OPENING_NUMBER" calculation="Count">
+		<variableExpression><![CDATA[$F{standards_unit_id}]]></variableExpression>
+	</variable>
+	<variable name="net_area" class="java.lang.Number" resetType="Group" resetGroup="CLIENT_NUMBER" calculation="Sum">
+		<variableExpression><![CDATA[$F{net_area}]]></variableExpression>
+		<initialValueExpression><![CDATA[0]]></initialValueExpression>
+	</variable>
+	<variable name="licensee" class="java.lang.String" resetType="Group" resetGroup="CLIENT_NUMBER">
+		<variableExpression><![CDATA[($F{client_number} == null ? "" : " " + $F{client_number}) +
+($F{client_locn_code} == null ? "" : " " + $F{client_locn_code}) +
+($F{client_name} == null ? "" : " " + $F{client_name})]]></variableExpression>
+		<initialValueExpression><![CDATA[($F{client_number} == null ? "" : " " + $F{client_number}) +  ($F{client_locn_code} == null ? "" : " " + $F{client_locn_code}) +  ($F{client_name} == null ? "" : " " + $F{client_name})]]></initialValueExpression>
+	</variable>
+	<variable name="gross_area" class="java.lang.Number" resetType="Group" resetGroup="CLIENT_NUMBER" incrementType="Group" incrementGroup="OPENING_NUMBER" calculation="Sum">
+		<variableExpression><![CDATA[$F{disturbance_gross_area} == null ? null : Double.valueOf($F{disturbance_gross_area})]]></variableExpression>
+		<initialValueExpression><![CDATA[0]]></initialValueExpression>
+	</variable>
+	<variable name="gross_area_district" class="java.lang.Number" resetType="Group" resetGroup="ORG_UNIT_CODE" incrementType="Group" incrementGroup="OPENING_NUMBER" calculation="Sum">
+		<variableExpression><![CDATA[$F{disturbance_gross_area} == null ? null : Double.valueOf($F{disturbance_gross_area})]]></variableExpression>
+		<initialValueExpression><![CDATA[0]]></initialValueExpression>
+	</variable>
+	<variable name="net_area_district" class="java.lang.Number" resetType="Group" resetGroup="ORG_UNIT_CODE" calculation="Sum">
+		<variableExpression><![CDATA[$F{net_area}]]></variableExpression>
+		<initialValueExpression><![CDATA[0]]></initialValueExpression>
+	</variable>
+	<variable name="standards_unit_client" class="java.lang.Integer" resetType="Group" resetGroup="CLIENT_NUMBER" calculation="Count">
+		<variableExpression><![CDATA[$F{standards_unit_id}]]></variableExpression>
+	</variable>
+	<variable name="standards_unit_district" class="java.lang.Integer" resetType="Group" resetGroup="ORG_UNIT_CODE" calculation="Count">
+		<variableExpression><![CDATA[$F{standards_unit_id}]]></variableExpression>
+	</variable>
+	<variable name="standards_unit_total" class="java.lang.Integer" calculation="Count">
+		<variableExpression><![CDATA[$F{standards_unit_id}]]></variableExpression>
+	</variable>
+	<variable name="gross_area_total" class="java.lang.Number" incrementType="Group" incrementGroup="OPENING_NUMBER" calculation="Sum">
+		<variableExpression><![CDATA[$F{disturbance_gross_area} == null ? null : Double.valueOf($F{disturbance_gross_area})]]></variableExpression>
+		<initialValueExpression><![CDATA[0]]></initialValueExpression>
+	</variable>
+	<variable name="net_area_total" class="java.lang.Number" calculation="Sum">
+		<variableExpression><![CDATA[$F{net_area}]]></variableExpression>
+		<initialValueExpression><![CDATA[0]]></initialValueExpression>
+	</variable>
+	<group name="ORG_UNIT_CODE" keepTogether="true">
+		<groupExpression><![CDATA[$F{org_unit_code}]]></groupExpression>
+		<groupFooter>
+			<band height="14">
+				<textField pattern="###0.0;-###0.0">
+					<reportElement x="231" y="2" width="43" height="10" uuid="889fbdc7-1f46-4fa2-a63a-dd65210686e7"/>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{gross_area_district}]]></textFieldExpression>
+				</textField>
+				<textField>
+					<reportElement x="90" y="2" width="100" height="10" uuid="4572c21e-92b3-4f4f-9e50-c7dd8d122de3"/>
+					<textElement>
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{org_unit_code}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement x="1" y="2" width="88" height="10" uuid="ab6126ac-00ec-4301-afe8-9e683bdf1e8a"/>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8" isBold="true"/>
+					</textElement>
+					<text><![CDATA[District Total:]]></text>
+				</staticText>
+				<textField>
+					<reportElement x="275" y="2" width="14" height="10" uuid="712b9801-acdd-493d-8893-05c7811fd297"/>
+					<textElement textAlignment="Center">
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{standards_unit_district}]]></textFieldExpression>
+				</textField>
+				<textField pattern="###0.0;-###0.0">
+					<reportElement x="342" y="2" width="39" height="10" uuid="d81ed277-f328-4c22-af66-9de551a0a843"/>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8" isStrikeThrough="false"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{net_area_district}]]></textFieldExpression>
+				</textField>
+				<line>
+					<reportElement x="277" y="0" width="12" height="1" uuid="3de382b3-2fe1-48e9-920c-ccae3f53d7f9"/>
+				</line>
+				<line>
+					<reportElement x="230" y="0" width="44" height="1" uuid="b2c1e806-1585-4e16-8cff-0030655acd61"/>
+				</line>
+				<line>
+					<reportElement x="344" y="0" width="37" height="1" uuid="fc99c6f5-6a70-4abb-81fa-891abca4f1b8"/>
+				</line>
+			</band>
+		</groupFooter>
+	</group>
+	<group name="CLIENT_NUMBER" isReprintHeaderOnEachPage="true">
+		<groupExpression><![CDATA[$F{client_number}]]></groupExpression>
+		<groupHeader>
+			<band height="50">
+				<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				<staticText>
+					<reportElement x="382" y="16" width="32" height="33" uuid="57703541-25de-4a61-a7f1-1757acf7e631">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Dist/ Comm Date]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="594" y="16" width="40" height="20" uuid="9898a9a3-8923-4425-8f41-17d2c667affb">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Regen Received]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="131" y="16" width="49" height="10" uuid="a5a9d1c0-60cd-47fb-82e2-0603ec19e0e1">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Opening ID]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="289" y="16" width="24" height="10" uuid="2fc774e9-dbbc-4514-acef-e2d5f523a678">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[BEC]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="475" y="16" width="27" height="20" uuid="614e49cd-f6cd-4819-8515-713416937933">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Regen Due]]></text>
+				</staticText>
+				<textField>
+					<reportElement x="54" y="4" width="185" height="10" uuid="b19504f2-6399-42f6-8efa-139cc2c9d78d"/>
+					<textElement>
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{licensee}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement x="39" y="16" width="31" height="20" uuid="3f3cf3c7-6a33-4f88-ad26-62045b267b6c">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Open Cat]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="583" y="16" width="35" height="20" uuid="a1c5a189-785c-46b5-bf2b-5792ac7d136c">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[FG Declared]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="274" y="16" width="14" height="10" uuid="8cd6b90a-0b3e-43d7-b9b9-b83e426adccd">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[SU]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="0" y="16" width="39" height="10" uuid="4fb224ad-139d-43eb-8fd4-533fb941fcd7">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[License]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="433" y="16" width="32" height="20" uuid="841fe5b0-195d-434d-9b64-df71cd86f8c1">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Months Left*]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="516" y="16" width="24" height="20" uuid="679ff2da-b2d2-4a25-87c0-beec314ff56e">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[EFG Due]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="291" y="16" width="24" height="10" uuid="d771200f-6be2-4dad-bf17-946700d3bf1d">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[BEC]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="74" y="16" width="35" height="20" uuid="87a91619-178f-4e3a-8c9a-a66110a3b632">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Timber Mark]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="71" y="16" width="35" height="20" uuid="c3b2194b-10f5-4ae8-805b-39d2169ca5c5">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Timber Mark]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="188" y="16" width="26" height="20" uuid="09f010e6-b681-4d58-8c11-52c381776e55">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Map Ind]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="241" y="16" width="29" height="20" uuid="e540f147-0ed6-4c86-b93d-8353a23f1f3f">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Gross Area]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="382" y="16" width="32" height="33" uuid="393b3565-def0-493e-81db-e3d3d6b144d0"/>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Dist/ Comm Date]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="359" y="16" width="23" height="10" uuid="772d0c90-1075-461d-88b4-46af240b41ac">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[NAR]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="717" y="16" width="10" height="33" uuid="6130b12d-0790-4501-b13f-6db0b4b23446">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[AMD]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="549" y="16" width="44" height="20" uuid="b5173169-542f-4191-8896-c1cc9758efba">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Regen Declared]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="476" y="16" width="33" height="20" uuid="578ff6b6-11fa-4a6c-9618-925eb00ba7b0">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Regen Declared]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="108" y="16" width="22" height="20" uuid="c9c2ff91-a8fc-4857-ac53-7852c7fa0d8c">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Cut Block]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="0" y="16" width="39" height="10" uuid="643c0249-57ee-44c8-be8b-0232ee766a23">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[License]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="240" y="4" width="39" height="10" uuid="620b121c-089b-4b26-a673-442d52271bbd"/>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8" isBold="true"/>
+					</textElement>
+					<text><![CDATA[District:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="215" y="16" width="26" height="20" uuid="9e1855a2-9fc3-45ce-9ca0-a2a3cd906b9c">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Line work]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="131" y="16" width="49" height="10" uuid="62239b62-974d-4605-94d6-2832f1205a6b">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Opening ID]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="674" y="16" width="62" height="20" uuid="aa5ac899-e798-4a2f-a0e6-ea6eaaa310fa">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Received Userid]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="107" y="16" width="22" height="20" uuid="b6508da8-1da8-4147-91cb-0a765ab5f40c">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Cut Block]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="639" y="16" width="40" height="20" uuid="0f1a2d42-8101-4ada-9530-370c028196a2">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Received Userid]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="359" y="16" width="23" height="10" uuid="94cc3be2-9b85-4055-bd58-881122028309">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[NAR]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="215" y="16" width="26" height="20" uuid="545abc3e-3640-472b-bf51-6fdb6431c33b">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Line work]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="241" y="16" width="29" height="20" uuid="04255bd6-9254-49cd-ba36-d8ca55942304">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Gross Area]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="628" y="16" width="37" height="20" uuid="986e7ea9-b98b-4b7a-8bbd-59a49226e401">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[FG Received]]></text>
+				</staticText>
+				<textField>
+					<reportElement x="281" y="4" width="100" height="10" uuid="7127e32d-78ac-4d82-af8b-d85642b7e04e"/>
+					<textElement>
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{org_unit_code}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement x="189" y="16" width="26" height="20" uuid="0f6e9b42-4500-42be-8f51-e6ce67aba8a2">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Map Ind]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="274" y="16" width="14" height="10" uuid="aec65fec-075e-423e-bfe4-56c0773ebf7a">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[SU]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="740" y="16" width="10" height="33" uuid="6c69c9ad-56e0-487d-91ff-44e5bb467f07">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[AMD]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="40" y="16" width="31" height="20" uuid="8415aff3-b752-4e9a-ba1e-68dc9b0e27e5">
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Open Cat]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="433" y="16" width="32" height="20" uuid="d72d95fe-fd9a-407e-b423-206ea0a0c3ca">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[Months Left*]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="550" y="16" width="24" height="20" uuid="44132c9d-59be-4572-ab4d-6113ac889c42">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[LFG Due]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="9" y="4" width="39" height="10" uuid="2f68de78-b410-4703-8703-ca4dcf3ea695"/>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Licensee:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="525" y="16" width="10" height="32" uuid="9eb70bb9-bc50-479d-a7f9-52c98ed78f4c">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+						<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[DMG]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="465" y="16" width="10" height="33" uuid="ebc46845-1a41-4915-a4d3-a612abc47594">
+						<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+					</reportElement>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isUnderline="true"/>
+					</textElement>
+					<text><![CDATA[DMG]]></text>
+				</staticText>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="14">
+				<textField>
+					<reportElement x="90" y="2" width="100" height="10" uuid="4eab4a92-1ab4-4106-9f92-070a5973537c"/>
+					<textElement>
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{client_number}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement x="1" y="2" width="88" height="10" uuid="fb82decc-337d-48dc-9e1b-0a8c876f57a7"/>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Client Total:]]></text>
+				</staticText>
+				<textField>
+					<reportElement x="275" y="2" width="14" height="10" uuid="c29890e1-19fc-4835-a1a8-a8fbca6c5537"/>
+					<textElement textAlignment="Center">
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{standards_unit_client}]]></textFieldExpression>
+				</textField>
+				<textField pattern="###0.0;-###0.0">
+					<reportElement x="342" y="2" width="39" height="10" uuid="b87b603d-db92-4356-9323-8b230100852f"/>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{net_area}]]></textFieldExpression>
+				</textField>
+				<line>
+					<reportElement x="230" y="0" width="44" height="1" uuid="26e2b90a-ee45-44f4-8fdc-4aa658775840"/>
+				</line>
+				<line>
+					<reportElement x="344" y="0" width="37" height="1" uuid="afee6aa6-8f0b-406e-a208-6c7f0d2a6fc6"/>
+				</line>
+				<line>
+					<reportElement x="277" y="0" width="12" height="1" uuid="31ecf5b9-5f67-4097-ae8f-ad7468c5405f"/>
+				</line>
+				<textField pattern="###0.0;-###0.0">
+					<reportElement x="233" y="2" width="41" height="10" uuid="bfb4e87e-bda4-4751-a695-7aeca07c7d5c"/>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{gross_area}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
+	<group name="OPENING_NUMBER" keepTogether="true">
+		<groupExpression><![CDATA[$F{opening_number}]]></groupExpression>
+		<groupHeader>
+			<band height="13" splitType="Immediate">
+				<textField isBlankWhenNull="true">
+					<reportElement x="1" y="2" width="39" height="10" uuid="0102522e-1d05-40a4-9aa8-7c48bdb16aea"/>
+					<textElement>
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{forest_file_id}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="41" y="2" width="31" height="10" uuid="99ab6d5f-a277-41dd-8efd-e295a7e82600"/>
+					<textElement>
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{open_category_code}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="75" y="2" width="32" height="10" uuid="20d9de61-c07a-4d11-88fd-0079ad220e0d"/>
+					<textElement>
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{timber_mark}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="108" y="2" width="24" height="10" uuid="5343e975-c71d-4ff4-976f-0d56f5fed8ea"/>
+					<textElement>
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{cut_block_id}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement x="132" y="2" width="84" height="10" uuid="ed6e3b37-a584-4a71-b12e-e2f714c438b7"/>
+					<textElement>
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{display_opening_number}]]></textFieldExpression>
+				</textField>
+				<textField pattern="###0.0;-###0.0" isBlankWhenNull="true">
+					<reportElement x="242" y="2" width="32" height="10" uuid="3c79ac16-9a75-4a2a-84a9-47456377cfca"/>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{disturbance_gross_area}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupHeader>
+	</group>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<pageHeader>
+		<band height="133" splitType="Stretch">
+			<textField>
+				<reportElement x="245" y="3" width="328" height="14" uuid="9de073d4-60fc-4bf7-be33-553a251cd83d"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="12" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{report_title}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="104" y="17" width="127" height="10" uuid="50073236-5343-44f8-9b6e-9ee44adaa4f1"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{dsp_org_unit_code}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="104" y="51" width="127" height="10" uuid="d5d27da8-c182-4359-b84f-6aeada202051"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_forest_file_id}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="104" y="62" width="127" height="10" uuid="6fe23b20-bd6d-459c-b0ea-710e9a26ddce"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{pm_open_category_string}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="656" y="39" width="95" height="10" uuid="f5f29fe8-6815-43af-bffe-7f721b56f487"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_user_id}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="656" y="51" width="95" height="10" uuid="b3ebe9fe-e4ef-4bcb-b945-28d0a254235a"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{db_name}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy.MM.dd HH:mm:ss">
+				<reportElement x="656" y="28" width="95" height="10" uuid="11182996-bd83-473a-a056-a316b65016a8"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="656" y="62" width="95" height="10" uuid="bc09de0a-1345-4545-ad27-475ac7cb5b02"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<text><![CDATA[RSLTMilestone01]]></text>
+			</staticText>
+			<textField evaluationTime="Auto">
+				<reportElement x="656" y="17" width="95" height="10" uuid="a70c14f4-c70b-4d93-940e-ff05a62ba41b"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[msg("{0} of {1}", $V{CURRENT_PAGE_NUMBER}, $V{PAGE_NUMBER})]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="586" y="17" width="66" height="10" uuid="e77c3525-3ca8-4333-afd6-4a763c89722a"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Page:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="586" y="28" width="66" height="10" uuid="d34030bd-eac0-41a0-87cb-8795dbdf0153"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Date Printed:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="586" y="39" width="66" height="10" uuid="325e1b8c-f369-4f3d-ba7b-0101bdea6c43"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[User ID:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="586" y="51" width="66" height="10" uuid="663a8516-85b3-4966-8855-71c6512d5317"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Database:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="586" y="62" width="66" height="10" uuid="d9655b89-2ff1-4ded-a265-6bbdc3aeffec"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Report ID:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="586" y="73" width="66" height="10" uuid="eb36c234-f3ce-420b-b662-5ec094ed29d2"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[File:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="16" y="17" width="83" height="10" uuid="c76767ee-dbf7-4ccb-96ea-b7e7fb29832a"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Org Unit:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="16" y="28" width="83" height="10" uuid="ebd5de33-7dfa-4ae4-9965-c150844ae5b0"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Client Number:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="16" y="39" width="83" height="10" uuid="d6140d05-4662-4404-9adb-5cb7626e3340"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Client Name:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="16" y="51" width="83" height="10" uuid="d439c600-1347-4512-9f88-36b618e36335"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Licence:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="16" y="62" width="83" height="10" uuid="77bcd9b0-909f-4469-a907-1357d804e893"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Opening Category:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="104" y="39" width="127" height="10" uuid="a9b4a20e-3975-4f71-a904-faed2596f331"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_client_name}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="104" y="28" width="66" height="10" uuid="1f0c14ed-5379-49c9-b604-0a6596f42ecf"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_client_number}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="170" y="28" width="61" height="10" uuid="2f9c2397-fbfb-45be-9f9a-e8afbbfdd9b9"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_client_locn_code}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="245" y="28" width="99" height="10" uuid="1ca6eca1-6cf3-4dc1-94eb-21b6892364e7"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Due Start Date:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="245" y="39" width="99" height="10" uuid="0a8bb88e-e5ac-48f9-a34b-ba9dabca81f7"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Received Start Date:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="428" y="28" width="90" height="10" uuid="4927de46-dd81-401d-8ab0-053a26853ff5"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Due End Date:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="428" y="39" width="90" height="10" uuid="5346c6b1-2e53-44ef-ab3c-6d8d571b4fef"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Received End Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="347" y="28" width="60" height="10" uuid="9e9db0d6-4b98-4978-9784-66c33eef835c"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_due_start_year_C}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="521" y="28" width="60" height="10" uuid="1daf98d1-7106-4d0a-8fe6-4d9ba7956a7d"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_due_end_year_C}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="347" y="39" width="60" height="10" uuid="84b94d8b-7b25-412f-b072-9d09408b2c9c"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_received_start_year_C}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="521" y="39" width="60" height="10" uuid="492627e7-6dc8-4f27-b795-aed40ce45419"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_received_end_year_C}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="245" y="51" width="99" height="10" uuid="b78ed403-c391-4d1b-954a-b9bedea5fda6"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Declare Ind:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="347" y="51" width="52" height="10" uuid="ddd14a8d-7ca9-4495-bcd3-52e7ee3d0702"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_declare_ind}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement x="1" y="83" width="750" height="1" uuid="531d3cd8-6430-48a3-9718-ca48044e38bd"/>
+			</line>
+			<line>
+				<reportElement x="0" y="125" width="751" height="1" uuid="f09bf78a-1d09-4eaa-bcde-230f999687ed"/>
+			</line>
+			<staticText>
+				<reportElement x="0" y="86" width="742" height="38" uuid="89e8957c-3304-4c3d-a16d-cd914127c769">
+					<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<text><![CDATA[- SUs declared in ISIS will have a default of '2003-11' Free Growing Declaration Received date.
+- *Months Left refers to the number of months remaining from the free growing declaration received date and the current reporting date.  This is useful to determine whether SUs is within the 15 month assessment window.
+- *Note:  IDIR or RESULTS_CONV Received UserId requires manual verification of report received date to confirm the prescribed 15 month period.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="86" width="742" height="38" uuid="12f3e123-02cd-4336-8389-7d095ba0ff45">
+					<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<text><![CDATA[- SUs declared in ISIS will have a default of '2003-11' Regeneration Declaration Received date.
+- *Months Left refers to the number of months remaining from the regeneration declaration received date and the current reporting date.  This is useful to determine whether SUs is within the 15 month assessment window.
+- *Note:  IDIR or RESULTS_CONV Received UserId requires manual verification of report received date to confirm the prescribed 15 month period. ]]></text>
+			</staticText>
+		</band>
+	</pageHeader>
+	<detail>
+		<band height="12">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			<printWhenExpression><![CDATA["RG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+			<textField isBlankWhenNull="true" hyperlinkType="Reference" hyperlinkTarget="Blank">
+				<reportElement style="Hyperlink" isPrintRepeatedValues="false" x="147" y="2" width="43" height="10" uuid="7437cdb8-af8f-49c9-9a9d-75a8f80fd3d8"/>
+				<textElement markup="none">
+					<font fontName="Arial" size="8" isUnderline="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{opening_id}]]></textFieldExpression>
+				<anchorNameExpression><![CDATA[$F{opening_id}]]></anchorNameExpression>
+				<hyperlinkReferenceExpression><![CDATA[("Y".equals($F{map_image_ind}) ? $F{url_path} : null)]]></hyperlinkReferenceExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement isPrintRepeatedValues="false" x="190" y="2" width="26" height="10" printWhenGroupChanges="OPENING_NUMBER" uuid="b4ba4a70-cbca-4618-a562-23a76738eef3"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{map_image_ind}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement isPrintRepeatedValues="false" x="216" y="2" width="26" height="10" uuid="9e4b86a0-af7b-4b19-9577-cbec3708b4f9"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{map_linework_code}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="275" y="2" width="14" height="10" uuid="eb9865e5-a54d-42c7-ad43-8b211f0bb39e"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{standards_unit_id}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="290" y="2" width="70" height="10" uuid="0324917c-05a7-42e9-bda6-bd5f8afbc24c"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{BEC}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0;-###0.0" isBlankWhenNull="true">
+				<reportElement x="360" y="2" width="23" height="10" uuid="02f3f5fb-1152-4f33-879c-e2e6c3f2b3c5"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{net_area}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="385" y="2" width="45" height="10" uuid="7ce7da25-a631-4cde-9614-aa5b9f0e1921"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{commencement_date}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="434" y="2" width="37" height="10" uuid="ee1774f4-72eb-40b5-85ca-d2dbb9421442"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{months_left}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="476" y="2" width="45" height="10" uuid="67d6323e-b4f8-43e6-a48d-9b47f04fa661"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{late_offset_date}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="549" y="2" width="45" height="10" uuid="eb98402a-59e4-41b1-8de4-afee4eb6d7c6"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{regen_declared_date}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="594" y="2" width="45" height="10" uuid="acfa4f6c-3484-4510-97ac-230f80c66fb3"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{received_date}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="639" y="2" width="77" height="10" uuid="327df657-8918-409a-84f5-eb3c8bce7bb6"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{received_userid}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="717" y="2" width="10" height="10" uuid="f0c04c7a-a09f-48b7-a5cb-25a83037f050"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{amendment_ind}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="526" y="2" width="16" height="10" uuid="6d8edac7-4106-4a71-aa71-6987eb5e7012"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{damage} == null?"":"Y"]]></textFieldExpression>
+			</textField>
+		</band>
+		<band height="12">
+			<printWhenExpression><![CDATA["FG".equalsIgnoreCase($F{silv_milestone_type_code})]]></printWhenExpression>
+			<textField pattern="" isBlankWhenNull="true" hyperlinkType="Reference" hyperlinkTarget="Blank">
+				<reportElement style="Hyperlink" isPrintRepeatedValues="false" x="147" y="1" width="43" height="10" uuid="57562b41-8c90-4a8a-8119-1d22d06e22f1"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{opening_id}]]></textFieldExpression>
+				<anchorNameExpression><![CDATA[$F{opening_id}]]></anchorNameExpression>
+				<hyperlinkReferenceExpression><![CDATA[("Y".equals($F{map_image_ind}) ? $F{url_path} : null)]]></hyperlinkReferenceExpression>
+				<hyperlinkTooltipExpression><![CDATA[("Y".equals($F{map_image_ind}) ? $F{url_path} : "")]]></hyperlinkTooltipExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="190" y="1" width="26" height="10" printWhenGroupChanges="OPENING_NUMBER" uuid="2cbc2807-1b53-4482-9a80-6c9d24ba758f"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{map_image_ind}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement isPrintRepeatedValues="false" x="216" y="1" width="26" height="10" uuid="794e2b12-b193-46c7-8c76-303ee64dee8c"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{map_linework_code}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="275" y="1" width="14" height="10" uuid="20e879b0-0034-4bc8-b360-ae6d4ac0c4d0"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{standards_unit_id}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="290" y="1" width="70" height="10" uuid="17f1d13a-be37-4280-b5d4-4e95fcdb8e28"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{BEC}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0;-###0.0" isBlankWhenNull="true">
+				<reportElement x="360" y="1" width="23" height="10" uuid="77c8e7fd-91a5-4404-ac2d-05f22704f6d0"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{net_area}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="385" y="1" width="45" height="10" uuid="eaf60ee3-763d-4674-95b4-ff8c88cb699d"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{commencement_date}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="434" y="1" width="26" height="10" uuid="fd65cd90-b99d-4fbc-98ae-fddb381071a8"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{months_left}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="473" y="1" width="45" height="10" uuid="c22ad339-cc9d-4f80-9561-96a1b936b528"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{regen_declared_date}]]></textFieldExpression>
+			</textField>
+			<textField pattern="" isBlankWhenNull="true">
+				<reportElement x="518" y="1" width="31" height="10" uuid="8a543081-a3cd-4559-a817-3592f558cda0"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{early_offset_date} == null ? null : new java.text.SimpleDateFormat("yyyy-MM").format(new java.text.SimpleDateFormat("yyyy-MM").parse($F{early_offset_date}))]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM" isBlankWhenNull="true">
+				<reportElement x="551" y="1" width="31" height="10" uuid="8331db09-283b-4326-9d0a-81d5280b2df4"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{late_offset_date} == null ? null : new java.text.SimpleDateFormat("yyyy-MM").format(new java.text.SimpleDateFormat("yyyy-MM").parse($F{late_offset_date}))]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="584" y="1" width="45" height="10" uuid="ed9ff2cc-dc53-4bb0-a1db-25e5a425fe9b"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{declared_date}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="629" y="1" width="45" height="10" uuid="49edac35-799b-43a3-b3dc-e62785051033"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{received_date}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="675" y="1" width="62" height="10" uuid="ebc7976f-e097-47c3-88fd-1285df18bbfa"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{received_userid}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="742" y="1" width="10" height="10" uuid="945178c8-46aa-4e90-b4a1-a0520fedbfc8"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{amendment_ind}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="459" y="1" width="16" height="10" uuid="0a3547e4-a1c9-489e-ade3-c44514cc47c6"/>
+				<textElement>
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{damage} == null?"":"Y"]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<summary>
+		<band height="21">
+			<line>
+				<reportElement x="230" y="0" width="44" height="1" uuid="ee8a129e-e54f-4b12-8cae-fa0d9e81cd68"/>
+			</line>
+			<textField pattern="###0.0;-###0.0">
+				<reportElement x="277" y="3" width="12" height="10" uuid="6984e4ee-8d97-4d2f-a4d5-5424f1acdf31"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{standards_unit_total}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="1" y="3" width="88" height="10" uuid="63b58816-8fb4-47b8-9f8a-9d8ac8a65bf3"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Grand Total:]]></text>
+			</staticText>
+			<line>
+				<reportElement x="344" y="0" width="37" height="1" uuid="a7a9d579-a097-425c-bf91-43f9a51c3996"/>
+			</line>
+			<textField pattern="###0.0;-###0.0">
+				<reportElement x="342" y="3" width="39" height="10" uuid="48ba702b-115f-44f1-8e25-2aae51753d9f"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{net_area_total}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement x="277" y="0" width="12" height="1" uuid="e1bea718-8eef-4cb2-bdc9-16917cd014c5"/>
+			</line>
+			<textField pattern="###0.0;-###0.0">
+				<reportElement x="231" y="3" width="43" height="10" uuid="94906e5b-bbf3-4983-a07f-3b7fed8455db"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{gross_area_total}]]></textFieldExpression>
+			</textField>
+		</band>
+	</summary>
+</jasperReport>

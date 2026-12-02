@@ -1,0 +1,1759 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport language="java" xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RDD009-RESULTS FDP and FSP Stocking Standards Report PDF" pageWidth="1008" pageHeight="612" orientation="Landscape" columnWidth="968" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="1250fe70-f932-42e7-b1a4-f3866180f275">
+	<property name="ireport.zoom" value="1.3660269107301422"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="134"/>
+	<property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+	<property name="ireport.jasperserver.reportUnit" value="/JCRS/RESULTS/Reports/RDD009-PDF"/>
+	<property name="ireport.jasperserver.url" value="http://d-yyj0132.vic.cgi.com:8080/jasperserver/services/repository"/>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_user_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{P_USER_ID}]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RDD009-PDF"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_category" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_report_name" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RESULTS FDP and FSP Stocking Standards Report PDF"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_org_unit_no" class="java.lang.String"/>
+	<parameter name="p_client_number" class="java.lang.String"/>
+	<parameter name="p_fsp_id" class="java.lang.String"/>
+	<parameter name="p_fsp_amendment_number" class="java.lang.String"/>
+	<parameter name="p_regime_status" class="java.lang.String"/>
+	<parameter name="p_zone" class="java.lang.String"/>
+	<parameter name="p_subzone" class="java.lang.String"/>
+	<parameter name="p_comments_ind" class="java.lang.String"/>
+	<parameter name="p_default_district_standards_ind" class="java.lang.String"/>
+	<parameter name="p_RDD009_order_by_data" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RDD009 (RSLTCore07 / RSLTExtract09): plain-SQL port of THE.RSLTRPT_RDD009_JR
+   (nr-mof-db scripts/THE/PROCEDURES/V7.02566__RSLTRPT_RDD009_JR.sql) with its helpers inlined:
+   CURRENT_SERVER (V10.00177) = SYS_CONTEXT('USERENV','CON_NAME'); RSLTRPT_FTASCLT_CLIENT_NAME (V10.01536)
+   = scalar subquery on V_CLIENT_PUBLIC; RSLTRPT_REGIME_SPECIES (V10.01617) = LISTAGG in SPECIES_ORDER.
+   Same output columns, filters and quirks as the procedure (no ORDER BY there either: the layout sorts
+   on group_by_desc_1..3; the ORDER BY below only makes ties deterministic, it is the proc's commented-out one).
+   Deviations (docs/reports.md "WP4 notes"): Org Unit "-All-" (-1, the q_org_unit value) means all org units
+   (the proc only knew '*' and failed with ORA-01403 on -1); Default District Standards Ind "B" (Both)
+   means no filter (the proc compared NVL(ind,'N') = 'B' and returned nothing); species lists longer than 2000
+   characters are kept (RSLTRPT_REGIME_SPECIES overflowed its VARCHAR2(2000) and returned NULL). */
+WITH sel AS (
+  SELECT CASE WHEN $P{p_org_unit_no} IS NULL OR $P{p_org_unit_no} IN ('*', '-1') THEN 'Y' ELSE 'N' END AS all_org,
+         TO_NUMBER($P{p_org_unit_no} DEFAULT NULL ON CONVERSION ERROR) AS org_no
+  FROM dual
+), org_sel AS (
+  -- ORG_UNIT_CUR: not found -> ORG_TYPE '?', REGION_NO 0
+  SELECT s.all_org, s.org_no,
+         CASE WHEN ou.org_unit_no IS NULL THEN '?' ELSE NVL(ou.org_level_code, '?') END AS org_type,
+         CASE WHEN ou.org_unit_no IS NULL THEN 0 ELSE ou.rollup_region_no END AS region_no
+  FROM sel s LEFT JOIN org_unit ou ON ou.org_unit_no = s.org_no
+), prm AS (
+  SELECT
+    CASE WHEN o.all_org = 'Y' OR o.org_type = 'R' THEN 0 ELSE o.org_no END AS org_no_min,
+    CASE WHEN o.all_org = 'Y' OR o.org_type = 'R' THEN 9999999999 ELSE o.org_no END AS org_no_max,
+    CASE WHEN o.all_org = 'Y' THEN 0 WHEN o.org_type = 'R' THEN o.org_no ELSE o.region_no END AS region_no_min,
+    CASE WHEN o.all_org = 'Y' THEN 9999999999 WHEN o.org_type = 'R' THEN o.org_no ELSE o.region_no END AS region_no_max,
+    CASE WHEN o.all_org = 'Y' OR o.org_type = 'R' THEN NULL
+         ELSE (SELECT x.org_unit_code || '-' || x.org_unit_name FROM org_unit x WHERE x.org_unit_no = o.org_no) END AS org_desc,
+    CASE WHEN o.all_org = 'Y' THEN NULL
+         ELSE (SELECT x.org_unit_code || '-' || x.org_unit_name FROM org_unit x
+               WHERE x.org_unit_no = CASE WHEN o.org_type = 'R' THEN o.org_no ELSE o.region_no END) END AS reg_desc,
+    CASE WHEN TRIM($P{p_default_district_standards_ind}) IS NULL OR $P{p_default_district_standards_ind} IN ('*', 'B') THEN NULL
+         ELSE $P{p_default_district_standards_ind} END AS mof_default_ind,
+    CASE WHEN $P{p_fsp_id} IS NULL THEN NULL
+         WHEN $P{p_fsp_amendment_number} IS NOT NULL THEN
+           (SELECT MAX(f.plan_name) FROM forest_stewardship_plan f
+            WHERE f.fsp_id = TO_NUMBER($P{p_fsp_id}) AND f.fsp_amendment_number = TO_NUMBER($P{p_fsp_amendment_number}))
+         -- FOREST_STEWARDSHIP_PLAN_CUR loop: highest amendment that is APP or amendment 0, else the last row fetched (lowest)
+         ELSE (SELECT MAX(f.plan_name) KEEP (DENSE_RANK FIRST ORDER BY
+                        CASE WHEN f.fsp_status_code = 'APP' OR f.fsp_amendment_number = 0 THEN 0 ELSE 1 END,
+                        CASE WHEN f.fsp_status_code = 'APP' OR f.fsp_amendment_number = 0
+                             THEN -f.fsp_amendment_number ELSE f.fsp_amendment_number END)
+               FROM forest_stewardship_plan f WHERE f.fsp_id = TO_NUMBER($P{p_fsp_id})) END AS fsp_plan_name,
+    CASE WHEN $P{p_zone} IS NULL OR $P{p_zone} = '*' THEN ' ' ELSE TRIM(UPPER($P{p_zone})) END AS bgc_min,
+    CASE WHEN $P{p_zone} IS NULL OR $P{p_zone} = '*' THEN 'ZZZZ' ELSE TRIM(UPPER($P{p_zone})) END AS bgc_max,
+    CASE WHEN $P{p_subzone} IS NULL OR $P{p_subzone} = '*' THEN NULL ELSE TRIM(UPPER($P{p_subzone})) END AS bgc_sub_zone,
+    CASE WHEN $P{p_client_number} IS NULL OR $P{p_client_number} = '*' THEN ' ' ELSE $P{p_client_number} END AS client_min,
+    CASE WHEN $P{p_client_number} IS NULL OR $P{p_client_number} = '*' THEN '99999999' ELSE $P{p_client_number} END AS client_max,
+    CASE WHEN $P{p_regime_status} IS NULL OR $P{p_regime_status} = '*' THEN ' ' ELSE $P{p_regime_status} END AS status_min,
+    CASE WHEN $P{p_regime_status} IS NULL OR $P{p_regime_status} = '*' THEN 'ZZZ' ELSE $P{p_regime_status} END AS status_max
+  FROM org_sel o
+), base AS (
+  SELECT prm.org_desc, prm.reg_desc, prm.fsp_plan_name,
+         org.org_unit_code, org.rollup_dist_code, org.rollup_region_code, org.org_unit_name,
+         (SELECT TRIM(c.client_name) || ', ' || TRIM(c.legal_first_name) || ' ' || TRIM(c.legal_middle_name)
+          FROM v_client_public c WHERE c.client_number = src.client_number) AS client_full_name,
+         src.client_number,
+         sr.standards_regime_id, sr.mof_default_standard_ind, sr.standards_regime_status_code, sr.standards_regime_name,
+         sr.geographic_description, sr.effective_date, sr.expiry_date,
+         srss.bec_region_code, srss.bgc_zone_code, srss.bgc_subzone_code, srss.bgc_variant, srss.bgc_phase,
+         srss.bec_site_series, srss.bec_site_type, srss.bec_seral,
+         sr.regen_obligation_ind, sr.no_regen_early_offset_yrs, sr.no_regen_late_offset_yrs, sr.regen_delay_offset_yrs,
+         sr.free_growing_early_offset_yrs, sr.free_growing_late_offset_yrs, sr.standards_objective,
+         sr.approved_by_userid, sr.submitted_by_userid,
+         srl.standards_regime_layer_id, srl.stocking_layer_code, srl.tree_size_unit_code, srl.target_stocking,
+         srl.min_stocking_standard, srl.min_pref_stocking_standard, srl.min_horizontal_distance, srl.residual_basal_area,
+         srl.min_post_spacing, srl.max_post_spacing, srl.max_conifer, srl.hght_relative_to_comp,
+         sr.additional_standards, sr.reject_note, sr.silv_statute_code, sr.approved_date, sr.submitted_date,
+         fspxrf.fsp_id, fspxrf.fsp_amendment_number, fsp.fsp_status_code, fsc.description AS fsp_status_desc,
+         fsp.plan_name, fsp.plan_term_years, fsp.plan_start_date, fsp.plan_end_date, fsp.plan_submission_date,
+         fsp.plan_decision_date, sr.entry_userid, sr.entry_timestamp, sr.update_userid, sr.update_timestamp,
+         sr.revision_count
+  FROM standards_regime sr,
+       standards_regime_layer srl,
+       standards_regime_site_series srss,
+       standards_regime_client src,
+       standards_regime_org_unit sro,
+       fsp_standards_regime_xref fspxrf,
+       forest_stewardship_plan fsp,
+       fsp_status_code fsc,
+       org_unit org,
+       prm
+  WHERE sr.standards_regime_id = srl.standards_regime_id (+)
+    AND sr.standards_regime_id = srss.standards_regime_id (+)
+    AND sr.standards_regime_id = src.standards_regime_id (+)
+    AND sr.standards_regime_id = sro.standards_regime_id (+)
+    AND sr.standards_regime_id = fspxrf.standards_regime_id (+)
+    AND fspxrf.fsp_id = fsp.fsp_id (+)
+    AND fspxrf.fsp_amendment_number = fsp.fsp_amendment_number (+)
+    AND fsp.fsp_status_code = fsc.fsp_status_code (+)
+    AND sro.org_unit_no = org.org_unit_no (+)
+    -- user criteria
+    AND NVL(org.org_unit_no, 0) BETWEEN prm.org_no_min AND prm.org_no_max
+    AND NVL(org.rollup_region_no, 0) BETWEEN prm.region_no_min AND prm.region_no_max
+    AND NVL(src.client_number, ' ') BETWEEN prm.client_min AND prm.client_max
+    AND sr.standards_regime_status_code BETWEEN prm.status_min AND prm.status_max
+    AND NVL(UPPER(srss.bgc_zone_code), ' ') BETWEEN prm.bgc_min AND prm.bgc_max
+    AND ((NVL(UPPER(srss.bgc_subzone_code), ' ') = prm.bgc_sub_zone AND prm.bgc_sub_zone IS NOT NULL) OR prm.bgc_sub_zone IS NULL)
+    AND (prm.mof_default_ind IS NULL OR NVL(sr.mof_default_standard_ind, 'N') = prm.mof_default_ind)
+    AND ($P{p_fsp_id} IS NULL OR fspxrf.fsp_id = TO_NUMBER($P{p_fsp_id}))
+    AND ($P{p_fsp_amendment_number} IS NULL OR fspxrf.fsp_amendment_number = TO_NUMBER($P{p_fsp_amendment_number}))
+)
+SELECT SYS_CONTEXT('USERENV', 'CON_NAME') AS db_name,
+       $P{p_user_id} AS logon_userid,
+       b.org_desc AS org_code,
+       b.reg_desc AS region_code,
+       b.fsp_plan_name,
+       b.rollup_dist_code,
+       b.rollup_region_code,
+       b.org_unit_name,
+       TRIM(RPAD(b.client_full_name, 123, ' ')) AS client_name,
+       b.client_number,
+       b.standards_regime_id,
+       NVL(b.mof_default_standard_ind, 'N') AS mof_default_standard_ind,
+       b.standards_regime_status_code,
+       b.standards_regime_name,
+       b.geographic_description,
+       b.effective_date,
+       b.expiry_date,
+       b.bec_region_code,
+       b.bgc_zone_code,
+       b.bgc_subzone_code,
+       b.bgc_variant,
+       b.bgc_phase,
+       b.bec_site_series,
+       b.bec_site_type,
+       b.bec_seral,
+       b.regen_obligation_ind,
+       b.no_regen_early_offset_yrs,
+       b.no_regen_late_offset_yrs,
+       b.regen_delay_offset_yrs,
+       b.free_growing_early_offset_yrs,
+       b.free_growing_late_offset_yrs,
+       b.standards_objective,
+       b.approved_by_userid,
+       b.submitted_by_userid,
+       b.standards_regime_layer_id,
+       b.stocking_layer_code,
+       b.tree_size_unit_code,
+       b.target_stocking,
+       b.min_stocking_standard,
+       b.min_pref_stocking_standard,
+       TRIM(TO_CHAR(b.min_horizontal_distance, '999.9')) AS min_horizontal_distance,
+       b.residual_basal_area,
+       b.min_post_spacing,
+       b.max_post_spacing,
+       b.max_conifer,
+       b.hght_relative_to_comp,
+       DECODE(b.hght_relative_to_comp, NULL, NULL,
+              TRIM(TO_CHAR(b.hght_relative_to_comp)) || b.tree_size_unit_code) AS hght_relative_to_comp_unit,
+       (SELECT LISTAGG(s.silv_tree_species_code || '(' || TRIM(TO_CHAR(s.min_height, '999.9')) || ') ', '' ON OVERFLOW TRUNCATE)
+                 WITHIN GROUP (ORDER BY s.species_order)
+        FROM standards_regime_layer_species s
+        WHERE s.standards_regime_layer_id = b.standards_regime_layer_id AND s.preferred_ind = 'Y') AS preferred_species,
+       (SELECT LISTAGG(s.silv_tree_species_code || '(' || TRIM(TO_CHAR(s.min_height, '999.9')) || ') ', '' ON OVERFLOW TRUNCATE)
+                 WITHIN GROUP (ORDER BY s.species_order)
+        FROM standards_regime_layer_species s
+        WHERE s.standards_regime_layer_id = b.standards_regime_layer_id AND s.preferred_ind = 'N') AS acceptable_species,
+       b.additional_standards,
+       b.reject_note,
+       b.silv_statute_code,
+       b.approved_date,
+       b.submitted_date,
+       (SELECT COUNT(sra.standards_regime_attach_id) FROM standards_regime_attachment sra
+        WHERE sra.standards_regime_id = b.standards_regime_id) AS attachment_count,
+       b.fsp_id,
+       b.fsp_amendment_number,
+       b.fsp_status_code,
+       b.fsp_status_desc,
+       b.plan_name,
+       b.plan_term_years,
+       b.plan_start_date,
+       b.plan_end_date,
+       b.plan_submission_date,
+       b.plan_decision_date AS plan_approval_date,
+       b.entry_userid,
+       b.entry_timestamp,
+       b.update_userid,
+       b.update_timestamp,
+       b.revision_count,
+       -- P_GROUPBYFIELDID: 1 FSP, Org Unit, Client; 2 FSP, Client, Org Unit; 3 Org Unit, FSP, Client;
+       -- 4 Org Unit, Client, FSP; 5 Client, FSP, Org Unit; 6 (and anything else) Client, Org Unit, FSP
+       CASE WHEN $P{p_RDD009_order_by_data} IN ('1', '2') THEN LPAD(TO_CHAR(b.fsp_id), 10, ' ')
+            WHEN $P{p_RDD009_order_by_data} IN ('3', '4') THEN LPAD(b.org_unit_code, 10, ' ')
+            ELSE LPAD(b.client_number, 10, ' ') END AS group_by_id_1,
+       CASE WHEN $P{p_RDD009_order_by_data} IN ('1', '2') THEN LPAD(TO_CHAR(b.fsp_id), 100, ' ')
+            WHEN $P{p_RDD009_order_by_data} IN ('3', '4') THEN LPAD(b.org_unit_name, 100, ' ')
+            ELSE LPAD(b.client_full_name, 100, ' ') END AS group_by_desc_1,
+       CASE WHEN $P{p_RDD009_order_by_data} IN ('1', '2') THEN 'FSP Id:  '
+            WHEN $P{p_RDD009_order_by_data} IN ('3', '4') THEN 'Org Unit:'
+            ELSE 'Client:  ' END AS group_by_title_1,
+       CASE WHEN $P{p_RDD009_order_by_data} = '1' THEN LPAD(b.org_unit_code, 10, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '2' THEN LPAD(b.client_number, 10, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '3' THEN LPAD(TO_CHAR(b.fsp_id), 10, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '4' THEN LPAD(b.client_number, 10, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '5' THEN LPAD(TO_CHAR(b.fsp_id), 10, ' ')
+            ELSE LPAD(b.org_unit_code, 10, ' ') END AS group_by_id_2,
+       CASE WHEN $P{p_RDD009_order_by_data} = '1' THEN LPAD(b.org_unit_name, 100, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '2' THEN LPAD(b.client_full_name, 100, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '3' THEN LPAD(TO_CHAR(b.fsp_id), 100, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '4' THEN LPAD(b.client_full_name, 100, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '5' THEN LPAD(TO_CHAR(b.fsp_id), 100, ' ')
+            ELSE LPAD(b.org_unit_name, 100, ' ') END AS group_by_desc_2,
+       CASE WHEN $P{p_RDD009_order_by_data} = '1' THEN 'Org Unit:'
+            WHEN $P{p_RDD009_order_by_data} = '2' THEN 'Client:  '
+            WHEN $P{p_RDD009_order_by_data} = '3' THEN 'FSP Id:  '
+            WHEN $P{p_RDD009_order_by_data} = '4' THEN 'Client:  '
+            WHEN $P{p_RDD009_order_by_data} = '5' THEN 'FSP Id:  '
+            ELSE 'Org Unit:' END AS group_by_title_2,
+       CASE WHEN $P{p_RDD009_order_by_data} IN ('1', '3') THEN LPAD(b.client_number, 10, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '2' THEN LPAD(b.org_unit_code, 10, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '4' THEN LPAD(TO_CHAR(b.fsp_id), 10, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '5' THEN LPAD(b.org_unit_code, 10, ' ')
+            ELSE LPAD(TO_CHAR(b.fsp_id), 10, ' ') END AS group_by_id_3,
+       CASE WHEN $P{p_RDD009_order_by_data} IN ('1', '3') THEN LPAD(b.client_full_name, 100, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '2' THEN LPAD(b.org_unit_name, 100, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '4' THEN LPAD(TO_CHAR(b.fsp_id), 100, ' ')
+            WHEN $P{p_RDD009_order_by_data} = '5' THEN LPAD(b.org_unit_name, 100, ' ')
+            ELSE LPAD(TO_CHAR(b.fsp_id), 100, ' ') END AS group_by_desc_3,
+       CASE WHEN $P{p_RDD009_order_by_data} IN ('1', '3') THEN 'Client:  '
+            WHEN $P{p_RDD009_order_by_data} = '2' THEN 'Org Unit:'
+            WHEN $P{p_RDD009_order_by_data} = '4' THEN 'FSP Id:  '
+            WHEN $P{p_RDD009_order_by_data} = '5' THEN 'Org Unit:'
+            ELSE 'FSP Id:  ' END AS group_by_title_3
+FROM base b
+ORDER BY b.fsp_id, b.rollup_region_code, b.rollup_dist_code, b.client_number, b.standards_regime_id, b.standards_regime_layer_id]]>
+	</queryString>
+	<field name="db_name" class="java.lang.String"/>
+	<field name="logon_userid" class="java.lang.String"/>
+	<field name="org_code" class="java.lang.String"/>
+	<field name="region_code" class="java.lang.String"/>
+	<field name="rollup_dist_code" class="java.lang.String"/>
+	<field name="rollup_region_code" class="java.lang.String"/>
+	<field name="org_unit_name" class="java.lang.String"/>
+	<field name="client_name" class="java.lang.String"/>
+	<field name="client_number" class="java.lang.String"/>
+	<field name="standards_regime_id" class="java.lang.String"/>
+	<field name="mof_default_standard_ind" class="java.lang.String"/>
+	<field name="standards_regime_status_code" class="java.lang.String"/>
+	<field name="standards_regime_name" class="java.lang.String"/>
+	<field name="geographic_description" class="java.lang.String"/>
+	<field name="effective_date" class="java.lang.String"/>
+	<field name="expiry_date" class="java.lang.String"/>
+	<field name="bec_region_code" class="java.lang.String"/>
+	<field name="bgc_zone_code" class="java.lang.String"/>
+	<field name="bgc_subzone_code" class="java.lang.String"/>
+	<field name="bgc_variant" class="java.lang.String"/>
+	<field name="bgc_phase" class="java.lang.String"/>
+	<field name="bec_site_series" class="java.lang.String"/>
+	<field name="bec_site_type" class="java.lang.String"/>
+	<field name="bec_seral" class="java.lang.String"/>
+	<field name="regen_obligation_ind" class="java.lang.String"/>
+	<field name="no_regen_early_offset_yrs" class="java.lang.String"/>
+	<field name="no_regen_late_offset_yrs" class="java.lang.String"/>
+	<field name="regen_delay_offset_yrs" class="java.lang.String"/>
+	<field name="free_growing_early_offset_yrs" class="java.lang.String"/>
+	<field name="free_growing_late_offset_yrs" class="java.lang.String"/>
+	<field name="standards_objective" class="java.lang.String"/>
+	<field name="approved_by_userid" class="java.lang.String"/>
+	<field name="submitted_by_userid" class="java.lang.String"/>
+	<field name="standards_regime_layer_id" class="java.lang.String"/>
+	<field name="stocking_layer_code" class="java.lang.String"/>
+	<field name="tree_size_unit_code" class="java.lang.String"/>
+	<field name="target_stocking" class="java.lang.String"/>
+	<field name="min_stocking_standard" class="java.lang.String"/>
+	<field name="min_pref_stocking_standard" class="java.lang.String"/>
+	<field name="min_horizontal_distance" class="java.lang.String"/>
+	<field name="residual_basal_area" class="java.lang.String"/>
+	<field name="min_post_spacing" class="java.lang.String"/>
+	<field name="max_post_spacing" class="java.lang.String"/>
+	<field name="max_conifer" class="java.lang.String"/>
+	<field name="hght_relative_to_comp" class="java.lang.String"/>
+	<field name="hght_relative_to_comp_unit" class="java.lang.String"/>
+	<field name="preferred_species" class="java.lang.String"/>
+	<field name="acceptable_species" class="java.lang.String"/>
+	<field name="additional_standards" class="java.lang.String"/>
+	<field name="reject_note" class="java.lang.String"/>
+	<field name="silv_statute_code" class="java.lang.String"/>
+	<field name="approved_date" class="java.lang.String"/>
+	<field name="submitted_date" class="java.lang.String"/>
+	<field name="attachment_count" class="java.lang.String"/>
+	<field name="fsp_id" class="java.lang.String"/>
+	<field name="fsp_amendment_number" class="java.lang.String"/>
+	<field name="fsp_status_code" class="java.lang.String"/>
+	<field name="fsp_status_desc" class="java.lang.String"/>
+	<field name="plan_name" class="java.lang.String"/>
+	<field name="plan_term_years" class="java.lang.String"/>
+	<field name="plan_start_date" class="java.lang.String"/>
+	<field name="plan_end_date" class="java.lang.String"/>
+	<field name="plan_submission_date" class="java.lang.String"/>
+	<field name="plan_approval_date" class="java.lang.String"/>
+	<field name="entry_userid" class="java.lang.String"/>
+	<field name="entry_timestamp" class="java.lang.String"/>
+	<field name="update_userid" class="java.lang.String"/>
+	<field name="update_timestamp" class="java.lang.String"/>
+	<field name="revision_count" class="java.lang.String"/>
+	<field name="group_by_id_1" class="java.lang.String"/>
+	<field name="group_by_desc_1" class="java.lang.String"/>
+	<field name="group_by_title_1" class="java.lang.String"/>
+	<field name="group_by_id_2" class="java.lang.String"/>
+	<field name="group_by_desc_2" class="java.lang.String"/>
+	<field name="group_by_title_2" class="java.lang.String"/>
+	<field name="group_by_id_3" class="java.lang.String"/>
+	<field name="group_by_desc_3" class="java.lang.String"/>
+	<field name="group_by_title_3" class="java.lang.String"/>
+	<sortField name="group_by_desc_1"/>
+	<sortField name="group_by_desc_2"/>
+	<sortField name="group_by_desc_3"/>
+	<sortField name="RegimeLevelOrder" type="Variable"/>
+	<variable name="BEC" class="java.lang.String">
+		<variableExpression><![CDATA[($F{bgc_zone_code} == null ? "" : " " + $F{bgc_zone_code}) +
+($F{bgc_subzone_code} == null ? "" : " " + $F{bgc_subzone_code}) +
+($F{bgc_variant}  == null ? "" : " " + $F{bgc_variant})  +
+($F{bgc_phase} == null ? "" : " " + $F{bgc_phase}) +
+($F{bec_site_series} == null ? "" : " " + $F{bec_site_series}) +
+($F{bec_site_type}  == null ? "" : " " + $F{bec_site_type})]]></variableExpression>
+	</variable>
+	<variable name="Region_Display" class="java.lang.String">
+		<variableExpression><![CDATA[$P{p_org_unit_no} == null ? "All" : $F{region_code}]]></variableExpression>
+		<initialValueExpression><![CDATA[$P{p_org_unit_no} == null ? "All" : $F{region_code}]]></initialValueExpression>
+	</variable>
+	<variable name="District_Display" class="java.lang.String">
+		<variableExpression><![CDATA[$P{p_org_unit_no} == null ? "All" : $F{org_code} == null ? "All" : $F{org_code}]]></variableExpression>
+		<initialValueExpression><![CDATA[$P{p_org_unit_no} == null ? "All" : $F{org_code} == null ? "All" : $F{org_code}]]></initialValueExpression>
+	</variable>
+	<variable name="Status_Display" class="java.lang.String">
+		<variableExpression><![CDATA[$P{p_regime_status} == null ? "All" : $P{p_regime_status}]]></variableExpression>
+		<initialValueExpression><![CDATA[$P{p_regime_status} == null ? "All" : $P{p_regime_status}]]></initialValueExpression>
+	</variable>
+	<variable name="frm_Additional" class="java.lang.String">
+		<variableExpression><![CDATA[($F{standards_regime_status_code}==null ? "" : "Regime Status: "+$F{standards_regime_status_code}+"\n")+
+($F{standards_objective}==null ? "" : "Objective: "+$F{standards_objective}+"\n")+
+($F{geographic_description}==null ? "" : "Geographic: "+$F{geographic_description})]]></variableExpression>
+	</variable>
+	<variable name="RegimeLevelOrder" class="java.lang.String">
+		<variableExpression><![CDATA[$F{standards_regime_id} +"-"+ $F{stocking_layer_code} +"-"+ $F{bgc_zone_code} +"-"+ $F{bgc_subzone_code} +"-"+ $F{bgc_variant} +"-"+ $F{bgc_phase} +"-"+ $F{bec_site_series} +"-"+ $F{bec_site_type}]]></variableExpression>
+	</variable>
+	<group name="Group1" isStartNewPage="true">
+		<groupExpression><![CDATA[$F{group_by_id_1}+$F{group_by_id_2}+$F{group_by_id_3}]]></groupExpression>
+		<groupHeader>
+			<band height="1"/>
+		</groupHeader>
+	</group>
+	<group name="Org Unit Name">
+		<groupExpression><![CDATA[$F{org_unit_name}]]></groupExpression>
+	</group>
+	<group name="FSP_ID" isStartNewPage="true" isReprintHeaderOnEachPage="true">
+		<groupExpression><![CDATA[$F{fsp_id}]]></groupExpression>
+		<groupHeader>
+			<band height="66">
+				<printWhenExpression><![CDATA[$P{p_RDD009_order_by_data}.equals("1")]]></printWhenExpression>
+				<rectangle>
+					<reportElement uuid="682204f0-b53f-4d1f-a445-6e6382acc5c8" x="0" y="0" width="968" height="66"/>
+				</rectangle>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="6ced6743-3335-45e0-989a-7954bb3fb22b" x="92" y="3" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{plan_name}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="f56ad8cd-44b7-4763-b4ad-b54979533127" x="47" y="23" width="920" height="20"/>
+					<textElement>
+						<font size="8" isUnderline="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{org_unit_name}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="cbe7ee34-c0c5-411d-aabe-3c96341a656a" x="247" y="4" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_id}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="9d5f3e63-3c82-4f07-994f-002e8cb2cf1f" x="424" y="3" width="144" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_amendment_number}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="0a673c6e-1fa3-460c-be52-be3f9dbfed67" x="47" y="43" width="920" height="20"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{client_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="123c4e01-519e-4c95-bb59-d0ceca95e823" x="3" y="3" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="92712359-f6e6-4a6d-967d-d5f4d3f7587c" x="46" y="3" width="45" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP Name:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="9c7901c6-5984-4a12-94a9-6c85b2136d06" x="3" y="23" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Org Unit:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="db416c45-3b06-4b5c-8fac-473b71fd6121" x="3" y="43" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Client:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="ae3fefb2-ce20-4c79-8757-f39fddd9ed8b" x="210" y="4" width="36" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP ID:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="d52e36dd-2066-47dd-b5de-d1d237f30e8f" x="370" y="3" width="53" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Amendment:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="bb0b9588-41fd-45a5-915e-845e96db4324" x="586" y="3" width="40" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Status:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="0c1ed0b0-1589-4cb4-9e31-9f7e16f19694" x="629" y="3" width="168" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_status_desc}]]></textFieldExpression>
+				</textField>
+			</band>
+			<band height="66">
+				<printWhenExpression><![CDATA[$P{p_RDD009_order_by_data}.equals("2")]]></printWhenExpression>
+				<rectangle>
+					<reportElement uuid="ea16721a-8e6e-4594-b778-7582fbc4d70b" x="0" y="-1" width="968" height="66"/>
+				</rectangle>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="0bd6d606-a3d4-495e-9b55-020730bbbf31" x="91" y="3" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{plan_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="eb781c41-8732-412c-a3a8-46b2d09fcc47" x="210" y="3" width="36" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP ID:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="144747dd-d40a-45fd-80e1-7cb89ae26ad3" x="370" y="3" width="53" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Amendment:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="41c74b30-7023-4a02-bdab-b0df2e68b04a" x="586" y="3" width="40" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Status:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="24d23f7b-de77-4fe7-a945-4800a52bf524" x="629" y="3" width="168" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_status_desc}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="6900406a-c248-4365-b74d-5440d698236a" x="46" y="43" width="920" height="20"/>
+					<textElement>
+						<font size="8" isUnderline="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{org_unit_name}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="c65b5afa-4b11-43aa-950c-be1b073549a3" x="247" y="3" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_id}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="5fdb1462-c532-453e-aa84-6bb0d0690d60" x="424" y="3" width="144" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_amendment_number}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="ed0245f6-2419-4253-acfd-3e9a6f0145e8" x="46" y="23" width="920" height="20"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{client_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="a426cf9b-39da-4fb0-ac0b-378d1a4f14e0" x="3" y="3" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="ef01a214-1ad7-4e6c-959f-6cd2af7e7313" x="46" y="3" width="45" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP Name:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="a624c01a-591e-4d80-b720-3e8c4e6eef9c" x="3" y="43" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Org Unit:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="99fa5668-8976-41c5-80fc-dd8268c1c3ae" x="3" y="23" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Client:]]></text>
+				</staticText>
+			</band>
+			<band height="66">
+				<printWhenExpression><![CDATA[$P{p_RDD009_order_by_data}.equals("3")]]></printWhenExpression>
+				<rectangle>
+					<reportElement uuid="a9f5163d-9327-4263-976c-9b73cb8acc5e" x="0" y="0" width="968" height="66"/>
+				</rectangle>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="f47451e8-ef33-4649-ab0e-99da73408d44" x="91" y="23" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{plan_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="9c041b05-7f7c-405b-be10-3d12686c7cbc" x="3" y="3" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Org Unit:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="c3ef1d8d-c916-4e7e-bd09-a633b97b0c05" x="3" y="43" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Client:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="1ba935b7-ac1e-49ce-bc22-b303eac3c8cf" x="210" y="23" width="36" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP ID:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="c503f487-97ba-46a5-bd8a-90e6cdee2c26" x="370" y="23" width="53" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Amendment:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="df0e1cd8-a6be-4aad-ab53-6d4f8106df39" x="586" y="23" width="40" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Status:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="b251c0c4-7ebf-4744-97fc-10b6bdafb75a" x="629" y="23" width="168" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_status_desc}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="862e232d-d673-4152-9186-43c7816acbf1" x="424" y="23" width="144" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_amendment_number}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="5277c40e-3811-40b4-8a26-7988c90cd6ce" x="46" y="43" width="920" height="20"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{client_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="1a086149-a68c-450a-834a-0fb1889fb299" x="3" y="23" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="e04e5ce3-7df4-447b-afdb-730a1b455e8a" x="46" y="23" width="45" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP Name:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="00543484-75e8-4251-a8c8-9e300b2aa831" x="46" y="3" width="920" height="20"/>
+					<textElement>
+						<font size="8" isUnderline="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{org_unit_name}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="33504acb-3d11-4187-9600-0f44c6a2217a" x="247" y="23" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_id}]]></textFieldExpression>
+				</textField>
+			</band>
+			<band height="66">
+				<printWhenExpression><![CDATA[$P{p_RDD009_order_by_data}.equals("4")]]></printWhenExpression>
+				<rectangle>
+					<reportElement uuid="8c2fcd81-c8da-4a32-88fe-9087f5694944" x="0" y="0" width="968" height="66"/>
+				</rectangle>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="efc94e9e-fd79-4de6-834b-fd2c6d213dc9" x="91" y="43" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{plan_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="abf5e346-14a8-43f6-87a4-7860c924f08a" x="3" y="4" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Org Unit:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="daf17ca6-5eaa-4c4e-a77c-7ba909095d69" x="3" y="23" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Client:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="acff1c0a-a496-4390-a550-7637ee9fd713" x="210" y="43" width="36" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP ID:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="886e4077-bbb0-42f1-90ad-8f0f2d646b4d" x="370" y="43" width="53" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Amendment:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="ac1cc3db-16e8-493b-b1e2-df1dcf94f1df" x="586" y="43" width="40" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Status:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="876672a7-2989-46e8-9142-b1b8563d4948" x="629" y="43" width="168" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_status_desc}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="b663b281-8a9c-48d0-87ac-d6a669bdc386" x="46" y="4" width="920" height="20"/>
+					<textElement>
+						<font size="8" isUnderline="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{org_unit_name}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="1d27a03d-cecf-4c5e-aa3d-10d3481f17b0" x="247" y="43" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_id}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="45ba09e7-d0ab-47f9-af05-0cd89225333a" x="424" y="43" width="144" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_amendment_number}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="a7fb4c4b-ceb0-4e8e-aa02-c9c502e1c5c9" x="46" y="23" width="920" height="20"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{client_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="be6357fe-b521-4937-bac3-8aa267a36c0c" x="3" y="43" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="be3562bc-7bf9-4d20-8cff-d4cfd90a77bd" x="46" y="43" width="45" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP Name:]]></text>
+				</staticText>
+			</band>
+			<band height="66">
+				<printWhenExpression><![CDATA[$P{p_RDD009_order_by_data}.equals("5")]]></printWhenExpression>
+				<rectangle>
+					<reportElement uuid="054c4ddc-2be1-4a06-ad78-948a42e06778" x="0" y="0" width="968" height="66"/>
+				</rectangle>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="e127057d-3b25-4e3f-9de5-b8f34a4af8da" x="91" y="23" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{plan_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="f2f9e51b-537f-42cc-a09c-579854821642" x="3" y="43" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Org Unit:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="9a4f2bd2-2e8e-477d-997b-ab60235ad25f" x="3" y="3" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Client:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="b3f99a35-2c25-4d5b-a945-8a1e4d53bfb3" x="210" y="23" width="36" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP ID:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="50e5387f-e579-459a-a482-688fb042a1f1" x="370" y="23" width="53" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Amendment:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="5388527d-90cd-40aa-8962-2e8d8daaefc5" x="586" y="23" width="40" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Status:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="04ca1ad4-9862-4dd2-ab28-986e3368d9e0" x="629" y="23" width="168" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_status_desc}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="5c7df4d6-0c0b-4a0a-b6dd-54a7ee4c5bcf" x="46" y="43" width="920" height="20"/>
+					<textElement>
+						<font size="8" isUnderline="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{org_unit_name}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="5e3b60ef-1f3b-4974-885c-51d3e0b22c83" x="247" y="23" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_id}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="4b24254a-c812-4d23-a79f-0032e371327d" x="424" y="23" width="144" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_amendment_number}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="c26c966f-7840-40a8-be52-d5720a5dc1b5" x="46" y="3" width="920" height="20"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{client_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="607068b5-61d0-423c-84ea-b97f0e51ecb6" x="3" y="23" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="0d95ec64-d4c4-44fc-8ff5-5ca3c8c96bc5" x="46" y="23" width="45" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP Name:]]></text>
+				</staticText>
+			</band>
+			<band height="66">
+				<printWhenExpression><![CDATA[$P{p_RDD009_order_by_data}.equals("6")]]></printWhenExpression>
+				<rectangle>
+					<reportElement uuid="cc74fb60-d366-4236-936a-98dc4cd9bbc6" x="0" y="0" width="968" height="66"/>
+				</rectangle>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="72bd3c5a-c324-403e-9c90-28fc3ef64d59" x="91" y="43" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{plan_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="a36f2add-cf09-4ea6-a692-4a350b25cb6c" x="3" y="23" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Org Unit:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="53ecd054-5d8c-40d9-906d-2e7963a23c68" x="3" y="3" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Client:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="54ca2f74-e59a-42d4-8ff2-4ecea8c977d9" x="210" y="43" width="36" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP ID:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="e40aea40-222a-46ea-a012-b1d43996a528" x="370" y="43" width="53" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Amendment:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="8d9eb225-5df1-4569-9325-0fa02af21ba9" x="586" y="43" width="40" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Status:]]></text>
+				</staticText>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="e59e0bc6-94f2-49d7-b7f9-1e80f73bb2db" x="629" y="43" width="168" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_status_desc}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="a635d1fb-39bf-488e-b49b-e39001625715" x="46" y="23" width="920" height="20"/>
+					<textElement>
+						<font size="8" isUnderline="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{org_unit_name}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="49112aa4-fefa-423f-ad47-791321a434f4" x="247" y="43" width="100" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_id}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="88769775-c75b-4085-a072-25144fa59b77" x="424" y="43" width="144" height="20"/>
+					<textElement>
+						<font fontName="SansSerif" size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{fsp_amendment_number}]]></textFieldExpression>
+				</textField>
+				<textField isBlankWhenNull="true">
+					<reportElement uuid="25b7cf9e-6581-4eb7-bf6d-91763a51a27b" x="46" y="3" width="920" height="20"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{client_name}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement uuid="53ea5325-6822-4b65-a27e-3e1f1e78a45f" x="3" y="43" width="39" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP:]]></text>
+				</staticText>
+				<staticText>
+					<reportElement uuid="b55e49a5-f1b4-4d6d-b229-72fbc98c70ec" x="46" y="43" width="45" height="20"/>
+					<textElement verticalAlignment="Top">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[FSP Name:]]></text>
+				</staticText>
+			</band>
+		</groupHeader>
+	</group>
+	<group name="STANDARDS_REGIME_ID">
+		<groupExpression><![CDATA[$F{standards_regime_id}]]></groupExpression>
+		<groupFooter>
+			<band height="34">
+				<printWhenExpression><![CDATA[((!"N".equals($P{p_comments_ind}) & !($F{additional_standards}==null)) ? true : false)]]></printWhenExpression>
+				<staticText>
+					<reportElement uuid="47e09211-8e78-4110-945a-a985f80a132e" x="609" y="0" width="352" height="12"/>
+					<box>
+						<bottomPen lineWidth="1.0"/>
+					</box>
+					<textElement textAlignment="Center" verticalAlignment="Bottom">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Additional Standards Notes]]></text>
+				</staticText>
+				<textField isStretchWithOverflow="true">
+					<reportElement uuid="c6526c29-6090-4e8d-812e-0cead8df6253" isPrintRepeatedValues="false" x="609" y="12" width="354" height="20"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{additional_standards}]]></textFieldExpression>
+				</textField>
+			</band>
+			<band height="26">
+				<printWhenExpression><![CDATA[((!"N".equals($P{p_comments_ind}) & !($V{frm_Additional}==null) & $V{frm_Additional}.length() > 3 ) ? true : false)]]></printWhenExpression>
+				<textField>
+					<reportElement uuid="cc714b87-d2fe-45b4-856a-7eb54aa97399" x="609" y="3" width="352" height="20"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{frm_Additional}]]></textFieldExpression>
+				</textField>
+			</band>
+			<band height="42">
+				<printWhenExpression><![CDATA[((!"N".equals($P{p_comments_ind}) & !($F{reject_note}==null)) ? true : false)]]></printWhenExpression>
+				<staticText>
+					<reportElement uuid="4da6506d-67b4-45d1-bc73-a31db5512f17" x="610" y="2" width="352" height="12"/>
+					<box>
+						<bottomPen lineWidth="1.0"/>
+					</box>
+					<textElement textAlignment="Center" verticalAlignment="Bottom">
+						<font size="8" isBold="true" isUnderline="false"/>
+					</textElement>
+					<text><![CDATA[Rejection Note]]></text>
+				</staticText>
+				<textField>
+					<reportElement uuid="af372a49-32c2-455f-a424-1800c486ce89" x="609" y="17" width="352" height="20"/>
+					<textElement>
+						<font size="8"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{reject_note}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
+	<group name="STOCKING_LAYER_CODE">
+		<groupExpression><![CDATA[$F{stocking_layer_code}]]></groupExpression>
+	</group>
+	<pageHeader>
+		<band height="190">
+			<staticText>
+				<reportElement uuid="d6bb4a71-7932-4298-877c-efd5324c3f68" x="214" y="142" width="129" height="20"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isItalic="false" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Species]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e0dce7dd-8138-4070-9766-4fbc928e1409" x="345" y="142" width="102" height="20"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isItalic="false" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Stocking (w/s)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="9278a934-7370-4f13-99ee-d85292e1bc43" x="449" y="142" width="157" height="20"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isItalic="false" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Offsets]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="ef140fd5-7bcd-423a-b411-ccb8ee2c8811" x="649" y="123" width="91" height="39"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isItalic="false" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Max Density Post Spacing]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e05ae094-2a6b-412b-aefd-0b19c14dc1bf" x="0" y="166" width="20" height="20"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="158cffde-8773-4eab-96b8-f4bc0e558a8e" x="63" y="166" width="37" height="20"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Name]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="401463eb-2ba7-4060-be2c-9ec22500bc89" x="139" y="166" width="33" height="20"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[BEC]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="cc4ec917-cebd-4690-880e-1641c0fbdfc0" x="180" y="166" width="29" height="20"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Layer]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d2a7e0ac-29ed-4442-a726-99754daa5e1d" x="214" y="165" width="63" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Pref SPP/Ht]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="90fac13c-950f-4359-9789-f7015242e5bd" x="278" y="165" width="63" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Acc Spp/Ht]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="294266bc-1660-4ec8-afee-83c0f78c7d87" x="345" y="166" width="22" height="20"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Targ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="277439d9-1f67-4a83-b79f-45bce404f908" x="369" y="165" width="24" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Min Stck]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="df149161-cc95-45d3-9725-1d471b6d55ae" x="395" y="165" width="25" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Min Pref]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="21946bc0-e8c1-4295-99bc-b480ce2575e0" x="422" y="165" width="25" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Min Horz]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="b3265bf6-4dd0-46da-8770-7beafa0ee80c" x="449" y="165" width="32" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Regen Obl. Ind]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="888a4ab0-8be3-41e5-a773-91fd68d133c8" x="483" y="165" width="18" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[RG]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="4b017a0b-0071-4118-8300-ae47c0fb73e5" x="504" y="165" width="29" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Erl No RG]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="130226c5-316c-4fde-94a8-efd94502487c" x="536" y="165" width="28" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Lt No RG]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="32f2e6c8-282f-4254-973d-c0b2b39211d3" x="566" y="165" width="19" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Erl FG]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="549cce82-3526-4bab-abfc-5b719cef5de1" x="587" y="165" width="19" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Lt FG]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="c6ee517e-2298-4628-80f8-f753361b310a" x="609" y="165" width="37" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Ht Rel to Comp]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="b386834d-eeb7-4383-bff3-54018cf195d5" x="649" y="165" width="30" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Max Conf]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="0c6b68fe-4a54-4103-93ef-b00f2b69d54a" x="681" y="166" width="26" height="20"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Min]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="31ae02d3-bccb-474d-9022-6b06b5a27af6" x="709" y="166" width="31" height="20"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Max]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a9f51086-a1a2-4c01-b36c-0a410fa71f60" x="743" y="165" width="31" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Resid BA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e9369556-5294-4b14-9993-c8c929cc7834" x="777" y="165" width="44" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Effective Date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="5f6c94da-b1bc-409b-b5de-3e4716fd90b3" x="827" y="165" width="44" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Expiry  Date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="530b7baa-b4e5-4f56-9495-d53f9f3d8a56" x="874" y="165" width="42" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Submitted By]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="c5a62cad-f2ac-42eb-a421-8ba32f1dff63" x="921" y="165" width="42" height="21"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Approved By]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="4a3894c1-1bdc-446b-8317-6a8431764b74" x="0" y="0" width="66" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Region:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d10d4846-a0c7-42a7-ba47-72ab783cd959" x="0" y="20" width="66" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[District:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="9084bb47-13e8-4d30-a53b-cdda1fc21d06" x="0" y="40" width="66" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Client Number:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="9e0d6131-a645-4cba-a7ad-43981df3f4ce" x="0" y="60" width="66" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Status Code:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="056b0169-a652-4bcb-8f26-e6691acd7c41" x="0" y="80" width="66" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[BGC Zone:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="97d0d555-7f83-486c-b1e7-1785146a0307" x="165" y="80" width="87" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[BGC SubZone:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="20c22aa5-386a-439f-9d4f-e06a44c33059" x="0" y="120" width="66" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Comments:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a0ebec13-8183-4ae7-8ddf-99d4ee19fcb3" x="811" y="0" width="56" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Page:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="b5218115-29f1-4779-8cd4-158a29ba506d" x="811" y="20" width="56" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Date Printed:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="9019e8d0-13b3-4dea-8395-ec8c6a40866f" x="811" y="40" width="56" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[User ID:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="3d19d74b-3092-482a-9fde-40659464093e" x="811" y="60" width="56" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Database:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="7e4d7326-7f6d-4759-bd12-0223f210d828" x="811" y="80" width="56" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Report ID:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="17fd6db9-f605-4075-a876-2ef0fcd6bde4" x="811" y="100" width="56" height="20"/>
+				<textElement verticalAlignment="Middle">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[File:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="eceff143-b5c3-4f6b-8525-18cd24662cc1" x="308" y="0" width="412" height="20"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Ministry of Forests]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="52df0d37-d3e7-44a9-9d4e-caffd864492a" x="308" y="20" width="412" height="20"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="12" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[FDP & FSP Stocking Standards Report]]></text>
+			</staticText>
+			<textField>
+				<reportElement uuid="f649c924-1df9-4e28-8cd2-40392a1df410" x="66" y="40" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_client_number}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="db25325e-77f9-4ff2-aa47-01946bc24171" x="66" y="80" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_zone}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="63b193a3-f7a3-4deb-82b0-f183b221ab98" x="253" y="80" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_subzone}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a78ff2c1-6b3e-4121-b819-262ae232af44" x="66" y="120" width="99" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_comments_ind}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="5f2ebc15-f742-4375-a27b-d005e9fbde4d" x="867" y="60" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{db_name}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a60dd2f2-bfd6-4282-8cb0-38bb0c9c5431" x="867" y="80" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="false" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[RSLTCore07]]></text>
+			</staticText>
+			<textField pattern="yyyy-MM-dd hh:mm:ss" isBlankWhenNull="false">
+				<reportElement uuid="8319d8e8-2d36-4646-9002-6de72bbe4e51" x="867" y="20" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new Date()]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="f9ec24ba-c20a-4f11-ada7-b2ee1a7b5eb9" x="66" y="0" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{Region_Display}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" evaluationTime="Report">
+				<reportElement uuid="a7d07b34-4147-4da2-99d8-bf94c9a0fb70" x="921" y="0" width="40" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="384348be-a00f-4f52-a122-7a5c4f8b117d" x="907" y="0" width="13" height="20"/>
+				<textElement textAlignment="Center" verticalAlignment="Top">
+					<font size="8" isBold="false" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[of]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true">
+				<reportElement uuid="3839ad8c-7f05-4978-8076-beadea6bc93b" x="867" y="0" width="40" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="82bbea59-4269-4b4c-a3e8-1f22ac09a237" x="66" y="20" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{District_Display}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="d30b88f1-d868-478c-aee5-b3d22afe2db0" x="66" y="60" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{Status_Display}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="15f5b9a2-e792-4c04-bb22-1cf20a0e254f" x="867" y="40" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_user_id}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="24c9edb6-cee0-4f00-9f83-d25140690c14" x="66" y="100" width="286" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($P{p_RDD009_order_by_data}.equals("1") ? "FSP, Org Unit, Client, Standards Id" : "" )+
+($P{p_RDD009_order_by_data}.equals("2") ? "FSP, Client, Org Unit, Standards Id" : "" )+
+($P{p_RDD009_order_by_data}.equals("3") ? "Org Unit, FSP, Client, Standards Id" : "" )+
+($P{p_RDD009_order_by_data}.equals("4") ? "Org Unit, Client, FSP, Standards Id" : "" )+
+($P{p_RDD009_order_by_data}.equals("5") ? "Client, FSP, Org Unit, Standards Id" : "" )+
+($P{p_RDD009_order_by_data}.equals("6") ? "Client, Org Unit, FSP, Standards Id" : "" )]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d61475ba-61da-4b2e-bd1a-9b3e95706300" x="0" y="100" width="66" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Group By:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="545a7cfb-8a32-4db7-8ec3-ccf517d9124d" x="166" y="120" width="86" height="20"/>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[District Default Ind:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3e3e400a-6128-4e99-8854-7aa996001cb6" x="252" y="120" width="100" height="20"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_default_district_standards_ind}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="ce1c57af-f23a-4766-b465-dbb11e8c1714" x="32" y="142" width="28" height="44"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[MOF Default Std Ind]]></text>
+			</staticText>
+		</band>
+	</pageHeader>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="8bc8adba-0427-47ae-b4f6-4eb7b0a68100" x="0" y="0" width="47" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{standards_regime_id}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="b12c41a3-d529-4ed4-86b1-c6bed57159db" x="63" y="0" width="76" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{standards_regime_name}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="ece19cf8-eccb-4c4d-8894-827b0fbb9c2c" x="139" y="0" width="61" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{BEC}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="03958b38-e612-458b-bc58-bce63d185278" x="200" y="0" width="9" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{stocking_layer_code}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="15f285ea-d8ac-40c9-b259-1f0089c1d742" x="214" y="0" width="61" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{preferred_species}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="23d7128d-86b2-41ec-b9de-0c96884703a6" x="280" y="0" width="61" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{acceptable_species}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="311d7d45-644a-4855-9488-a20ad85b0fb8" x="345" y="0" width="22" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{target_stocking}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="8fe584c9-84cd-426f-976b-174378c3e852" x="369" y="0" width="24" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{min_stocking_standard}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="ef0a0108-ec48-4a7c-89c5-267606e28123" x="395" y="0" width="25" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{min_pref_stocking_standard}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e03e1a9b-c241-40a1-9ec2-6e5c880244e5" x="422" y="0" width="25" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{min_horizontal_distance}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="ac848b25-53f8-4abb-9290-d47cf70cfb20" x="456" y="0" width="15" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{regen_obligation_ind}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a3bf0c45-6756-4bd9-8954-9bfa0b3e0047" x="481" y="0" width="20" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{regen_delay_offset_yrs}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5ee90a1c-ab2b-495d-86cc-01eb5810e9ea" x="504" y="0" width="29" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{no_regen_early_offset_yrs}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e73852b8-217c-439f-ac18-f0fbcd81f28d" x="536" y="0" width="28" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{no_regen_late_offset_yrs}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1761282e-2654-49e7-82dc-dfee29d09403" x="566" y="0" width="19" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{free_growing_early_offset_yrs}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="f0152bd2-f3ab-4d7b-bd16-728adb0a68a9" x="587" y="0" width="19" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{free_growing_late_offset_yrs}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d3d52144-1b4d-4eea-8d0f-363353a122a7" x="609" y="0" width="37" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{hght_relative_to_comp_unit}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e862c726-27e2-44a0-8ab3-3080c9c36f80" x="649" y="0" width="30" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{max_conifer}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="da50ac9a-6a6b-417a-9870-5645a687d547" x="681" y="0" width="26" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{min_post_spacing}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="98d33896-5f53-4e8f-ad9b-9abdb1b2360d" x="709" y="0" width="31" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{max_post_spacing}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a16917ae-5403-4b55-8044-aa0501c172d7" x="743" y="0" width="31" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{residual_basal_area}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="2316603d-49c4-4d05-a7ec-3180d4c6f3f8" x="777" y="0" width="44" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{effective_date}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="dc86f5c7-7d37-4f6d-acbe-1a1d90e825c2" x="827" y="0" width="44" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{expiry_date}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="66980962-d76a-4a37-b4d6-1c074891e3a7" x="874" y="0" width="42" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{submitted_by_userid}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="aed9b4dd-6bc1-4482-9fbd-619938804262" x="921" y="0" width="42" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{approved_by_userid}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="85b09cd4-066e-45d0-b6ca-56a1084b256e" x="50" y="0" width="10" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{mof_default_standard_ind}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<lastPageFooter>
+		<band height="21">
+			<staticText>
+				<reportElement uuid="25f62676-bcc7-458d-8b51-8ce30ef97bc0" x="423" y="0" width="123" height="21"/>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[End of Report]]></text>
+			</staticText>
+		</band>
+	</lastPageFooter>
+</jasperReport>

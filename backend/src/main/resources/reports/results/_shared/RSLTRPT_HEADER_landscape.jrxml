@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Jrxml/RSLTRPT_HEADER_landscape.jrxml (landscape title band), vendored once for every
+  report (docs/reports.md). Changes for the in-process engine: the unused ORACLE_REF_CURSOR parameter, the
+  plsql query language and the Jaspersoft Studio/JasperServer properties are gone (the dummy query is plain
+  SQL). Layout and wording unchanged.
+  Use: <subreportExpression>$P{SUBREPORT_DIR} + "RSLTRPT_HEADER_landscape" + $P{SUBREPORT_EXT}</subreportExpression>
+  with <connectionExpression>$P{REPORT_CONNECTION}</connectionExpression>.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RSLTRPT_HEADER_landscape" language="java" pageWidth="752" pageHeight="572" orientation="Landscape" columnWidth="752" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" uuid="30117507-6e9b-419b-a4a8-39110001fdb9">
+	<queryString language="sql">
+		<![CDATA[SELECT '1' AS A FROM DUAL]]>
+	</queryString>
+	<field name="A" class="java.lang.String"/>
+	<background>
+		<band splitType="Stretch"/>
+	</background>
+	<title>
+		<band height="16" splitType="Stretch">
+			<staticText>
+				<reportElement x="0" y="0" width="752" height="15" uuid="181c26a6-dea5-43b4-aa4b-fc6e1dbfe62b"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="12" isBold="true"/>
+				</textElement>
+				<text><![CDATA[RESULTS Jasper Reports]]></text>
+			</staticText>
+		</band>
+	</title>
+</jasperReport>

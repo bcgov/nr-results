@@ -47,8 +47,8 @@ export const ERROR_NOTIFICATION =
   '.cds--inline-notification--error, .cds--actionable-notification--error, .cds--toast-notification--error';
 
 /**
- * Waits for the document's network-idle state (bounded: map tiles or the XML
- * list's 5 s poll may keep the network busy; after an in-app navigation this
+ * Waits for the document's network-idle state (bounded: map tiles may keep the
+ * network busy; after an in-app navigation this
  * returns at once) and for every Carbon skeleton placeholder (the screens'
  * loading state) to disappear.
  */

@@ -1,0 +1,1381 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/RSLTRPT_5_YR_PLANNING.rpt (RLSTActivity02 - Silviculture Five Year Planning Report, the 2016
+  single-select unit the legacy menu linked; not the unlinked 2021 RSLTActivity02_Silviculture_Five_Year_Planning_Report),
+  ported for the in-process engine (docs/reports.md, WP5). The {call RSLTRPT_5_YR_PLANNING} cursor is rewritten as plain
+  SQL (nr-mof-db scripts/THE/PROCEDURES/V7.02451__RSLTRPT_5_YR_PLANNING.sql, with its header procedure
+  V7.02453__RSLTRPT_5_YR_PLANNING_PRM.sql folded in). P_FORMAT (Crystal leftover, passed to the procedure but unused) is
+  no longer a prompt. LoggedInUser -> P_USER_ID; SUBREPORT_DIR image -> IMAGE_DIR. Layout unchanged.
+-->
+<jasperReport language="java" xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RSLTRPT_5_YR_PLANNING.rpt" pageWidth="792" pageHeight="612" orientation="Landscape" whenNoDataType="AllSectionsNoDetail" columnWidth="756" leftMargin="18" rightMargin="18" topMargin="18" bottomMargin="18" uuid="24104e74-27c7-4b77-8b17-dccb31d618a4">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="P_ORG" class="java.lang.String"/>
+	<parameter name="P_ADMIN_ZONE" class="java.lang.String"/>
+	<parameter name="p_client_number" class="java.lang.String"/>
+	<parameter name="P_OPEN_CATEGORY" class="java.lang.String"/>
+	<parameter name="P_BASE_CODE" class="java.lang.String"/>
+	<parameter name="P_SILV_FUND_SRCE_CODE" class="java.lang.String"/>
+	<parameter name="P_DATE_TYPE_FROM" class="java.lang.String"/>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_userid" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{P_USER_ID}]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_FORMAT" class="java.lang.String"/>
+	<parameter name="P_MAN_UNIT" class="java.lang.String"/>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RSLTRPT_5_YR_PLANNING.rpt"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="SUBREPORT_DIR" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="SUBREPORT_EXT" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="IMAGE_DIR" class="java.lang.String" isForPrompting="false"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_5_YR_PLANNING + RSLTRPT_5_YR_PLANNING_PRM (nr-mof-db scripts/THE/PROCEDURES/V7.02451__RSLTRPT_5_YR_PLANNING.sql,
+   V7.02453__RSLTRPT_5_YR_PLANNING_PRM.sql) as plain SQL.
+   prm: the procedure's parameter variables ('*' or blank = all). The two cursor branches of the procedure (with / without
+   a client number) differ only in the client filter, which already passes when the client is blank or '*'.
+   q_fiscal: the five fiscal years from P_DATE_TYPE_FROM (SIL_DATE_CONVERSION.CONVERT_TO_DATE = TO_DATE 'YYYY-MM-DD').
+   Header columns as RSLTRPT_5_YR_PLANNING_PRM returned them, quirks kept: PARAM_ADMIN_ZONE is '*' (not 'All') for -ALL-
+   (that procedure has no '*' check for the zone), PARAM_ADMIN_ZONE_NAME needs both an org unit and a zone, and
+   PARAM_MAN_UNIT_DESC is always NULL (its lookup keys were computed before the management unit was set).
+   CURRENT_SERVER = SYS_CONTEXT('USERENV','CON_NAME').
+   Legacy bug fixed (docs/reports.md "WP5 notes"): the client lookup outer-joined FOR_CLIENT_LINK 'A' (file) and 'O'
+   (block) into the activity rows, so a file with two 'A' clients counted its activities twice in every total; the same
+   test (NVL of the 'O' client, else the 'A' client, equals the prompt) is now an EXISTS. */
+WITH prm AS (
+  SELECT CASE WHEN TRIM($P{P_ORG}) IS NULL OR $P{P_ORG} = '*' THEN NULL ELSE $P{P_ORG} END AS v_org
+       , SUBSTR(CASE WHEN TRIM($P{P_ORG}) IS NULL OR $P{P_ORG} = '*' THEN NULL ELSE $P{P_ORG} END, 1, 1) AS v_org_11
+       , CASE WHEN TRIM($P{p_client_number}) IS NULL OR $P{p_client_number} = '*' THEN NULL ELSE $P{p_client_number} END AS v_client_number
+       , CASE WHEN $P{P_MAN_UNIT} IS NULL OR $P{P_MAN_UNIT} = '*' THEN NULL ELSE SUBSTR($P{P_MAN_UNIT}, 0, 1) END AS v_mgmt_type
+       , CASE WHEN $P{P_MAN_UNIT} IS NULL OR $P{P_MAN_UNIT} = '*' THEN NULL ELSE SUBSTR($P{P_MAN_UNIT}, 3, 4) END AS v_man_unit
+       , CASE WHEN TRIM($P{P_SILV_FUND_SRCE_CODE}) IS NULL OR $P{P_SILV_FUND_SRCE_CODE} = '*' THEN NULL ELSE $P{P_SILV_FUND_SRCE_CODE} END AS v_fund_srce
+       , CASE WHEN TRIM($P{P_BASE_CODE}) IS NULL OR $P{P_BASE_CODE} = '*' THEN NULL ELSE $P{P_BASE_CODE} END AS v_base_code
+       , CASE WHEN TRIM($P{P_ADMIN_ZONE}) IS NULL OR $P{P_ADMIN_ZONE} = '*' THEN NULL ELSE UPPER($P{P_ADMIN_ZONE}) END AS v_admin_zone
+       , CASE WHEN TRIM($P{P_OPEN_CATEGORY}) IS NULL OR $P{P_OPEN_CATEGORY} = '*' THEN NULL ELSE $P{P_OPEN_CATEGORY} END AS v_open_category
+       , CASE WHEN TRIM($P{P_DATE_TYPE_FROM}) IS NULL THEN NULL ELSE $P{P_DATE_TYPE_FROM} END AS v_sub_date_from
+       , CASE WHEN TRIM($P{P_DATE_TYPE_FROM}) IS NULL THEN NULL ELSE TO_CHAR($P{P_DATE_TYPE_FROM} - 1) || '-04-01' END AS v_date_type_from
+       , CASE WHEN TRIM($P{P_DATE_TYPE_FROM}) IS NULL THEN NULL ELSE TO_CHAR($P{P_DATE_TYPE_FROM} + 4) || '-03-31' END AS v_date_type_to
+       , CASE WHEN TRIM($P{P_DATE_TYPE_FROM}) IS NULL THEN NULL ELSE TO_CHAR($P{P_DATE_TYPE_FROM} + 4) - $P{P_DATE_TYPE_FROM} + 1 END AS v_num
+       /* RSLTRPT_5_YR_PLANNING_PRM's own variables */
+       , CASE WHEN TRIM($P{P_ADMIN_ZONE}) IS NULL THEN NULL ELSE UPPER($P{P_ADMIN_ZONE}) END AS h_admin_zone
+       , CASE WHEN TRIM($P{P_MAN_UNIT}) IS NULL OR $P{P_MAN_UNIT} = '*' THEN NULL ELSE $P{P_MAN_UNIT} END AS h_man_unit
+    FROM DUAL
+), q_fiscal AS (
+  SELECT TO_CHAR(prm.v_sub_date_from - 1 + ROWNUM) fiscal_year
+       , TO_DATE(TO_CHAR(prm.v_sub_date_from - 1 + ROWNUM - 1) || '-04-01', 'YYYY-MM-DD') fiscal_start_date
+       , TO_DATE(TO_CHAR(prm.v_sub_date_from - 1 + ROWNUM) || '-03-31', 'YYYY-MM-DD') fiscal_end_date
+    FROM org_unit, prm
+   WHERE ROWNUM <= prm.v_num
+), hdr AS (
+  SELECT DECODE(prm.v_org, NULL, 'All', prm.v_org) param_org_unit
+       , DECODE(prm.v_fund_srce, NULL, 'All', prm.v_fund_srce) param_fund_srce
+       , DECODE(prm.v_base_code, NULL, 'All', prm.v_base_code) param_base_code
+       , DECODE(prm.v_open_category, NULL, 'All', prm.v_open_category) param_open_cat
+       , DECODE(prm.h_man_unit, NULL, 'All', prm.h_man_unit) param_man_unit
+       , DECODE(prm.h_admin_zone, NULL, 'All', prm.h_admin_zone) param_admin_zone
+       , (SELECT SUBSTR(saz.admin_zone_desc, 1, 100)
+            FROM silv_admin_zone saz
+               , org_unit ou
+           WHERE saz.org_unit_no = ou.org_unit_no
+             AND saz.dist_admin_zone = prm.h_admin_zone
+             AND ou.org_unit_code = prm.v_org) param_admin_zone_name
+       , (SELECT SUBSTR(org_unit_name, 1, 100)
+            FROM org_unit
+           WHERE prm.v_org IS NOT NULL
+             AND org_unit_code = prm.v_org) param_org_unit_name
+       , (SELECT SUBSTR(sbc.description, 1, 100)
+            FROM silv_base_code sbc
+           WHERE prm.v_base_code IS NOT NULL
+             AND sbc.silv_base_code = prm.v_base_code) param_silv_base_name
+       , (SELECT SUBSTR(sfsc.description, 1, 100)
+            FROM silv_fund_srce_code sfsc
+           WHERE prm.v_fund_srce IS NOT NULL
+             AND sfsc.silv_fund_srce_code = prm.v_fund_srce) param_fund_srce_name
+       , (SELECT SUBSTR(occ.description, 1, 100)
+            FROM open_category_code occ
+           WHERE prm.v_open_category IS NOT NULL
+             AND occ.open_category_code = prm.v_open_category) param_open_category_desc
+       , (SELECT SUBSTR(CASE WHEN TRIM(fc.legal_first_name) IS NULL AND TRIM(fc.legal_middle_name) IS NULL
+                               THEN fc.client_name
+                             WHEN TRIM(fc.legal_first_name) IS NOT NULL AND TRIM(fc.legal_middle_name) IS NULL
+                               THEN fc.client_name || ', ' || fc.legal_first_name
+                             WHEN TRIM(fc.legal_first_name) IS NOT NULL AND TRIM(fc.legal_middle_name) IS NOT NULL
+                               THEN fc.client_name || ', ' || fc.legal_first_name || ', ' || fc.legal_middle_name
+                        END, 0, 100)
+            FROM the.v_client_public fc
+           WHERE prm.v_client_number IS NOT NULL
+             AND fc.client_number = prm.v_client_number) param_client_name_desc
+       , CAST(NULL AS VARCHAR2(50)) param_man_unit_desc
+    FROM prm
+), agg AS (
+  SELECT sbc.description AS silv_base
+       , SUM(DECODE(atu.planned_treatment_amount, NULL, 0, atu.planned_treatment_amount)) AS ha_total
+       , SUM(DECODE(atu.planned_treatment_cost, NULL, 0, atu.planned_treatment_cost)) / 1000 cost_total
+       , COUNT(1) count_yr_total
+       , COUNT(CASE WHEN (atu.planned_treatment_cost IS NULL OR atu.planned_treatment_cost = 0) THEN 1 ELSE NULL END) count_missing_yr_total
+       , SUM(CASE WHEN f.fiscal_year = prm.v_sub_date_from THEN DECODE(atu.planned_treatment_amount, NULL, 0, atu.planned_treatment_amount) ELSE 0 END) area_yr1
+       , SUM(CASE WHEN f.fiscal_year = prm.v_sub_date_from THEN DECODE(atu.planned_treatment_cost, NULL, 0, atu.planned_treatment_cost) ELSE 0 END) / 1000 amount_yr_1
+       , COUNT(CASE WHEN f.fiscal_year = prm.v_sub_date_from THEN 1 ELSE NULL END) count_yr1
+       , COUNT(CASE WHEN f.fiscal_year = prm.v_sub_date_from AND (atu.planned_treatment_cost IS NULL OR atu.planned_treatment_cost = 0) THEN 1 ELSE NULL END) count_missing_yr1
+       , SUM(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 1) THEN DECODE(atu.planned_treatment_amount, NULL, 0, atu.planned_treatment_amount) ELSE 0 END) area_yr2
+       , SUM(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 1) THEN DECODE(atu.planned_treatment_cost, NULL, 0, atu.planned_treatment_cost) ELSE 0 END) / 1000 amount_yr_2
+       , COUNT(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 1) THEN 1 ELSE NULL END) count_yr2
+       , COUNT(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 1) AND (atu.planned_treatment_cost IS NULL OR atu.planned_treatment_cost = 0) THEN 1 ELSE NULL END) count_missing_yr2
+       , SUM(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 2) THEN DECODE(atu.planned_treatment_amount, NULL, 0, atu.planned_treatment_amount) ELSE 0 END) area_yr3
+       , SUM(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 2) THEN DECODE(atu.planned_treatment_cost, NULL, 0, atu.planned_treatment_cost) ELSE 0 END) / 1000 amount_yr_3
+       , COUNT(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 2) THEN 1 ELSE NULL END) count_yr3
+       , COUNT(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 2) AND (atu.planned_treatment_cost IS NULL OR atu.planned_treatment_cost = 0) THEN 1 ELSE NULL END) count_missing_yr3
+       , SUM(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 3) THEN DECODE(atu.planned_treatment_amount, NULL, 0, atu.planned_treatment_amount) ELSE 0 END) area_yr4
+       , SUM(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 3) THEN DECODE(atu.planned_treatment_cost, NULL, 0, atu.planned_treatment_cost) ELSE 0 END) / 1000 amount_yr_4
+       , COUNT(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 3) THEN 1 ELSE NULL END) count_yr4
+       , COUNT(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 3) AND (atu.planned_treatment_cost IS NULL OR atu.planned_treatment_cost = 0) THEN 1 ELSE NULL END) count_missing_yr4
+       , SUM(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 4) THEN DECODE(atu.planned_treatment_amount, NULL, 0, atu.planned_treatment_amount) ELSE 0 END) area_yr5
+       , SUM(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 4) THEN DECODE(atu.planned_treatment_cost, NULL, 0, atu.planned_treatment_cost) ELSE 0 END) / 1000 amount_yr_5
+       , COUNT(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 4) THEN 1 ELSE NULL END) count_yr5
+       , COUNT(CASE WHEN f.fiscal_year = (prm.v_sub_date_from + 4) AND (atu.planned_treatment_cost IS NULL OR atu.planned_treatment_cost = 0) THEN 1 ELSE NULL END) count_missing_yr5
+       , (CASE WHEN atu.silv_base_code = 'SU' THEN 1
+               WHEN atu.silv_base_code = 'SP' THEN 2
+               WHEN atu.silv_base_code = 'PL' THEN 3
+               WHEN atu.silv_base_code = 'DS' THEN 4
+               WHEN atu.silv_base_code = 'BR' THEN 5
+               WHEN atu.silv_base_code = 'PC' THEN 6
+               WHEN atu.silv_base_code = 'FE' THEN 7
+               WHEN atu.silv_base_code = 'JS' THEN 8
+               WHEN atu.silv_base_code = 'PR' THEN 9
+               WHEN atu.silv_base_code = 'CM' THEN 10
+               WHEN atu.silv_base_code = 'AU' THEN 11
+               WHEN atu.silv_base_code = 'RD' THEN 12
+               ELSE 99 END) trick
+    FROM activity_treatment_unit atu
+       , q_fiscal f
+       , silv_base_code sbc
+       , opening o
+       , cut_block_open_admin cboa
+       , prov_forest_use pfu
+       , prm
+   WHERE atu.opening_id = o.opening_id
+     AND atu.silv_base_code = sbc.silv_base_code
+     AND o.opening_id = cboa.opening_id
+     AND cboa.forest_file_id = pfu.forest_file_id (+)
+     AND cboa.opening_prime_licence_ind = 'Y'
+     AND atu.planned_date BETWEEN f.fiscal_start_date AND f.fiscal_end_date
+     AND atu.silv_activity_measurement_code = 'HA'
+     AND atu.results_ind = 'N'
+     AND ((prm.v_org IS NULL)
+          OR ((prm.v_org_11 = 'D')
+              AND (atu.org_unit_no IN (SELECT orgfilter.org_unit_no FROM org_unit orgfilter WHERE orgfilter.rollup_dist_code = prm.v_org)))
+          OR ((prm.v_org_11 = 'R')
+              AND (atu.org_unit_no IN (SELECT orgfilter.org_unit_no FROM org_unit orgfilter WHERE orgfilter.rollup_region_code = prm.v_org))))
+     AND (prm.v_client_number IS NULL
+          OR (EXISTS (SELECT 1 FROM for_client_link fcl_o
+                     WHERE fcl_o.forest_file_id = cboa.forest_file_id AND fcl_o.cutting_permit_id = cboa.cutting_permit_id
+                       AND fcl_o.cut_block_id = cboa.cut_block_id AND fcl_o.file_client_type = 'O'
+                       AND fcl_o.client_number = prm.v_client_number)
+              OR (NOT EXISTS (SELECT 1 FROM for_client_link fcl_o
+                               WHERE fcl_o.forest_file_id = cboa.forest_file_id AND fcl_o.cutting_permit_id = cboa.cutting_permit_id
+                                 AND fcl_o.cut_block_id = cboa.cut_block_id AND fcl_o.file_client_type = 'O'
+                                 AND fcl_o.client_number IS NOT NULL)
+                  AND EXISTS (SELECT 1 FROM for_client_link fcl_l
+                               WHERE fcl_l.forest_file_id = cboa.forest_file_id AND fcl_l.file_client_type = 'A'
+                                 AND fcl_l.client_number = prm.v_client_number))))
+     AND (prm.v_base_code IS NULL OR atu.silv_base_code = prm.v_base_code)
+     AND (prm.v_open_category IS NULL OR o.open_category_code = prm.v_open_category)
+     AND (prm.v_admin_zone IS NULL OR o.dist_admin_zone = prm.v_admin_zone)
+     AND (prm.v_fund_srce IS NULL OR atu.plan_silv_fund_srce_code = prm.v_fund_srce)
+     AND ((prm.v_mgmt_type IS NOT NULL AND prm.v_man_unit IS NOT NULL
+           AND pfu.mgmt_unit_type = prm.v_mgmt_type AND pfu.mgmt_unit_id = prm.v_man_unit)
+          OR (prm.v_mgmt_type IS NOT NULL AND prm.v_man_unit IS NULL AND pfu.mgmt_unit_type = prm.v_mgmt_type)
+          OR (prm.v_mgmt_type IS NULL AND prm.v_man_unit IS NOT NULL)
+          OR (prm.v_mgmt_type IS NULL AND prm.v_man_unit IS NULL))
+     AND atu.silv_base_code <> 'DN'
+     AND atu.silv_base_code IN ('SU', 'SP', 'PL', 'DS', 'BR', 'PC', 'FE', 'JS', 'PR', 'CM', 'AU', 'RD')
+   GROUP BY atu.silv_base_code
+          , sbc.description
+)
+SELECT SYS_CONTEXT('USERENV', 'CON_NAME') AS database_name
+     , hdr.param_org_unit AS param_org
+     , hdr.param_fund_srce AS param_fund_srce
+     , hdr.param_base_code AS param_base_code
+     , hdr.param_open_cat AS param_open_category
+     , hdr.param_org_unit_name AS param_org_unit_name
+     , hdr.param_silv_base_name AS param_base_code_name
+     , hdr.param_fund_srce_name AS param_fund_srce_name
+     , hdr.param_open_category_desc AS param_open_category_name
+     , hdr.param_client_name_desc AS param_client_name_desc
+     , prm.v_date_type_from AS param_date_type_from
+     , prm.v_date_type_to AS param_date_type_to
+     , $P{p_userid} AS param_userid
+     , hdr.param_man_unit AS param_man_unit
+     , hdr.param_man_unit_desc AS param_man_unit_desc
+     , hdr.param_admin_zone AS param_admin_zone
+     , hdr.param_admin_zone_name AS param_admin_zone_name
+     , agg.silv_base
+     , agg.ha_total
+     , agg.cost_total
+     , agg.count_yr_total
+     , agg.count_missing_yr_total
+     , agg.area_yr1
+     , agg.amount_yr_1
+     , agg.count_yr1
+     , agg.count_missing_yr1
+     , agg.area_yr2
+     , agg.amount_yr_2
+     , agg.count_yr2
+     , agg.count_missing_yr2
+     , agg.area_yr3
+     , agg.amount_yr_3
+     , agg.count_yr3
+     , agg.count_missing_yr3
+     , agg.area_yr4
+     , agg.amount_yr_4
+     , agg.count_yr4
+     , agg.count_missing_yr4
+     , agg.area_yr5
+     , agg.amount_yr_5
+     , agg.count_yr5
+     , agg.count_missing_yr5
+     , agg.trick
+  FROM agg, hdr, prm
+ ORDER BY agg.trick
+        , agg.silv_base]]>
+	</queryString>
+	<field name="DATABASE_NAME" class="java.lang.String"/>
+	<field name="PARAM_ORG" class="java.lang.String"/>
+	<field name="PARAM_FUND_SRCE" class="java.lang.String"/>
+	<field name="PARAM_BASE_CODE" class="java.lang.String"/>
+	<field name="PARAM_OPEN_CATEGORY" class="java.lang.String"/>
+	<field name="PARAM_ORG_UNIT_NAME" class="java.lang.String"/>
+	<field name="PARAM_BASE_CODE_NAME" class="java.lang.String"/>
+	<field name="PARAM_FUND_SRCE_NAME" class="java.lang.String"/>
+	<field name="PARAM_OPEN_CATEGORY_NAME" class="java.lang.String"/>
+	<field name="PARAM_CLIENT_NAME_DESC" class="java.lang.String"/>
+	<field name="PARAM_DATE_TYPE_FROM" class="java.lang.String"/>
+	<field name="PARAM_DATE_TYPE_TO" class="java.lang.String"/>
+	<field name="PARAM_USERID" class="java.lang.String"/>
+	<field name="PARAM_MAN_UNIT" class="java.lang.String"/>
+	<field name="PARAM_MAN_UNIT_DESC" class="java.lang.String"/>
+	<field name="PARAM_ADMIN_ZONE" class="java.lang.String"/>
+	<field name="PARAM_ADMIN_ZONE_NAME" class="java.lang.String"/>
+	<field name="SILV_BASE" class="java.lang.String"/>
+	<field name="HA_TOTAL" class="java.math.BigDecimal"/>
+	<field name="COST_TOTAL" class="java.math.BigDecimal"/>
+	<field name="COUNT_YR_TOTAL" class="java.math.BigDecimal"/>
+	<field name="COUNT_MISSING_YR_TOTAL" class="java.math.BigDecimal"/>
+	<field name="AREA_YR1" class="java.math.BigDecimal"/>
+	<field name="AMOUNT_YR_1" class="java.math.BigDecimal"/>
+	<field name="COUNT_YR1" class="java.math.BigDecimal"/>
+	<field name="COUNT_MISSING_YR1" class="java.math.BigDecimal"/>
+	<field name="AREA_YR2" class="java.math.BigDecimal"/>
+	<field name="AMOUNT_YR_2" class="java.math.BigDecimal"/>
+	<field name="COUNT_YR2" class="java.math.BigDecimal"/>
+	<field name="COUNT_MISSING_YR2" class="java.math.BigDecimal"/>
+	<field name="AREA_YR3" class="java.math.BigDecimal"/>
+	<field name="AMOUNT_YR_3" class="java.math.BigDecimal"/>
+	<field name="COUNT_YR3" class="java.math.BigDecimal"/>
+	<field name="COUNT_MISSING_YR3" class="java.math.BigDecimal"/>
+	<field name="AREA_YR4" class="java.math.BigDecimal"/>
+	<field name="AMOUNT_YR_4" class="java.math.BigDecimal"/>
+	<field name="COUNT_YR4" class="java.math.BigDecimal"/>
+	<field name="COUNT_MISSING_YR4" class="java.math.BigDecimal"/>
+	<field name="AREA_YR5" class="java.math.BigDecimal"/>
+	<field name="AMOUNT_YR_5" class="java.math.BigDecimal"/>
+	<field name="COUNT_YR5" class="java.math.BigDecimal"/>
+	<field name="COUNT_MISSING_YR5" class="java.math.BigDecimal"/>
+	<field name="TRICK" class="java.math.BigDecimal"/>
+	<variable name="CCF0_FRM_ORG" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If ({RSLTRPT_5_YR_PLANNING.PARAM_ORG} = "All") then
+//"All"
+//else
+//{RSLTRPT_5_YR_PLANNING.PARAM_ORG} + " - " + {RSLTRPT_5_YR_PLANNING.PARAM_ORG_UNIT_NAME}
+
+$F{PARAM_ORG}!=null && $F{PARAM_ORG}.equalsIgnoreCase( "All" )
+?   "All"
+:   ($F{PARAM_ORG}!=null ? $F{PARAM_ORG} : "" ) + " - " + ($F{PARAM_ORG_UNIT_NAME}!=null ?$F{PARAM_ORG_UNIT_NAME} : "")]]></variableExpression>
+	</variable>
+	<variable name="CCF1_FRM_FUND_SRCE" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If ({RSLTRPT_5_YR_PLANNING.PARAM_FUND_SRCE} = "All") then
+//"All"
+//else
+//{RSLTRPT_5_YR_PLANNING.PARAM_FUND_SRCE} + " - " + {RSLTRPT_5_YR_PLANNING.PARAM_FUND_SRCE_NAME}
+
+$F{PARAM_FUND_SRCE}!=null && $F{PARAM_FUND_SRCE}.equalsIgnoreCase( "All" )
+?   "All"
+:   ($F{PARAM_FUND_SRCE}!=null ? $F{PARAM_FUND_SRCE} : "" ) + " - " + ($F{PARAM_FUND_SRCE_NAME}!=null ?$F{PARAM_FUND_SRCE_NAME} : "")]]></variableExpression>
+	</variable>
+	<variable name="CCF2_FRM_BASE_CODE" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If ({RSLTRPT_5_YR_PLANNING.PARAM_BASE_CODE} = "All") then
+//"All"
+//else
+//{RSLTRPT_5_YR_PLANNING.PARAM_BASE_CODE} + " - " + {RSLTRPT_5_YR_PLANNING.PARAM_BASE_CODE_NAME}
+
+$F{PARAM_BASE_CODE}!=null && $F{PARAM_BASE_CODE}.equalsIgnoreCase( "All" )
+?   "All"
+:   ($F{PARAM_BASE_CODE}!=null ? $F{PARAM_BASE_CODE} : "" ) + " - " + ($F{PARAM_BASE_CODE_NAME}!=null ?$F{PARAM_BASE_CODE_NAME} : "")]]></variableExpression>
+	</variable>
+	<variable name="CCF3_FRM_OPEN_CAT" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If ({RSLTRPT_5_YR_PLANNING.PARAM_OPEN_CATEGORY} = "All") then
+//"All"
+//else
+//{RSLTRPT_5_YR_PLANNING.PARAM_OPEN_CATEGORY} + " - " + {RSLTRPT_5_YR_PLANNING.PARAM_OPEN_CATEGORY_NAME}
+
+$F{PARAM_OPEN_CATEGORY}!=null && $F{PARAM_OPEN_CATEGORY}.equalsIgnoreCase( "All" )
+?   "All"
+:   ($F{PARAM_OPEN_CATEGORY}!=null ? $F{PARAM_OPEN_CATEGORY} : "" ) + " - " + ($F{PARAM_OPEN_CATEGORY_NAME}!=null ?$F{PARAM_OPEN_CATEGORY_NAME} : "")]]></variableExpression>
+	</variable>
+	<variable name="CCF4_FRM_DATE" class="java.lang.Double" resetType="None">
+		<variableExpression><![CDATA[//(TONUMBER(Left({?P_DATE_TYPE_FROM}, 4))-1)
+
+$P{P_DATE_TYPE_FROM} != null && !($P{P_DATE_TYPE_FROM}.isEmpty()) &&
+$P{P_DATE_TYPE_FROM}.length()>= 4 && $P{P_DATE_TYPE_FROM}.matches("[-]?[0-9]+[.]?[0-9]*")
+?
+    (Double.parseDouble($P{P_DATE_TYPE_FROM}.substring(0,4)))-1.0
+:
+    0.0]]></variableExpression>
+	</variable>
+	<variable name="CCF5_FRM_DATE_1" class="java.lang.Double" resetType="None">
+		<variableExpression><![CDATA[//(TONUMBER(Left({?P_DATE_TYPE_FROM}, 4))+0)
+
+$P{P_DATE_TYPE_FROM} != null && !($P{P_DATE_TYPE_FROM}.isEmpty()) &&
+$P{P_DATE_TYPE_FROM}.length()>= 4 && $P{P_DATE_TYPE_FROM}.matches("[-]?[0-9]+[.]?[0-9]*")
+?
+    Double.parseDouble($P{P_DATE_TYPE_FROM}.substring(0,4))
+:
+    0.0]]></variableExpression>
+	</variable>
+	<variable name="CCF6_FRM_DATE_2" class="java.lang.Double" resetType="None">
+		<variableExpression><![CDATA[//(TONUMBER(Left({?P_DATE_TYPE_FROM}, 4))+1)
+
+$P{P_DATE_TYPE_FROM} != null && !($P{P_DATE_TYPE_FROM}.isEmpty()) &&
+$P{P_DATE_TYPE_FROM}.length()>= 4 && $P{P_DATE_TYPE_FROM}.matches("[-]?[0-9]+[.]?[0-9]*")
+?
+    Double.parseDouble($P{P_DATE_TYPE_FROM}.substring(0,4)) +1
+:
+    0.0]]></variableExpression>
+	</variable>
+	<variable name="CCF7_FRM_DATE_3" class="java.lang.Double" resetType="None">
+		<variableExpression><![CDATA[//(TONUMBER(Left({?P_DATE_TYPE_FROM}, 4))+2)
+
+$P{P_DATE_TYPE_FROM} != null && !($P{P_DATE_TYPE_FROM}.isEmpty()) &&
+$P{P_DATE_TYPE_FROM}.length()>= 4 && $P{P_DATE_TYPE_FROM}.matches("[-]?[0-9]+[.]?[0-9]*")
+?
+    Double.parseDouble($P{P_DATE_TYPE_FROM}.substring(0,4)) +2
+:
+    0.0]]></variableExpression>
+	</variable>
+	<variable name="CCF8_FRM_DATE_4" class="java.lang.Double" resetType="None">
+		<variableExpression><![CDATA[//(TONUMBER(Left({?P_DATE_TYPE_FROM}, 4))+3)
+
+$P{P_DATE_TYPE_FROM} != null && !($P{P_DATE_TYPE_FROM}.isEmpty()) &&
+$P{P_DATE_TYPE_FROM}.length()>= 4 && $P{P_DATE_TYPE_FROM}.matches("[-]?[0-9]+[.]?[0-9]*")
+?
+    Double.parseDouble($P{P_DATE_TYPE_FROM}.substring(0,4)) +3
+:
+    0.0]]></variableExpression>
+	</variable>
+	<variable name="CCF9_FRM_DATE_5" class="java.lang.Double" resetType="None">
+		<variableExpression><![CDATA[//(TONUMBER(Left({?P_DATE_TYPE_FROM}, 4))+4)
+
+$P{P_DATE_TYPE_FROM} != null && !($P{P_DATE_TYPE_FROM}.isEmpty()) &&
+$P{P_DATE_TYPE_FROM}.length()>= 4 && $P{P_DATE_TYPE_FROM}.matches("[-]?[0-9]+[.]?[0-9]*")
+?
+    Double.parseDouble($P{P_DATE_TYPE_FROM}.substring(0,4)) +4
+:
+    0.0]]></variableExpression>
+	</variable>
+	<variable name="CCF10_FRM_MAN_UNIT" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If({RSLTRPT_5_YR_PLANNING.PARAM_MAN_UNIT}="All") then
+//"All"
+//else {RSLTRPT_5_YR_PLANNING.PARAM_MAN_UNIT} + " - " +  {RSLTRPT_5_YR_PLANNING.PARAM_MAN_UNIT_DESC}
+
+$F{PARAM_MAN_UNIT}!=null && $F{PARAM_MAN_UNIT}.equalsIgnoreCase( "All" )
+?   "All"
+:   ($F{PARAM_MAN_UNIT}!=null ? $F{PARAM_MAN_UNIT} : "" ) + " - " + ($F{PARAM_MAN_UNIT_DESC}!=null ?$F{PARAM_MAN_UNIT_DESC} : "")]]></variableExpression>
+	</variable>
+	<variable name="CCF11_FRM_ADMIN_ZONE" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If({RSLTRPT_5_YR_PLANNING.PARAM_ADMIN_ZONE}="All") then
+//"All"
+//else {RSLTRPT_5_YR_PLANNING.PARAM_ADMIN_ZONE} + " - " +  {RSLTRPT_5_YR_PLANNING.PARAM_ADMIN_ZONE_NAME}
+
+$F{PARAM_ADMIN_ZONE}!=null && $F{PARAM_ADMIN_ZONE}.equalsIgnoreCase( "All" )
+?   "All"
+:   ($F{PARAM_ADMIN_ZONE}!=null ? $F{PARAM_ADMIN_ZONE} : "" ) + " - " + ($F{PARAM_ADMIN_ZONE_NAME}!=null ?$F{PARAM_ADMIN_ZONE_NAME} : "")]]></variableExpression>
+	</variable>
+	<variable name="RTotal0" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{AREA_YR1}]]></variableExpression>
+	</variable>
+	<variable name="RTotal1" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{AMOUNT_YR_1}]]></variableExpression>
+	</variable>
+	<variable name="RTotal2" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{AREA_YR2}]]></variableExpression>
+	</variable>
+	<variable name="RTotal3" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{AMOUNT_YR_2}]]></variableExpression>
+	</variable>
+	<variable name="RTotal4" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{AREA_YR3}]]></variableExpression>
+	</variable>
+	<variable name="RTotal5" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{AMOUNT_YR_3}]]></variableExpression>
+	</variable>
+	<variable name="RTotal6" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{AREA_YR4}]]></variableExpression>
+	</variable>
+	<variable name="RTotal7" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{AMOUNT_YR_4}]]></variableExpression>
+	</variable>
+	<variable name="RTotal8" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{AREA_YR5}]]></variableExpression>
+	</variable>
+	<variable name="RTotal9" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{AMOUNT_YR_5}]]></variableExpression>
+	</variable>
+	<variable name="RTotal10" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{HA_TOTAL}]]></variableExpression>
+	</variable>
+	<variable name="RTotal11" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COST_TOTAL}]]></variableExpression>
+	</variable>
+	<variable name="RTotal12" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_YR1}]]></variableExpression>
+	</variable>
+	<variable name="RTotal13" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_MISSING_YR1}]]></variableExpression>
+	</variable>
+	<variable name="RTotal14" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_YR2}]]></variableExpression>
+	</variable>
+	<variable name="RTotal15" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_MISSING_YR2}]]></variableExpression>
+	</variable>
+	<variable name="RTotal16" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_YR3}]]></variableExpression>
+	</variable>
+	<variable name="RTotal17" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_MISSING_YR3}]]></variableExpression>
+	</variable>
+	<variable name="RTotal18" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_YR4}]]></variableExpression>
+	</variable>
+	<variable name="RTotal19" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_MISSING_YR4}]]></variableExpression>
+	</variable>
+	<variable name="RTotal20" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_YR5}]]></variableExpression>
+	</variable>
+	<variable name="RTotal21" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_MISSING_YR5}]]></variableExpression>
+	</variable>
+	<variable name="RTotal23" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_MISSING_YR_TOTAL}]]></variableExpression>
+	</variable>
+	<variable name="RTotal22" class="java.math.BigDecimal" calculation="Sum">
+		<variableExpression><![CDATA[$F{COUNT_YR_TOTAL}]]></variableExpression>
+	</variable>
+	<pageHeader>
+		<band height="189">
+			<line>
+				<reportElement uuid="03905e84-4d2e-4ef2-9ff6-b35d4b12d986" x="0" y="72" width="756" height="1"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement uuid="5d53b857-fab9-4f87-88e4-6132da620b6e" x="281" y="18" width="207" height="37" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="12" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[]]></text>
+			</staticText>
+			<image>
+				<reportElement uuid="fe092d8a-5b88-42c0-921d-cee77c4059cd" x="8" y="5" width="72" height="64"/>
+				<imageExpression><![CDATA[$P{IMAGE_DIR} + "results_bc_logo"]]></imageExpression>
+			</image>
+			<subreport>
+				<reportElement uuid="31487240-b592-4deb-a3e3-af6d2f4cbb88" x="0" y="0" width="756" height="19"/>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "RSLTRPT_HEADER_landscape" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+			<staticText>
+				<reportElement uuid="634a1940-1e5e-414b-9eb9-3f3aa81836e8" x="281" y="18" width="207" height="37" forecolor="#000000"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="12" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Silviculture Five Year
+Planning Report]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="6871041b-e8e5-4672-90c4-217d8954e2ca" x="584" y="1" width="53" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Page:]]></text>
+			</staticText>
+			<textField>
+				<reportElement uuid="5f007c5d-8e49-4118-8a1a-4c835a1d48f2" x="636" y="1" width="19" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="4d4f38db-2408-476e-90e8-29873df24724" x="584" y="12" width="53" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Date Printed:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement uuid="53c4982b-4e90-42d1-ae5f-279107197b1b" x="636" y="12" width="117" height="11" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="2b72e38a-edd4-41f2-9919-ba75694d9439" x="584" y="23" width="53" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[User Id:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="910b1c82-bc2c-4955-bc28-d8e43c5a518e" x="584" y="33" width="53" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Database:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="6d207462-b965-4b2f-a9cb-59e6e53f4ced" x="636" y="44" width="117" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[RACAM03]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="2935f163-b9d9-42c1-b637-5686449b6884" x="584" y="44" width="53" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Report Id:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="40cc1485-83eb-406b-9deb-890a5023ea52" x="584" y="54" width="53" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[File:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="92c74b27-bac3-4ebf-8ad7-2f63a8bba845" x="387" y="24" width="60" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[1]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="1b372163-0f11-4315-86e1-f94ebebc0cf7" x="387" y="36" width="47" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[2]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="9566f96c-a9d5-4530-9f13-cbb98d071266" x="636" y="23" width="117" height="11" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_userid}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="c8cb75eb-cab4-46d8-98b3-5d9de4ef0f01" x="636" y="33" width="117" height="11" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DATABASE_NAME}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement uuid="06a0315a-442d-4a2e-a573-b5b779accd99" x="1" y="151" width="756" height="1"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement uuid="ff00f1f9-474d-4cc5-b187-16275ccce320" x="1" y="80" width="88" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Org Unit:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="80077c2c-119b-4724-9730-d6ea95da93c4" x="255" y="104" width="81" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Opening Category:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8793a96e-487b-4bf9-8854-9e5f4013a156" x="255" y="80" width="81" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Admin Zone:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="3d9cd3b8-ae90-4021-b351-a4547a966eb1" x="1" y="116" width="88" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Funding Source:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="c3a5aaf0-d585-4931-9664-59e76a0bd78e" x="1" y="104" width="88" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Management Unit:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="30a274b5-a316-4452-abfa-cb1e40df0c12" x="1" y="92" width="88" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Client:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e41067bc-cc35-431c-b14c-9b05bd093070" x="1" y="128" width="88" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Base Code:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d8140b1a-e6b8-4df3-a22f-b4c0c839f06c" x="1" y="139" width="137" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Planned Fiscal Start Date From:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="2247d6d3-b8b9-4951-8473-38865ee669f2" x="89" y="80" width="163" height="11" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF0_FRM_ORG}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="894ffa4f-db2d-4407-82a6-5b0d5f1863ca" x="89" y="116" width="165" height="11" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF1_FRM_FUND_SRCE}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="86c989f8-a084-49c0-9b1c-70da398190dc" x="89" y="128" width="165" height="11" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF2_FRM_BASE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="caf13b14-5389-430b-b2c9-9580f55c0cf3" x="89" y="92" width="456" height="11" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PARAM_CLIENT_NAME_DESC}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="dd93fb5b-5c01-4b18-b1e0-946d57cae4ec" x="336" y="104" width="112" height="11" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF3_FRM_OPEN_CAT}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="2f3c5888-135e-473d-bbd2-c623bc00f991" x="89" y="104" width="112" height="11" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF10_FRM_MAN_UNIT}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="9514daa5-c784-4d06-86be-a5b203db6fdb" x="336" y="80" width="112" height="11" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF11_FRM_ADMIN_ZONE}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="0f4078f3-9526-4d1a-9090-fe785d7369b1" x="126" y="139" width="354" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{PARAM_DATE_TYPE_FROM}!=null ?$F{PARAM_DATE_TYPE_FROM} : "")
++ " to: " +
+($F{PARAM_DATE_TYPE_TO}!=null ?$F{PARAM_DATE_TYPE_TO}: "")]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement uuid="7ad30fc2-3dbe-46c7-a42e-8d042a619e11" x="1" y="186" width="760" height="1"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement uuid="06038590-17e4-4c0c-8dd5-f1dcc2fe19ea" x="138" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[3]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d3fbecc5-2cb4-4d40-9a66-586f647852d7" x="87" y="173" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[(ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="93565e16-afca-474b-a484-1046be28a93e" x="138" y="173" width="42" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[($ '000)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="cabd6f88-ec8b-4108-891b-3b762be426ed" x="262" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[3]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="f896be8f-13e5-489a-82ea-d916b10e864e" x="262" y="173" width="42" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[($ '000)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="62487b9d-417c-49df-8db5-9c95b425d7ec" x="219" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[(ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="9dbd454a-0187-4a01-9493-c3bbfedb9b3d" x="376" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[3]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="1cb52d68-b2ed-43ab-aaea-31c51e47dcba" x="376" y="173" width="42" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[($ '000)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8f5bb7ee-31dd-408a-8b0e-55c52b3dc0aa" x="333" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[(ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="dd95f4f7-9a4a-4059-869f-51cad5dd683d" x="483" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[3]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="bd6b49c1-2415-4537-ad9a-b7c2998cff90" x="483" y="173" width="42" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[($ '000)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="b13faffb-405a-4c5e-b743-502bbd540821" x="440" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[(ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="48735c9a-69be-4445-957f-cb4289af5942" x="586" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[3]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e8c55fd8-d117-47d1-8260-a39c679238c7" x="586" y="173" width="42" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[($ '000)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="569dd23e-c501-4980-8a51-3c2242ebba18" x="543" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[(ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a0f06be8-a955-4897-9331-be67865039c2" x="699" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[3]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="fb7cf62d-c937-4b46-ac7a-61b6a655b3ee" x="699" y="173" width="42" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[($ '000)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="eb805121-e5f8-43ca-8651-021e7f51ae37" x="655" y="173" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[(ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="849f2e80-6657-4588-9c47-42504d05e9c7" x="655" y="160" width="86" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[--- 5 Yr Total ---]]></text>
+			</staticText>
+			<textField>
+				<reportElement uuid="8c786fba-0e6f-4dac-bcbc-4a16a62617dd" x="96" y="160" width="84" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA["--- " + new DecimalFormat("0;-0").format($V{CCF4_FRM_DATE}) + "/" + new DecimalFormat("0;-0").format($V{CCF5_FRM_DATE_1}) + " ---"]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="5f51a4c3-717c-4692-9d1f-991f9e440639" x="221" y="160" width="84" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA["--- " + new DecimalFormat("0;-0").format($V{CCF5_FRM_DATE_1}) + "/" + new DecimalFormat("0;-0").format($V{CCF6_FRM_DATE_2}) + " ---"]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="1c3ee5f9-4832-4104-bfa9-f681ef6153c3" x="334" y="160" width="84" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA["--- " + new DecimalFormat("0;-0").format($V{CCF6_FRM_DATE_2}) + "/" + new DecimalFormat("0;-0").format($V{CCF7_FRM_DATE_3}) + " ---"]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="0de2844d-0c71-4e1b-b5ec-cd59748851e6" x="441" y="160" width="84" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA["--- " + new DecimalFormat("0;-0").format($V{CCF7_FRM_DATE_3}) + "/" + new DecimalFormat("0;-0").format($V{CCF8_FRM_DATE_4}) + " ---"]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="e73e1a12-fd7a-4bb6-9532-d3557bd40877" x="544" y="160" width="84" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA["--- " + new DecimalFormat("0;-0").format($V{CCF8_FRM_DATE_4}) + "/" + new DecimalFormat("0;-0").format($V{CCF9_FRM_DATE_5}) + " ---"]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="5f007c5d-8e49-4118-8a1a-4c835a1d48f2" x="671" y="1" width="19" height="12" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="6871041b-e8e5-4672-90c4-217d8954e2ca" x="657" y="2" width="12" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[of]]></text>
+			</staticText>
+		</band>
+	</pageHeader>
+	<detail>
+		<band height="14" splitType="Prevent">
+			<printWhenExpression><![CDATA[//NOT
+//({RSLTRPT_5_YR_PLANNING.COST_TOTAL}= 0 )and
+//({RSLTRPT_5_YR_PLANNING.HA_TOTAL}=0)
+
+$F{COST_TOTAL}!=null && $F{COST_TOTAL}.doubleValue() == 0.0 &&
+$F{HA_TOTAL}!=null && $F{HA_TOTAL}.doubleValue() == 0.0
+? false
+: true]]></printWhenExpression>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="9ce53922-e588-48cd-a134-9d20fd0ccf0c" x="87" y="2" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AREA_YR1}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="b15f21c2-4a30-4bc4-a8ab-f76c3d06343d" x="138" y="2" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AMOUNT_YR_1}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="f55d9a95-515f-41b0-b8c5-57e21ce8dc3d" x="212" y="2" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AREA_YR2}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="59233b9e-d639-4dbc-9e15-c2b4373da497" x="262" y="2" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AMOUNT_YR_2}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="eb1b3b7e-88b4-454a-88ac-48e35b08737e" x="325" y="2" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AREA_YR3}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="cce9e86c-88e9-4d1a-9889-28a10068ca79" x="376" y="2" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AMOUNT_YR_3}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="b0e4f8d5-3614-401c-b447-3f64f1a0b15a" x="432" y="2" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AREA_YR4}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="52b347ef-8b80-49b2-83c1-1b5211d9ca76" x="483" y="2" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AMOUNT_YR_4}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="d62a9446-5a5f-41cc-b908-2a75d4a863e8" x="535" y="2" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AREA_YR5}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="40429643-0a9e-42fc-a787-45431b2c3bef" x="586" y="2" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AMOUNT_YR_5}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="32a626eb-c64d-4548-87e4-c0c12edb37dc" x="648" y="2" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{HA_TOTAL}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="59557c3a-d7e7-4264-b6fd-685f425e2885" x="699" y="2" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COST_TOTAL}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="7f09c9b4-85a9-48eb-a3ef-cca64794bb00" x="1" y="2" width="90" height="12" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_BASE}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="81ee9007-03e2-4f41-a118-4abee7757911" x="190" y="2" width="11" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_YR1}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="c322b801-207b-4d46-a0b9-a42bb25b4695" x="199" y="2" width="11" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_MISSING_YR1}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="48ace030-8fbc-40e3-8847-b8ff44fdd393" x="311" y="2" width="10" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_YR2}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="8a8219c8-7684-41de-9c0f-d58d94ac6f50" x="319" y="2" width="10" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_MISSING_YR2}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="6653c07d-3b84-4528-acd3-833006fafa72" x="423" y="2" width="7" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_YR3}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="d16d1808-8679-47fd-86f9-b5e1b3144a73" x="428" y="2" width="7" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_MISSING_YR3}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="a870fcae-1ad8-4917-8a19-afa6ea6507bc" x="536" y="2" width="7" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_MISSING_YR4}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="c688f8ff-6f8f-4801-bd12-2f6426eb8715" x="528" y="2" width="7" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_YR4}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="3b9d2309-f31c-4326-b754-a8ee5945d826" x="642" y="2" width="7" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_MISSING_YR5}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="1cfd8560-3e7f-4fd0-a23f-2e9febabe537" x="636" y="2" width="7" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_YR5}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="ec014af7-3654-4904-a5c0-1178d7ab1a2a" x="749" y="2" width="4" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_MISSING_YR_TOTAL}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="873dcc05-ee6f-482f-bff7-1adfa715b0ee" x="744" y="2" width="5" height="12" forecolor="#000000">
+					<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COUNT_YR_TOTAL}]]></textFieldExpression>
+				<patternExpression><![CDATA[((DecimalFormat) NumberFormat.getNumberInstance()).toPattern()]]></patternExpression>
+			</textField>
+		</band>
+	</detail>
+	<pageFooter>
+		<band height="79" splitType="Prevent">
+			<staticText>
+				<reportElement uuid="a4204c74-2a04-4b2b-9b62-e05dbfdd5576" x="5" y="1" width="7" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[1]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="31604036-0916-4483-abb5-3d8c4fd12fcf" x="11" y="1" width="461" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Fiscal year = April 1 to March 31
+1 Fiscal year = April 1 to March 31
+]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="2d9132ec-146c-46ff-ad50-1d1c1c62982e" x="11" y="12" width="720" height="21" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Report represents those activities in RESULTS that are scheduled, but not yet completed as a representation of areas that require pending treatment or rescheduling.  Note that there are no exclusions made for preparatory treatments such as layout, seedling establishment, etc.
+]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="c0bcef46-959f-486d-aaa4-ced7011c1a1e" x="5" y="12" width="7" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[2]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="6fe84070-12d9-4fa9-b65e-55ac47ab0bdb" x="11" y="35" width="720" height="26" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Report represents planned cost entered into RESULTS for the associated planned activity.  No adjustment calculations are made for missing cost information. Where costs are missing, this report may represent lower than what is operationally required
+]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d536329e-51dc-4eb9-8abc-488296cb5adb" x="5" y="35" width="7" height="10" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[3]]></text>
+			</staticText>
+		</band>
+	</pageFooter>
+	<summary>
+		<band height="54">
+			<line>
+				<reportElement uuid="a8560a79-96a7-4928-a171-564ff6f0f702" x="1" y="1" width="760" height="1"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="cc4bb7c0-f13e-4b25-bca2-8e0e9ad6cbe6" x="95" y="5" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal0}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="c5f80f6d-0f40-43d4-b514-6ddad1b753e7" x="138" y="5" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal1}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="0d476326-d201-4ae6-9f66-69f7a7949fac" x="219" y="5" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal2}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="cb842868-47eb-4980-8ea7-3e434fa19f22" x="1" y="5" width="90" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Total]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="ec7a956b-6fcc-409b-804f-1d0844fe8057" x="262" y="5" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal3}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="3ae973e6-4b6e-4f2f-9c46-9cc0e39b11fb" x="324" y="5" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal4}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="f7a8f34d-98e4-41a8-ad38-7a268a0ca710" x="376" y="5" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal5}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="f1d38010-54ca-4937-8d65-229650ab0a4d" x="432" y="5" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal6}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="dcb6486b-a5ab-48b6-9e10-fbf4bb5eaeeb" x="483" y="5" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal7}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="96f52dc3-d505-4ebc-bc32-4636183750d2" x="535" y="5" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal8}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="39cc54ca-1d50-4c4c-891c-f4e32180990e" x="586" y="5" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal9}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="afceb240-b93f-4445-bd2c-63eddd3face7" x="648" y="5" width="51" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal10}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="738e5c90-8abc-4227-a2fa-78524e9ce186" x="699" y="5" width="44" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal11}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="664a90e8-202a-45ac-ac52-f8c6b7a16d91" x="1" y="23" width="90" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Total No. of Activities]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="28ed5c49-e69a-4eca-a130-e1d30e607110" x="1" y="34" width="90" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[No. Missing Costs]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="d7843231-4bdc-4790-8517-63a433ceb37c" x="96" y="23" width="64" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal12}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="251e5ff8-0386-4d83-a817-7445ad050f19" x="96" y="34" width="64" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal13}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="871568aa-d729-4b90-aa84-98710bc77a77" x="221" y="23" width="64" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal14}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="e3f494dc-12ee-40bd-afdd-c745db8af5c8" x="221" y="34" width="64" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal15}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="13fd91eb-3ca6-461c-ac5a-e288ca9bd70e" x="336" y="23" width="63" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal16}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="017746f3-df50-45c7-a8d9-d8a0ee6205da" x="336" y="34" width="63" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal17}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="7942d86e-8786-48a8-bfc4-c45204228b93" x="441" y="23" width="64" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal18}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="796f6ece-7b87-4851-b7cb-68057555d1e0" x="441" y="34" width="64" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal19}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="5edbcffa-da68-4bac-9c7f-9f5fb0352f97" x="545" y="23" width="64" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal20}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="7fde2235-af21-49b4-9fd8-2a3da522cf10" x="545" y="34" width="64" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal21}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="b4508244-aafd-4ff7-a0f8-949ad08535c1" x="657" y="34" width="64" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal23}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="#,##0;-#,##0" isBlankWhenNull="true">
+				<reportElement uuid="287515f5-ff49-4003-a3bf-5d0dcc2fa622" x="657" y="23" width="64" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="9" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{RTotal22}]]></textFieldExpression>
+			</textField>
+		</band>
+	</summary>
+</jasperReport>

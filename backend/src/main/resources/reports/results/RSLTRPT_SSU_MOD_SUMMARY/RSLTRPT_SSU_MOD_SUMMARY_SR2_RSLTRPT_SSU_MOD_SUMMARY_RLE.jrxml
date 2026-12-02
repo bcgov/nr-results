@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Rationale subreport of RSLTRPT_SSU_MOD_SUMMARY (JCRS RSLTRPT_SSU_MOD_SUMMARY_SR2_RSLTRPT_SSU_MOD_SUMMARY_RLE.jrxml),
+  printed per opening when Include Comments is Y. The legacy query called RSLTRPT_SSU_MOD_SUMMARY_RLE
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02632__RSLTRPT_SSU_MOD_SUMMARY_RLE.sql), a static SELECT reproduced
+  here with bound parameters (stocking event id descending breaks its ORDER BY ties). Legacy bug fixed: the
+  To event date is inclusive (legacy compared with midnight of that day). Layout unchanged.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RSLTRPT_SSU_MOD_SUMMARY_RLE" language="java" pageWidth="612" pageHeight="792" columnWidth="612" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" uuid="f878bce0-ff23-4345-ae5b-f13f0159941c">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+
+	<parameter name="P_OPENING_ID" class="java.math.BigDecimal"/>
+	<parameter name="P_AUDIT_ACTION_CODE" class="java.lang.String"/>
+	<parameter name="P_EVENT_FROM" class="java.lang.String"/>
+	<parameter name="P_EVENT_TO" class="java.lang.String"/>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RSLTRPT_SSU_MOD_SUMMARY_RLE"]]></defaultValueExpression>
+	</parameter>
+	<queryString language="sql">
+		<![CDATA[SELECT ssua.update_timestamp,
+       ssua.standards_unit_id,
+       rac.description,
+       ssua.amendment_rationale_comment
+  FROM the.stocking_standard_unit_archive ssua
+  JOIN the.stocking_event_history seh
+    ON seh.opening_id = ssua.opening_id AND seh.stocking_event_history_id = ssua.stocking_event_history_id
+  JOIN the.results_audit_action_code rac ON seh.results_audit_action_code = rac.results_audit_action_code
+ WHERE ssua.opening_id = $P{P_OPENING_ID}
+   AND ssua.amendment_rationale_comment IS NOT NULL
+   AND (TRIM($P{P_AUDIT_ACTION_CODE}) IS NULL OR TRIM($P{P_AUDIT_ACTION_CODE}) = '*'
+        OR seh.results_audit_action_code = TRIM($P{P_AUDIT_ACTION_CODE}))
+   AND seh.entry_timestamp >= NVL(TO_DATE(TRIM($P{P_EVENT_FROM}), 'YYYY-MM-DD'), DATE '0001-01-01')
+   AND seh.entry_timestamp < NVL(TO_DATE(TRIM($P{P_EVENT_TO}), 'YYYY-MM-DD') + 1, DATE '9999-12-31')
+ ORDER BY ssua.update_timestamp DESC, ssua.standards_unit_id, seh.stocking_event_history_id DESC]]>
+	</queryString>
+	<field name="UPDATE_TIMESTAMP" class="java.sql.Timestamp"/>
+	<field name="STANDARDS_UNIT_ID" class="java.lang.String"/>
+	<field name="DESCRIPTION" class="java.lang.String"/>
+	<field name="AMENDMENT_RATIONALE_COMMENT" class="java.lang.String"/>
+	<title>
+		<band height="35" splitType="Prevent">
+			<staticText>
+				<reportElement uuid="1cac79dc-aca0-4f29-86a9-cb1d511613da" x="0" y="3" width="95" height="13" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="11" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Rationale:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="2834c830-9c7d-4326-a3e7-cd37012d8130" x="0" y="21" width="66" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Standards Unit]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="ebe673f7-a918-4b42-840b-e5ec05993259" x="72" y="21" width="95" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="107e0a18-9170-44c9-8f2a-9d6873bb6fc7" x="174" y="21" width="90" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Action]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="abb47d2a-a6b0-4e82-b9b3-2fbafcd62cc3" x="270" y="21" width="240" height="12" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Rationale]]></text>
+			</staticText>
+		</band>
+	</title>
+	<detail>
+		<band height="18" splitType="Prevent">
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="f2711cf8-a5ae-4314-8886-7baf8f96bfc2" x="0" y="6" width="66" height="12" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STANDARDS_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="150df33d-06a7-4d88-ae17-55b7452710d5" x="174" y="6" width="90" height="12" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DESCRIPTION}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="af152d5c-d44e-487a-baff-2dbf6db297e5" x="270" y="6" width="276" height="12" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AMENDMENT_RATIONALE_COMMENT}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" pattern="yyyy-MM-dd  H:mm" isBlankWhenNull="true">
+				<reportElement uuid="9ab54db7-cbeb-4d3e-aa9a-461065e6e8e6" x="72" y="6" width="96" height="12" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{UPDATE_TIMESTAMP}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

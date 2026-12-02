@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test fixture subreport: compiled into the report's SUBREPORT_DIR by the engine. -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="SAMPLE_SUB" language="java" pageWidth="752" pageHeight="16" columnWidth="752" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0010">
+	<parameter name="P_TITLE" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[SELECT COUNT(*) AS N FROM SYSTEM_RANGE(1, 5)]]>
+	</queryString>
+	<field name="N" class="java.lang.Long"/>
+	<detail>
+		<band height="15">
+			<textField>
+				<reportElement x="0" y="0" width="752" height="15" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0011"/>
+				<textElement><font fontName="Arial" size="9" isItalic="true"/></textElement>
+				<textFieldExpression><![CDATA["Subreport of " + $P{P_TITLE} + ": " + $F{N} + " rows in range"]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

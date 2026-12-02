@@ -69,7 +69,7 @@ in the report instead of failing.
 | `opening.spec.ts` | Openings criteria + Go; tabs: 301 Inquiry, 130/131 comments, 305 Multi-Tenure, 310 + 313/314 SU history, 315 + 316 disturbance + 317 activity detail, 521 Projects, 320 + 321 detail + 329 history, 325 Milestones, 330 Land Status, 401 Attachments; tab bar vs. route guard for all nine tabs |
 | `maps.spec.ts` | 335 Site Plan, 336 Forest Cover, 342 overlay, 337 Activity (from an activity row's Map link): title, header fields and map container (or "No spatial data"); tiles are not waited for |
 | `inbox.spec.ts` | 201 Inbox Search; 205 Standards Proposal and 210 Amalgamation from the first matching row (or the ids below) |
-| `submissions.spec.ts` | 108, 341, 345 (criteria render, nothing loaded), XML submission list and a detail |
+| `submissions.spec.ts` | 108, 341, 345 (criteria render, nothing loaded) |
 | `admin.spec.ts` | 501 Standards Admin -> 505/205, 510 Activity Maintenance (Go), 515 District Options (Go), 530 list (Go) -> 531 details |
 | `event-tracking.spec.ts` | Event Tracking SIL56 -> History -> 610 -> 615 (or 314), Event Tracking Standards Search -> 610 |
 | `projects-reports.spec.ts` | 525 Maintain Project, Reports |
@@ -86,7 +86,6 @@ in the report instead of failing.
 | `E2E_PROJECT_ID` | 520 search, 525 | Org Unit + Project Status defaults (or first options) |
 | `E2E_INBOX_STANDARDS_ID` | 205 opened directly | first inbox `Standards` row with Details |
 | `E2E_AMALGAMATION_ID` | 210 opened directly | first inbox `Amalgamate` row with Details |
-| `E2E_XML_SUBMISSION_ID` | XML submission detail | first row of the list |
 
 Selects with no default (Base on SIL67/510, Org Unit on 201/530, District on
 515) take their first option. Searches clear their saved criteria per page
@@ -101,8 +100,6 @@ update the target opening.
 |------|-------|--------------|---------|
 | `comments-attachments.spec.ts` comment | `E2E_WRITE_OPENING_ID` (never discovered), optional `E2E_COMMENT_TYPE` (default: first type other than STOCKING) | inserts one `SILVICULTURE_COMMENT` row ("E2E e2e-<suffix>") plus its `OPENING_COMMENT_LINK` row | deletes both in the same test; neither table is audited (no audit rows), only the id sequence advances |
 | `comments-attachments.spec.ts` attachment | `E2E_WRITE_OPENING_ID` | uploads a ~40-byte `e2e-<suffix>.txt` (virus-scanned), one `THE.OPENING_ATTACHMENT` row + one object-storage object | deletes the row; the object is removed after the delete commits; not audited |
-| `xml-validation.spec.ts` schema rejection | nothing | none: a `<notResults/>` file is refused with 422 before anything is stored | n/a |
-| `xml-validation.spec.ts` validation only | `E2E_XML_FILE` (a valid RESULTS XML the account may submit for: its client/district must match the account's grants) | no `THE` table changes (each opening is rolled back), but it takes a submission id, stores the submission record and original file in object storage (`xml-submissions/<id>/...`), lists as "(validation only)" in XML Submission and may e-mail the submitter | none possible from the UI; the record is labelled validation only |
 
 If a write test fails between add and delete, find the leftover by its
 `e2e-<base36 time>-<rand>` suffix (comment text / attachment description and

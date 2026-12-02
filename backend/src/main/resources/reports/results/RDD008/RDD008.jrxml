@@ -1,0 +1,569 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Created with Jaspersoft Studio version 6.16.0.final using JasperReports Library version 6.4.3  -->
+<!--
+  JCRS /JCRS/RESULTS/Reports/RDD008 (in-process port, docs/reports.md).
+  Query: SQRL_RSLT_RPT_PKG_M.RSLTRPT_RDD008_JR (nr-mof-db scripts/THE/PACKAGE_BODIES/V9.01162__SQRL_RSLT_RPT_PKG_M.sql) rewritten as plain SQL.
+  The SQRL_*_HUB_FUNC_PKG list splitters (JOIN TABLE(fc_x(list))) became $X{IN;column;list} on the
+  Collection prompts ($X clauses use ";" between tokens so a column expression may contain commas);
+  an empty list matches everything (legacy: no join). Other changes: LoggedInUser,
+  oracle_ref_cursor and the unused *_string parameters are gone (p_user_id = the engine P_USER_ID);
+  language="java"; layout unchanged.
+  Legacy bugs fixed (docs/reports.md "WP3 notes"): -All- picked with other org units / categories / management units
+  now means all (legacy: "-1" only when alone; "*" matched nothing); a picked region now selects its districts
+  (legacy compared the region number with admin_district_no: nothing); every picked TSA expands to its TSBs (legacy:
+  only the first, the next ones kept a leading blank); no VARCHAR2 buffer limits on the picked lists (legacy failed
+  with ORA-06502 on long selections); date ranges include the whole To day (legacy stopped at its midnight).
+  Kept: no ORDER BY, column set and labels.
+  Fixed: pm_management_unit (with TSB expansion) now filters both the inventory and the silviculture branch (legacy:
+  inventory branch only, without expansion; the silviculture join went into an overwritten v_sql).
+  Fixed: the procedure reads public synonym CWA_FOREST_COVER_LAYER_SP, which on TEST resolves to the view
+  THE.RSLT_FOREST_COVER_SPECIES (columns FCS_*), so legacy fails with ORA-00904; this port reads the base table
+  THE.FOREST_COVER_LAYER_SPECIES, which has the columns the procedure selects. Operator: OPERATOR prompt, value bound.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RDD008-RESULTS Forest Cover Tree Species Report" language="java" pageWidth="3330" pageHeight="600" orientation="Landscape" columnWidth="3290" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="1250fe70-f932-42e7-b1a4-f3866180f275">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="2468"/>
+	<property name="ireport.y" value="0"/>
+	<property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+	<property name="ireport.jasperserver.reportUnit" value="/JCRS/RESULTS/Reports/RDD008"/>
+	<property name="ireport.jasperserver.url" value="https://d1apps.cgi-dev.ca/int/nrsrs/"/>
+	<property name="ireport.jasperserver.user" value="jasperadmin"/>
+	<property name="com.jaspersoft.studio.report.unit.description" value="Provides listing of all tree species for all FC polygons if there is a requirement to have more than dominant 5 supplied in the Forest Cover Inventory and Silviculture Reports.  This report must be u sed with FC Inventory or Silvculture Reports."/>
+	<property name="com.jaspersoft.studio.report.description" value="Main jrxml"/>
+	<property name="com.jaspersoft.studio.unit." value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageHeight" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.topMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.bottomMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.leftMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.rightMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnSpacing" value="pixel"/>
+	<property name="ireport.jasperserver.report.resource" value="/JCRS/RESULTS/Reports/RDD008_M_files/RDD008_jrxml"/>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_user_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{P_USER_ID}]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RDD008"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_category" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_report_name" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RESULTS Forest Cover Inventory Report"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_org_unit" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_district" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_open_category" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_opening_status" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_disturbance_start_from_date" class="java.util.Date"/>
+	<parameter name="p_disturbance_start_to_date" class="java.util.Date"/>
+	<parameter name="pm_management_unit" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_tsb_ind" class="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_license_number" class="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_client_number" class="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_file_type" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_zone" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_subzone" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_variant" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_stocking_status" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_stocking_type" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_silv_reserve" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_silv_reserve_objective" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_site_index" class="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_site_index_operator" class="java.lang.String">
+		<defaultValueExpression><![CDATA["="]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_site_index_value" class="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_site_index" class="java.util.Collection" nestedType="java.lang.String">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_org_unit_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[($P{pm_org_unit} == null || $P{pm_org_unit}.isEmpty() || $P{pm_org_unit}.contains("-1")) ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_open_category_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[($P{pm_open_category} == null || $P{pm_open_category}.isEmpty() || $P{pm_open_category}.contains("*")) ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_management_unit_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[($P{pm_management_unit} == null || $P{pm_management_unit}.isEmpty() || $P{pm_management_unit}.contains("*")) ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_zone_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[($P{pm_zone} == null || $P{pm_zone}.isEmpty()) ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_subzone_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[($P{pm_subzone} == null || $P{pm_subzone}.isEmpty()) ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_variant_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[($P{pm_variant} == null || $P{pm_variant}.isEmpty()) ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<queryString language="sql">
+		<![CDATA[SELECT (SELECT global_name FROM global_name) as DB_NAME
+     , rfcs.forest_cover_id
+     , rfcs.forest_cover_layer_id
+     , rfcs.species_order
+     , rfcs.tree_species_code
+     , rfcs.tree_species_pct
+     , rfcs.avg_age
+     , rfcs.avg_height
+     , rfcs.entry_userid AS fcs_who_created
+     , rfcs.entry_timestamp AS fcs_when_created
+     , rfcs.update_userid AS fcs_who_updated
+     , rfcs.update_timestamp AS fcs_when_updated
+FROM THE.FOREST_COVER_LAYER_SPECIES rfcs
+WHERE rfcs.forest_cover_layer_id IN (SELECT forest_cover_layer_id FROM (
+    SELECT rfcip.i_forest_cover_layer_id
+         , rfcip.i1_forest_cover_layer_id
+         , rfcip.i2_forest_cover_layer_id
+         , rfcip.i3_forest_cover_layer_id
+         , rfcip.i4_forest_cover_layer_id
+    FROM THE.RSLT_FOREST_COVER_INV_POLY rfcip
+    JOIN THE.RSLT_OPENING_POLYGON rop ON rop.opening_id = rfcip.opening_id
+    JOIN THE.OPENING o ON rop.opening_id = o.opening_id
+    WHERE 1 = 1
+      -- pm_org_unit (admin district): nothing or -All- ('-1') picked = all; a picked region = its districts
+      AND ($P{pm_org_unit_all} = 'Y' OR o.admin_district_no IN (SELECT ou.org_unit_no FROM THE.ORG_UNIT ou
+           WHERE $X{IN;ou.org_unit_no;pm_org_unit} OR $X{IN;ou.rollup_region_no;pm_org_unit}))
+      AND $X{IN;o.geo_district_no;pm_district}
+      AND ($P{pm_open_category_all} = 'Y' OR $X{IN;rop.opening_category_code;pm_open_category})
+      AND $X{IN;rop.opening_status_code;pm_opening_status}
+      -- JOIN TABLE(sqrl_rslt_rpt_func_pkg.fc_forest_mgmt_unit(list)); with p_tsb_ind = 'Y' every picked TSA
+      -- ('xx-U') also brings its TSBs (type V, id LIKE first two chars || '%'). Nothing or -All- ('*') picked = all.
+      AND ($P{pm_management_unit_all} = 'Y'
+           OR $X{IN;NVL(rop.mgmt_unit_id,'NULL')||'-'||rop.mgmt_unit_type_code;pm_management_unit}
+           OR (NVL($P{p_tsb_ind}, 'N') = 'Y' AND rop.mgmt_unit_type_code = 'V'
+               AND EXISTS (SELECT 1 FROM THE.FOREST_MGMT_UNIT tsa
+                            WHERE tsa.mgmt_unit_type_code = 'V' AND tsa.mgmt_unit_id = rop.mgmt_unit_id
+                              AND EXISTS (SELECT 1 FROM THE.FOREST_MGMT_UNIT sel
+                                           WHERE sel.mgmt_unit_type_code = 'U'
+                                             AND $X{IN;NVL(sel.mgmt_unit_id,'NULL')||'-'||sel.mgmt_unit_type_code;pm_management_unit}
+                                             AND tsa.mgmt_unit_id LIKE SUBSTR(NVL(sel.mgmt_unit_id,'NULL')||'-'||sel.mgmt_unit_type_code,1,2)||'%'))))
+      AND $X{IN;rop.file_type_code;pm_file_type}
+      -- BEC lists: the code must be in BIOGEOCLIMATIC_CATALOGUE; zone/subzone compared case-insensitively (legacy UPPER)
+      AND ($P{pm_zone_all} = 'Y' OR UPPER(rop.generalized_bgc_zone_code) IN
+           (SELECT UPPER(bc.bec_zone_code) FROM THE.BIOGEOCLIMATIC_CATALOGUE bc WHERE $X{IN;bc.bec_zone_code;pm_zone}))
+      AND ($P{pm_subzone_all} = 'Y' OR UPPER(rop.generalized_bgc_subzone_code) IN
+           (SELECT UPPER(bc.subzone) FROM THE.BIOGEOCLIMATIC_CATALOGUE bc WHERE $X{IN;bc.subzone;pm_subzone}))
+      AND ($P{pm_variant_all} = 'Y' OR rop.generalized_bgc_variant IN
+           (SELECT bc.variant FROM THE.BIOGEOCLIMATIC_CATALOGUE bc WHERE $X{IN;bc.variant;pm_variant}))
+      AND ($P{p_client_number} IS NULL OR rop.client_number = $P{p_client_number})
+      AND ($P{p_license_number} IS NULL OR rop.forest_file_id = $P{p_license_number})
+      AND $X{IN;rfcip.stocking_status_code;pm_stocking_status}
+      AND $X{IN;rfcip.stocking_type_code;pm_stocking_type}
+      AND $X{IN;rfcip.silv_reserve_code;pm_silv_reserve}
+      AND $X{IN;rfcip.silv_reserve_objective_code;pm_silv_reserve_objective}
+      -- site_index_source_code IN (pm_site_index list)
+      AND $X{IN;rfcip.site_index_source_code;pm_site_index}
+      -- legacy pasted the operator; here it is the whitelisted OPERATOR prompt, the value is bound
+      AND ($P{p_site_index_value} IS NULL OR rfcip.site_index $P!{p_site_index_operator} $P{p_site_index_value})
+      AND ($P{p_disturbance_start_from_date} IS NULL OR rop.disturbance_start_date >= TRUNC(CAST($P{p_disturbance_start_from_date} AS DATE)))
+      AND ($P{p_disturbance_start_to_date} IS NULL OR rop.disturbance_start_date < TRUNC(CAST($P{p_disturbance_start_to_date} AS DATE)) + 1)
+    UNION ALL
+    SELECT rfcsp.s_forest_cover_layer_id
+         , rfcsp.s1_forest_cover_layer_id
+         , rfcsp.s2_forest_cover_layer_id
+         , rfcsp.s3_forest_cover_layer_id
+         , rfcsp.s4_forest_cover_layer_id
+    FROM THE.RSLT_FOREST_COVER_SILV_POLY rfcsp
+    JOIN THE.RSLT_OPENING_POLYGON rop ON rop.opening_id = rfcsp.opening_id
+    JOIN THE.OPENING o ON rop.opening_id = o.opening_id
+    WHERE 1 = 1
+      -- pm_org_unit (admin district): nothing or -All- ('-1') picked = all; a picked region = its districts
+      AND ($P{pm_org_unit_all} = 'Y' OR o.admin_district_no IN (SELECT ou.org_unit_no FROM THE.ORG_UNIT ou
+           WHERE $X{IN;ou.org_unit_no;pm_org_unit} OR $X{IN;ou.rollup_region_no;pm_org_unit}))
+      AND $X{IN;o.geo_district_no;pm_district}
+      AND ($P{pm_open_category_all} = 'Y' OR $X{IN;rop.opening_category_code;pm_open_category})
+      AND $X{IN;rop.opening_status_code;pm_opening_status}
+      -- JOIN TABLE(sqrl_rslt_rpt_func_pkg.fc_forest_mgmt_unit(list)); with p_tsb_ind = 'Y' every picked TSA
+      -- ('xx-U') also brings its TSBs (type V, id LIKE first two chars || '%'). Nothing or -All- ('*') picked = all.
+      AND ($P{pm_management_unit_all} = 'Y'
+           OR $X{IN;NVL(rop.mgmt_unit_id,'NULL')||'-'||rop.mgmt_unit_type_code;pm_management_unit}
+           OR (NVL($P{p_tsb_ind}, 'N') = 'Y' AND rop.mgmt_unit_type_code = 'V'
+               AND EXISTS (SELECT 1 FROM THE.FOREST_MGMT_UNIT tsa
+                            WHERE tsa.mgmt_unit_type_code = 'V' AND tsa.mgmt_unit_id = rop.mgmt_unit_id
+                              AND EXISTS (SELECT 1 FROM THE.FOREST_MGMT_UNIT sel
+                                           WHERE sel.mgmt_unit_type_code = 'U'
+                                             AND $X{IN;NVL(sel.mgmt_unit_id,'NULL')||'-'||sel.mgmt_unit_type_code;pm_management_unit}
+                                             AND tsa.mgmt_unit_id LIKE SUBSTR(NVL(sel.mgmt_unit_id,'NULL')||'-'||sel.mgmt_unit_type_code,1,2)||'%'))))
+      AND $X{IN;rop.file_type_code;pm_file_type}
+      -- BEC lists: the code must be in BIOGEOCLIMATIC_CATALOGUE; zone/subzone compared case-insensitively (legacy UPPER)
+      AND ($P{pm_zone_all} = 'Y' OR UPPER(rop.generalized_bgc_zone_code) IN
+           (SELECT UPPER(bc.bec_zone_code) FROM THE.BIOGEOCLIMATIC_CATALOGUE bc WHERE $X{IN;bc.bec_zone_code;pm_zone}))
+      AND ($P{pm_subzone_all} = 'Y' OR UPPER(rop.generalized_bgc_subzone_code) IN
+           (SELECT UPPER(bc.subzone) FROM THE.BIOGEOCLIMATIC_CATALOGUE bc WHERE $X{IN;bc.subzone;pm_subzone}))
+      AND ($P{pm_variant_all} = 'Y' OR rop.generalized_bgc_variant IN
+           (SELECT bc.variant FROM THE.BIOGEOCLIMATIC_CATALOGUE bc WHERE $X{IN;bc.variant;pm_variant}))
+      AND ($P{p_client_number} IS NULL OR rop.client_number = $P{p_client_number})
+      AND ($P{p_license_number} IS NULL OR rop.forest_file_id = $P{p_license_number})
+      AND $X{IN;rfcsp.stocking_status_code;pm_stocking_status}
+      AND $X{IN;rfcsp.stocking_type_code;pm_stocking_type}
+      AND $X{IN;rfcsp.silv_reserve_code;pm_silv_reserve}
+      AND $X{IN;rfcsp.silv_reserve_objective_code;pm_silv_reserve_objective}
+      -- site_index_source_code IN (pm_site_index list)
+      AND $X{IN;rfcsp.site_index_source_code;pm_site_index}
+      -- legacy pasted the operator; here it is the whitelisted OPERATOR prompt, the value is bound
+      AND ($P{p_site_index_value} IS NULL OR rfcsp.site_index $P!{p_site_index_operator} $P{p_site_index_value})
+      AND ($P{p_disturbance_start_from_date} IS NULL OR rop.disturbance_start_date >= TRUNC(CAST($P{p_disturbance_start_from_date} AS DATE)))
+      AND ($P{p_disturbance_start_to_date} IS NULL OR rop.disturbance_start_date < TRUNC(CAST($P{p_disturbance_start_to_date} AS DATE)) + 1)
+  ) vw
+  UNPIVOT (forest_cover_layer_id FOR id IN (i_forest_cover_layer_id, i1_forest_cover_layer_id, i2_forest_cover_layer_id, i3_forest_cover_layer_id, i4_forest_cover_layer_id)))]]>
+	</queryString>
+<field name="FOREST_COVER_ID" class="java.math.BigDecimal"/>
+	<field name="DB_NAME" class="java.lang.String"/>
+	<field name="FOREST_COVER_LAYER_ID" class="java.math.BigDecimal"/>
+	<field name="SPECIES_ORDER" class="java.math.BigDecimal"/>
+	<field name="TREE_SPECIES_CODE" class="java.lang.String"/>
+	<field name="TREE_SPECIES_PCT" class="java.math.BigDecimal"/>
+	<field name="AVG_AGE" class="java.math.BigDecimal"/>
+	<field name="AVG_HEIGHT" class="java.math.BigDecimal"/>
+	<field name="FCS_WHO_CREATED" class="java.lang.String"/>
+	<field name="FCS_WHEN_CREATED" class="java.util.Date"/>
+	<field name="FCS_WHO_UPDATED" class="java.lang.String"/>
+	<field name="FCS_WHEN_UPDATED" class="java.util.Date"/>
+	<title>
+		<band height="20">
+			<staticText>
+				<reportElement x="0" y="0" width="87" height="20" uuid="07a12711-db4a-454f-a86b-77ed6141d541"/>
+				<text><![CDATA[FOREST_COVER_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="87" y="0" width="87" height="20" uuid="6ab1e82b-b751-4d0b-a22e-72adef034650"/>
+				<text><![CDATA[FOREST_COVER_LAYER_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="174" y="0" width="87" height="20" uuid="3b726db8-8da3-490b-8170-2abdd2726558"/>
+				<text><![CDATA[SPECIES_ORDER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="261" y="0" width="87" height="20" uuid="ef34ed1b-2b29-44af-b45e-839fbf125d5d"/>
+				<text><![CDATA[TREE_SPECIES_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="348" y="0" width="87" height="20" uuid="fc0bc7e3-2d6f-4828-9ff8-7e4288977075"/>
+				<text><![CDATA[TREE_SPECIES_PCT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="435" y="0" width="87" height="20" uuid="9961f1b7-fc94-4efb-a414-825d274edd4c"/>
+				<text><![CDATA[AVG_AGE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="522" y="0" width="87" height="20" uuid="d8d52ad7-8d4a-4749-a19a-e29cb91b1f82"/>
+				<text><![CDATA[AVG_HEIGHT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="609" y="0" width="87" height="20" uuid="6a7de6e5-82a8-4086-babd-ce912ace7cc6"/>
+				<text><![CDATA[FCS_WHO_CREATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="696" y="0" width="87" height="20" uuid="cf800d71-1d52-4c1a-95e1-742fe6ce42ff"/>
+				<text><![CDATA[FCS_WHEN_CREATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="783" y="0" width="87" height="20" uuid="f20a184e-61cd-46ce-9215-9adfb20ece98"/>
+				<text><![CDATA[FCS_WHO_UPDATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="870" y="0" width="87" height="20" uuid="4c3ba174-c643-4e19-be40-1cff4675f084"/>
+				<text><![CDATA[FCS_WHEN_UPDATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="957" y="0" width="87" height="20" uuid="7b63da11-eb94-4f21-8791-0ea2ef17ac89"/>
+				<text><![CDATA[PM_ORG_UNIT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1044" y="0" width="87" height="20" uuid="f67603e0-5c14-417a-81f2-d58f3d7f2a0f"/>
+				<text><![CDATA[PM_DISTRICT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1131" y="0" width="87" height="20" uuid="2be88fbe-b1bb-47a0-a8e4-c513acb9cfd2"/>
+				<text><![CDATA[PM_OPEN_CATEGORY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1218" y="0" width="87" height="20" uuid="ce62a93a-3e75-4bea-aecc-3d8efe7457d6"/>
+				<text><![CDATA[PM_OPENING_STATUS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1305" y="0" width="87" height="20" uuid="1507dcf6-d0fb-4448-a902-7a7d2f5d92ec"/>
+				<text><![CDATA[P_DISTURBANCE_START_FROM_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1392" y="0" width="87" height="20" uuid="e89f36b2-51e7-4efe-9f24-d0381e3a371c"/>
+				<text><![CDATA[P_DISTURBANCE_START_TO_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1479" y="0" width="87" height="20" uuid="eaf0ad1a-d2f4-410e-99e5-ac7129d4bc18"/>
+				<text><![CDATA[PM_MANAGEMENT_UNIT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1566" y="0" width="87" height="20" uuid="e930847d-10eb-4687-b4af-29268053db81"/>
+				<text><![CDATA[P_TSB_IND]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1653" y="0" width="87" height="20" uuid="cc6bffec-ca5a-4114-bcf1-5925c9546c8c"/>
+				<text><![CDATA[P_LICENSE_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1740" y="0" width="87" height="20" uuid="416fb7b8-5639-49c7-beab-86bf21b2ae11"/>
+				<text><![CDATA[P_CLIENT_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1827" y="0" width="87" height="20" uuid="d84bbec0-3fe9-46a2-be7d-4daa40086f0c"/>
+				<text><![CDATA[PM_FILE_TYPE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1914" y="0" width="87" height="20" uuid="ba141511-7638-4e6e-a7c5-831696225b37"/>
+				<text><![CDATA[PM_ZONE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2001" y="0" width="87" height="20" uuid="b39f48a0-78e7-437b-ad97-c5ff555eff20"/>
+				<text><![CDATA[PM_SUBZONE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2088" y="0" width="87" height="20" uuid="476aa671-8914-46da-99e6-d9de4604a58b"/>
+				<text><![CDATA[PM_VARIANT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2175" y="0" width="87" height="20" uuid="e9dfd7d2-d94d-4da3-8d4d-f61c8227680b"/>
+				<text><![CDATA[PM_STOCKING_STATUS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2262" y="0" width="87" height="20" uuid="4323b78f-967e-48bb-979d-eeb558740b9d"/>
+				<text><![CDATA[PM_STOCKING_TYPE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2349" y="0" width="87" height="20" uuid="f8531b9b-c368-4ebb-9c03-42cd997b5a76"/>
+				<text><![CDATA[PM_SILV_RESERVE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2436" y="0" width="87" height="20" uuid="dcda10c9-38f3-4cf6-afc5-88d907cc2705"/>
+				<text><![CDATA[PM_SILV_RESERVE_OBJECTIVE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2523" y="0" width="87" height="20" uuid="df56b24c-9699-4c12-9ae0-a40707d61b3f"/>
+				<text><![CDATA[P_SITE_INDEX]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2610" y="0" width="87" height="20" uuid="961dda19-3ede-4528-bd6b-6159453e2d62"/>
+				<text><![CDATA[P_SITE_INDEX_OPERATOR]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2697" y="0" width="87" height="20" uuid="a3db6d03-5a33-4a83-9b74-1a222a07fcf3"/>
+				<text><![CDATA[P_SITE_INDEX_VALUE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2784" y="0" width="98" height="20" uuid="e0e7eaaf-6909-421f-acc4-b9ada1a0814a">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<text><![CDATA[DATE_PRINTED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2882" y="0" width="98" height="20" uuid="299eda49-6b6a-4546-87f4-1282de21a3d2">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<text><![CDATA[LOGON_USER_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2980" y="0" width="98" height="20" uuid="fbdd7025-5c89-4f72-a509-fc7d349d7ce9">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<text><![CDATA[V_DATABASE_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3078" y="0" width="98" height="20" uuid="1a263c19-75cd-42fb-94e3-39826ae0a247">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<text><![CDATA[REPORT_ID]]></text>
+			</staticText>
+		</band>
+	</title>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement x="0" y="0" width="87" height="20" uuid="67f8f0b2-b48d-49a9-83ba-956c21a2f8de"/>
+				<textFieldExpression><![CDATA[$F{FOREST_COVER_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="87" y="0" width="87" height="20" uuid="4c607ec7-a972-42d3-8547-d190ad772ba0"/>
+				<textFieldExpression><![CDATA[$F{FOREST_COVER_LAYER_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="174" y="0" width="87" height="20" uuid="2e042e51-9b69-4958-a0d3-0f5b65bceb72"/>
+				<textFieldExpression><![CDATA[$F{SPECIES_ORDER}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="261" y="0" width="87" height="20" uuid="f6fed309-38ff-4a68-963e-5f429c6fc41c"/>
+				<textFieldExpression><![CDATA[$F{TREE_SPECIES_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="348" y="0" width="87" height="20" uuid="11469d44-7682-45b5-b345-877d8642c7ba"/>
+				<textFieldExpression><![CDATA[$F{TREE_SPECIES_PCT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="435" y="0" width="87" height="20" uuid="c3b01462-72f2-4c53-b862-e36bb0809213"/>
+				<textFieldExpression><![CDATA[$F{AVG_AGE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="522" y="0" width="87" height="20" uuid="36b7f617-2a3d-466b-83d1-0316d32bc30d"/>
+				<textFieldExpression><![CDATA[$F{AVG_HEIGHT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="609" y="0" width="87" height="20" uuid="496814ca-ef12-4986-8b82-ed4fed6ea9bd"/>
+				<textFieldExpression><![CDATA[$F{FCS_WHO_CREATED}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="696" y="0" width="87" height="20" uuid="19fcaa07-ff87-4da7-8879-57244bc9c449"/>
+				<textFieldExpression><![CDATA[$F{FCS_WHEN_CREATED}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="783" y="0" width="87" height="20" uuid="9e7015a7-2e53-4197-940f-a4fa4fe02c05"/>
+				<textFieldExpression><![CDATA[$F{FCS_WHO_UPDATED}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="870" y="0" width="87" height="20" uuid="ad9f87ee-81b1-4c60-bafd-d3109cc7d2aa"/>
+				<textFieldExpression><![CDATA[$F{FCS_WHEN_UPDATED}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="957" y="0" width="87" height="20" uuid="e224db0a-479d-4f89-8345-10f95fc38879"/>
+				<textFieldExpression><![CDATA[""+$P{pm_org_unit}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1044" y="0" width="87" height="20" uuid="779667b2-4364-42f5-8ced-2c0ee0344a30"/>
+				<textFieldExpression><![CDATA[""+$P{pm_district}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1131" y="0" width="87" height="20" uuid="15a268fb-ac6e-4c39-bb64-b35096efda0f"/>
+				<textFieldExpression><![CDATA[""+$P{pm_open_category}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1218" y="0" width="87" height="20" uuid="52d75768-bf0e-435f-9f1c-3c2f2ba3a9cb"/>
+				<textFieldExpression><![CDATA[""+$P{pm_opening_status}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="1305" y="0" width="87" height="20" uuid="8eb9b427-717e-43c4-a1f3-94d2293a886e"/>
+				<textFieldExpression><![CDATA[$P{p_disturbance_start_from_date}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="1392" y="0" width="87" height="20" uuid="17fc4cfa-5ee6-47ce-a3d6-0cf2b495f345"/>
+				<textFieldExpression><![CDATA[$P{p_disturbance_start_to_date}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1479" y="0" width="87" height="20" uuid="80b84153-6936-48bc-a729-2c1458009097"/>
+				<textFieldExpression><![CDATA[""+$P{pm_management_unit}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1566" y="0" width="87" height="20" uuid="d0d17891-a1b4-416a-ada4-7f42541c16a5"/>
+				<textFieldExpression><![CDATA[$P{p_tsb_ind}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1653" y="0" width="87" height="20" uuid="f3eb5aa1-4e8d-481c-83d0-5155af89d771"/>
+				<textFieldExpression><![CDATA[$P{p_license_number}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1740" y="0" width="87" height="20" uuid="6158218b-f347-4a97-acde-be8c82e2138f"/>
+				<textFieldExpression><![CDATA[$P{p_client_number}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1827" y="0" width="87" height="20" uuid="1924966e-de00-4ff8-a88d-584e777f9467"/>
+				<textFieldExpression><![CDATA[""+$P{pm_file_type}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1914" y="0" width="87" height="20" uuid="59889aab-cd4c-4d14-b055-a33ed6b34da0"/>
+				<textFieldExpression><![CDATA[""+$P{pm_zone}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2001" y="0" width="87" height="20" uuid="d10e6f6b-4a66-434d-b137-2488af74263c"/>
+				<textFieldExpression><![CDATA[""+$P{pm_subzone}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2088" y="0" width="87" height="20" uuid="bd6d7e14-7de1-476f-a39e-f4eee36ebb06"/>
+				<textFieldExpression><![CDATA[""+$P{pm_variant}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2175" y="0" width="87" height="20" uuid="130c2a36-7b47-40d1-b906-df3f3dba7be3"/>
+				<textFieldExpression><![CDATA[""+$P{pm_stocking_status}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2262" y="0" width="87" height="20" uuid="b6b76391-e1a8-4194-851d-5816a1b6d9f5"/>
+				<textFieldExpression><![CDATA[""+$P{pm_stocking_type}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2349" y="0" width="87" height="20" uuid="157fddf2-e1b5-4a10-a9ab-0db29c8822db"/>
+				<textFieldExpression><![CDATA[""+$P{pm_silv_reserve}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2436" y="0" width="87" height="20" uuid="8d5e6c9a-75bc-47bb-b98d-06e2e56e98bb"/>
+				<textFieldExpression><![CDATA[""+$P{pm_silv_reserve_objective}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2523" y="0" width="87" height="20" uuid="91274d98-1f02-40e0-b5a9-8d0124986e49"/>
+				<textFieldExpression><![CDATA[""+$P{pm_site_index}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2610" y="0" width="87" height="20" uuid="7c4c14b7-bf30-428b-ba45-030cc235101a"/>
+				<textFieldExpression><![CDATA[$P{p_site_index_operator}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2697" y="0" width="87" height="20" uuid="065ece34-93dd-43bc-97bb-bf8586430f31"/>
+				<textFieldExpression><![CDATA[$P{p_site_index_value}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="2784" y="0" width="98" height="20" uuid="019031a5-bebc-4b0f-8e29-ca2f1f049973">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="2882" y="0" width="98" height="20" uuid="4d1988df-8621-4236-95db-96de48c584d1">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<textFieldExpression><![CDATA[$P{p_user_id}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="2980" y="0" width="98" height="20" uuid="de041161-c30b-4928-a7b1-fabc2282068f">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<textFieldExpression><![CDATA[$F{DB_NAME}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="3078" y="0" width="98" height="20" uuid="7ae2a59e-436b-49a0-aad6-d9da4b02fb70">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<textFieldExpression><![CDATA["RSLTExtract08"]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

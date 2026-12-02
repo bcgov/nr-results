@@ -1,6 +1,6 @@
 package ca.bc.gov.nrs.results.api.parity.sql;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -488,7 +488,7 @@ public final class DynamicSqlDriver implements AutoCloseable {
       return Clock.systemDefaultZone();
     }
     if (t == ObjectMapper.class) {
-      return new ObjectMapper().findAndRegisterModules();
+      return new ObjectMapper();
     }
     Value value = p.getAnnotation(Value.class);
     if (value != null) {

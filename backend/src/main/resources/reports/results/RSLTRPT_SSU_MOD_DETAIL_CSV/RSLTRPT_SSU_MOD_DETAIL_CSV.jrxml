@@ -1,0 +1,1518 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Port of JCRS /JCRS/RESULTS/Reports/RSLTRPT_SSU_MOD_DETAIL_CSV.rpt (RSLTExtract13, CSV), docs/legacy/screens.md "R Reports and printables"
+  (docs/reports.md). The legacy query called RSLTRPT_SSU_MOD_DETAIL_M
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02626__RSLTRPT_SSU_MOD_DETAIL_M.sql), a wrapper around the pipelined
+  RSLTRPT_SSU_MOD_DETAIL_PKG_M.RSLTRPT_SSU_MOD_DETAIL_TBLFN
+  (scripts/THE/PACKAGE_BODIES/V9.00907__RSLTRPT_SSU_MOD_DETAIL_PKG_M.sql). Its nested cursor loops
+  (opening -> event in range -> standards unit -> layer -> species, each level comparing the event's
+  STOCKING_*_ARCHIVE rows with the opening's previous archived event, found with LEAD over the event ids)
+  are rewritten as one set-based query: each level is a CTE keyed by the cursor parameters of the loop it
+  replaces, LEFT JOINs reproduce the "no child rows: pipe one row with the child columns null" branches, and
+  ROW_NUMBERs reproduce each cursor's ORDER BY so the rows come out in the pipelined order. Ties the legacy
+  cursors left unordered (e.g. two archive rows with the same STANDARDS_UNIT_ID in one event) get a fixed
+  tie-break. The SQRL_*_HUB_FUNC_PKG list splitters became $X{IN} on the P_*_LIST parameters (empty = all,
+  plus the code-table membership the splitters implied); CURRENT_SERVER is SYS_CONTEXT('USERENV','CON_NAME');
+  p_userid ($P{LoggedInUser}.getUsername()) is the engine's P_USER_ID. No licensee scoping: the legacy
+  procedure did not scope by user either. Layout and labels unchanged.
+  Legacy bugs fixed: the To event date is inclusive (legacy compared ENTRY_TIMESTAMP with midnight of that
+  day, leaving its events out); the cutting permit is upper-cased, as in the summary report (legacy only
+  trimmed it, so a lower-case entry found nothing).
+  Same query as RSLTRPT_SSU_MOD_DETAIL; this unit's prompts are the single-select P_OPEN_CATEGORY,
+  P_STATUS and P_AUDIT_ACTION_CODE ('*' = all), turned into the P_*_LIST parameters the query uses.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RSLTSU02-Stocking Standards Unit Modifications Detail Report (CSV)" language="java" pageWidth="6290" pageHeight="612" orientation="Landscape" columnWidth="6250" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="ad74ffa0-8253-48db-ada7-b4efb4b8e571">
+	<property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+	<property name="com.jaspersoft.studio.report.description" value="Main jrxml"/>
+	<style name="CSVHeader" forecolor="#000000" backcolor="#FFFFFF" rotation="Left" fontName="DejaVu Sans" fontSize="7" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+	<style name="CSVDetail" forecolor="#000000" backcolor="#FFFFFF" isBlankWhenNull="true" fontName="DejaVu Sans" fontSize="7" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_org_unit_no" class="java.lang.String"/>
+	<parameter name="p_client_number" class="java.lang.String"/>
+	<parameter name="p_client_locn" class="java.lang.String"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<parameter name="P_OPEN_CATEGORY" class="java.lang.String"/>
+	<parameter name="P_STATUS" class="java.lang.String"/>
+	<parameter name="P_LICENCE" class="java.lang.String"/>
+	<parameter name="P_CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<parameter name="P_AUDIT_ACTION_CODE" class="java.lang.String"/>
+	<parameter name="P_EVENT_FROM" class="java.lang.String"/>
+	<parameter name="P_EVENT_TO" class="java.lang.String"/>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RSLTRPT_SSU_MOD_DETAIL.rpt"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_org_unit" class="java.util.Collection"/>
+	<parameter name="pm_org_unit_string" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_org_unit} == null ? "" : $P{pm_org_unit}.toString().substring(1,$P{pm_org_unit}.toString().length()-1)]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_ORG_UNIT_LIST" class="java.util.Collection" isForPrompting="false">
+		<parameterDescription><![CDATA[pm_org_unit for $X{IN}; '-1' (-All-) or '*' alone means all, as RSLTRPT_SSU_MOD_DETAIL_M]]></parameterDescription>
+		<defaultValueExpression><![CDATA[($P{pm_org_unit} == null || $P{pm_org_unit}.isEmpty() || ($P{pm_org_unit}.size() == 1 && ("-1".equals(String.valueOf($P{pm_org_unit}.iterator().next()).trim()) || "*".equals(String.valueOf($P{pm_org_unit}.iterator().next()).trim())))) ? java.util.Collections.EMPTY_LIST : $P{pm_org_unit}]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_OPEN_CATEGORY_LIST" class="java.util.Collection" isForPrompting="false">
+		<parameterDescription><![CDATA[P_OPEN_CATEGORY as a list for the shared query; blank or '*' (-ALL-) means all]]></parameterDescription>
+		<defaultValueExpression><![CDATA[($P{P_OPEN_CATEGORY} == null || $P{P_OPEN_CATEGORY}.trim().isEmpty() || "*".equals($P{P_OPEN_CATEGORY}.trim())) ? java.util.Collections.EMPTY_LIST : java.util.Collections.singletonList($P{P_OPEN_CATEGORY}.trim())]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_STATUS_LIST" class="java.util.Collection" isForPrompting="false">
+		<parameterDescription><![CDATA[P_STATUS as a list for the shared query; blank or '*' (-ALL-) means all]]></parameterDescription>
+		<defaultValueExpression><![CDATA[($P{P_STATUS} == null || $P{P_STATUS}.trim().isEmpty() || "*".equals($P{P_STATUS}.trim())) ? java.util.Collections.EMPTY_LIST : java.util.Collections.singletonList($P{P_STATUS}.trim())]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_AUDIT_ACTION_LIST" class="java.util.Collection" isForPrompting="false">
+		<parameterDescription><![CDATA[P_AUDIT_ACTION_CODE as a list for the shared query; blank or '*' (-ALL-) means all]]></parameterDescription>
+		<defaultValueExpression><![CDATA[($P{P_AUDIT_ACTION_CODE} == null || $P{P_AUDIT_ACTION_CODE}.trim().isEmpty() || "*".equals($P{P_AUDIT_ACTION_CODE}.trim())) ? java.util.Collections.EMPTY_LIST : java.util.Collections.singletonList($P{P_AUDIT_ACTION_CODE}.trim())]]></defaultValueExpression>
+	</parameter>
+	<queryString language="sql">
+		<![CDATA[WITH
+op AS (
+  SELECT DISTINCT
+         vot.org_unit_name, vot.client_name, vot.client_number, vot.client_locn_code, vot.licensee_opening_id,
+         vot.opening, vot.opening_id, vot.open_category_code, vot.opening_status_code, vot.forest_file_id,
+         vot.cutting_permit_id, vot.timber_mark, vot.cut_block_id
+    FROM the.v_opening_tenure vot
+    JOIN the.org_unit org ON vot.admin_district_no = org.org_unit_no
+    JOIN the.stocking_event_history seh ON seh.opening_id = vot.opening_id
+   WHERE $X{IN, vot.admin_district_no, P_ORG_UNIT_LIST}
+     AND $X{IN, vot.open_category_code, P_OPEN_CATEGORY_LIST}
+     AND (vot.open_category_code IS NULL OR vot.open_category_code IN (SELECT occ.open_category_code FROM the.open_category_code occ))
+     AND $X{IN, vot.opening_status_code, P_STATUS_LIST}
+     AND (vot.opening_status_code IS NULL OR vot.opening_status_code IN (SELECT osc.opening_status_code FROM the.opening_status_code osc))
+     AND $X{IN, seh.results_audit_action_code, P_AUDIT_ACTION_LIST}
+     AND seh.results_audit_action_code IN (SELECT rac.results_audit_action_code FROM the.results_audit_action_code rac)
+     AND (TRIM($P{p_client_number}) IS NULL OR vot.client_number = $P{p_client_number})
+     AND (TRIM($P{p_client_locn}) IS NULL OR vot.client_locn_code = $P{p_client_locn})
+     AND (TRIM($P{p_opening_id}) IS NULL OR vot.opening_id = TO_NUMBER($P{p_opening_id}))
+     AND (TRIM($P{P_LICENCE}) IS NULL OR vot.forest_file_id = UPPER($P{P_LICENCE}))
+     AND (TRIM($P{P_CUTTING_PERMIT_ID}) IS NULL OR TRIM($P{P_CUTTING_PERMIT_ID}) = '*'
+          OR vot.cutting_permit_id = UPPER(TRIM($P{P_CUTTING_PERMIT_ID})))
+     AND seh.entry_timestamp >= NVL(TO_DATE(TRIM($P{P_EVENT_FROM}), 'YYYY-MM-DD'), DATE '0001-01-01')
+     AND seh.entry_timestamp < NVL(TO_DATE(TRIM($P{P_EVENT_TO}), 'YYYY-MM-DD') + 1, DATE '9999-12-31')
+),
+opn AS (
+  SELECT op.*,
+         ROW_NUMBER() OVER (ORDER BY op.opening_id, op.forest_file_id, op.cutting_permit_id, op.cut_block_id,
+                                     op.timber_mark, op.client_number, op.client_locn_code) AS op_seq
+    FROM op
+),
+prev_events AS (
+  SELECT LEAD(seh.stocking_event_history_id) OVER (PARTITION BY seh.opening_id ORDER BY seh.stocking_event_history_id) AS cur_event_lookup,
+         seh.stocking_event_history_id AS prev_event_id,
+         seh.opening_amendment_id AS prev_opening_amendment_id,
+         seh.opening_amendment_number AS prev_opening_amendment_number,
+         seh.entry_timestamp AS prev_entry_timestamp,
+         seh.results_audit_action_code AS prev_audit_action_code,
+         rac.description AS prev_description,
+         (SELECT COUNT(ssua.stocking_standard_unit_id) FROM the.stocking_standard_unit_archive ssua
+           WHERE ssua.stocking_event_history_id = seh.stocking_event_history_id) AS prev_num_sus,
+         (SELECT SUM(ssua.net_area) FROM the.stocking_standard_unit_archive ssua
+           WHERE ssua.stocking_event_history_id = seh.stocking_event_history_id) AS prev_total_nar,
+         seh.results_submission_id AS prev_results_id,
+         seh.submitted_userid AS prev_submitted_userid,
+         oah.app_ent_by_userid AS prev_app_ent_by,
+         oah.approve_date AS prev_approve_date
+    FROM the.stocking_event_history seh
+    JOIN the.results_audit_action_code rac ON seh.results_audit_action_code = rac.results_audit_action_code
+    LEFT JOIN the.opening_amendment_history oah
+      ON seh.opening_amendment_number = oah.opening_amendment_number AND seh.opening_id = oah.opening_id
+   WHERE seh.opening_id IN (SELECT op.opening_id FROM op)
+),
+cur_events AS (
+  SELECT seh1.opening_id AS event_opening_id,
+         seh1.stocking_event_history_id AS cur_event_id,
+         seh1.opening_amendment_id AS cur_opening_amendment_id,
+         seh1.opening_amendment_number AS cur_opening_amendment_number,
+         seh1.entry_timestamp AS cur_entry_timestamp,
+         seh1.results_audit_action_code AS cur_audit_action_code,
+         rac1.description AS cur_description,
+         (SELECT COUNT(ssua.stocking_standard_unit_id) FROM the.stocking_standard_unit_archive ssua
+           WHERE ssua.stocking_event_history_id = seh1.stocking_event_history_id) AS cur_num_sus,
+         (SELECT SUM(ssua.net_area) FROM the.stocking_standard_unit_archive ssua
+           WHERE ssua.stocking_event_history_id = seh1.stocking_event_history_id) AS cur_total_nar,
+         seh1.results_submission_id AS cur_results_id,
+         seh1.submitted_userid AS cur_submitted_userid,
+         oah1.app_ent_by_userid AS cur_app_ent_by,
+         oah1.approve_date AS cur_approve_date
+    FROM the.stocking_event_history seh1
+    JOIN the.results_audit_action_code rac1 ON seh1.results_audit_action_code = rac1.results_audit_action_code
+    LEFT JOIN the.opening_amendment_history oah1
+      ON seh1.opening_amendment_number = oah1.opening_amendment_number AND seh1.opening_id = oah1.opening_id
+   WHERE $X{IN, seh1.results_audit_action_code, P_AUDIT_ACTION_LIST}
+     AND seh1.entry_timestamp >= NVL(TO_DATE(TRIM($P{P_EVENT_FROM}), 'YYYY-MM-DD'), DATE '0001-01-01')
+     AND seh1.entry_timestamp < NVL(TO_DATE(TRIM($P{P_EVENT_TO}), 'YYYY-MM-DD') + 1, DATE '9999-12-31')
+     AND seh1.opening_id IN (SELECT op.opening_id FROM op)
+),
+ev AS (
+  SELECT (SELECT COUNT(DISTINCT ssua.stocking_standard_unit_id) FROM the.stocking_standard_unit_archive ssua
+           WHERE ssua.stocking_event_history_id IN (c.cur_event_id, p.prev_event_id)) AS event_num_sus,
+         c.*, p.*,
+         NVL(p.prev_event_id, -1) AS kprev,
+         ROW_NUMBER() OVER (PARTITION BY c.event_opening_id
+                            ORDER BY c.cur_entry_timestamp DESC, c.cur_event_id DESC, p.prev_event_id) AS ev_seq
+    FROM cur_events c
+    LEFT JOIN prev_events p ON c.cur_event_id = p.cur_event_lookup
+),
+evk AS (
+  SELECT DISTINCT ev.event_opening_id AS opening_id, ev.cur_event_id, ev.prev_event_id, ev.kprev FROM ev
+),
+suids AS (
+  SELECT DISTINCT k.opening_id, k.cur_event_id, k.kprev, ssua.standards_unit_id
+    FROM evk k
+    JOIN the.stocking_standard_unit_archive ssua
+      ON ssua.opening_id = k.opening_id AND ssua.stocking_event_history_id IN (k.cur_event_id, k.prev_event_id)
+),
+cur_sus AS (
+  SELECT ssua1.opening_id, ssua1.stocking_event_history_id AS seh_id,
+         ssua1.stocking_standard_unit_id AS cur_ssu_id,
+         ssua1.standards_unit_id AS cur_su_id,
+         ssua1.standards_regime_id AS cur_regime_id,
+         ssua1.net_area AS cur_net_area,
+         ssua1.max_allow_soil_disturbance_pct AS cur_max_sd_pct,
+         ssua1.regen_obligation_ind AS cur_regen_oblig,
+         ssua1.regen_delay_offset_yrs AS cur_regen_delay,
+         ssua1.no_regen_early_offset_yrs AS cur_no_regen_early_offset,
+         ssua1.no_regen_late_offset_yrs AS cur_no_regen_late_offset,
+         ssua1.free_growing_early_offset_yrs AS cur_early_fg_offset,
+         ssua1.free_growing_late_offset_yrs AS cur_late_fg_offset,
+         ssua1.amendment_rationale_comment AS cur_rationale,
+         sr1.standards_regime_name AS cur_regime_name,
+         sr1.standards_objective AS cur_stds_objective,
+         sr1.geographic_description AS cur_geographic,
+         sr1.expiry_date AS cur_expiry,
+         sea1.bgc_zone_code AS cur_bgc_zone_code,
+         sea1.bgc_subzone_code AS cur_bgc_subzone_code,
+         sea1.bgc_variant AS cur_bgc_variant,
+         sea1.bgc_phase AS cur_bgc_phase,
+         sea1.bec_site_series AS cur_bec_site_series,
+         sea1.bec_site_type AS cur_bec_site_type,
+         sea1.bec_seral AS cur_bec_seral,
+         (SELECT COUNT(*) FROM the.stocking_layer_archive sla
+           WHERE sla.opening_id = ssua1.opening_id AND sla.stocking_standard_unit_id = ssua1.stocking_standard_unit_id
+             AND sla.stocking_event_history_id = ssua1.stocking_event_history_id) AS cur_su_num_layers
+    FROM the.stocking_standard_unit_archive ssua1
+    LEFT JOIN the.standards_regime sr1 ON ssua1.standards_regime_id = sr1.standards_regime_id
+    LEFT JOIN the.stocking_ecology_archive sea1
+      ON ssua1.stocking_event_history_id = sea1.stocking_event_history_id
+     AND ssua1.stocking_standard_unit_id = sea1.stocking_standard_unit_id
+   WHERE (ssua1.opening_id, ssua1.stocking_event_history_id) IN (SELECT k.opening_id, k.cur_event_id FROM evk k)
+),
+prev_sus AS (
+  SELECT ssua2.opening_id, ssua2.stocking_event_history_id AS seh_id,
+         ssua2.stocking_standard_unit_id AS prev_ssu_id,
+         ssua2.standards_unit_id AS prev_su_id,
+         ssua2.standards_regime_id AS prev_regime_id,
+         ssua2.net_area AS prev_net_area,
+         ssua2.max_allow_soil_disturbance_pct AS prev_max_sd_pct,
+         ssua2.regen_obligation_ind AS prev_regen_oblig,
+         ssua2.regen_delay_offset_yrs AS prev_regen_delay,
+         ssua2.no_regen_early_offset_yrs AS prev_no_regen_early_offset,
+         ssua2.no_regen_late_offset_yrs AS prev_no_regen_late_offset,
+         ssua2.free_growing_early_offset_yrs AS prev_early_fg_offset,
+         ssua2.free_growing_late_offset_yrs AS prev_late_fg_offset,
+         ssua2.amendment_rationale_comment AS prev_rationale,
+         sr2.standards_regime_name AS prev_regime_name,
+         sr2.standards_objective AS prev_stds_objective,
+         sr2.geographic_description AS prev_geographic,
+         sr2.expiry_date AS prev_expiry,
+         sea2.bgc_zone_code AS prev_bgc_zone_code,
+         sea2.bgc_subzone_code AS prev_bgc_subzone_code,
+         sea2.bgc_variant AS prev_bgc_variant,
+         sea2.bgc_phase AS prev_bgc_phase,
+         sea2.bec_site_series AS prev_bec_site_series,
+         sea2.bec_site_type AS prev_bec_site_type,
+         sea2.bec_seral AS prev_bec_seral,
+         (SELECT COUNT(*) FROM the.stocking_layer_archive sla
+           WHERE sla.opening_id = ssua2.opening_id AND sla.stocking_standard_unit_id = ssua2.stocking_standard_unit_id
+             AND sla.stocking_event_history_id = ssua2.stocking_event_history_id) AS prev_su_num_layers
+    FROM the.stocking_standard_unit_archive ssua2
+    LEFT JOIN the.standards_regime sr2 ON ssua2.standards_regime_id = sr2.standards_regime_id
+    LEFT JOIN the.stocking_ecology_archive sea2
+      ON ssua2.stocking_event_history_id = sea2.stocking_event_history_id
+     AND ssua2.stocking_standard_unit_id = sea2.stocking_standard_unit_id
+   WHERE (ssua2.opening_id, ssua2.stocking_event_history_id) IN (SELECT k.opening_id, k.prev_event_id FROM evk k)
+),
+su AS (
+  SELECT /*+ MATERIALIZE */ s.opening_id, s.cur_event_id, s.kprev,
+         NVL(c.cur_ssu_id, p.prev_ssu_id) AS stocking_standards_unit_id,
+         s.standards_unit_id,
+         c.cur_regime_id, c.cur_net_area, c.cur_max_sd_pct, c.cur_regen_oblig, c.cur_regen_delay,
+         c.cur_no_regen_early_offset, c.cur_no_regen_late_offset, c.cur_early_fg_offset, c.cur_late_fg_offset,
+         c.cur_rationale, c.cur_regime_name, c.cur_stds_objective, c.cur_geographic, c.cur_expiry,
+         c.cur_bgc_zone_code, c.cur_bgc_subzone_code, c.cur_bgc_variant, c.cur_bgc_phase,
+         c.cur_bec_site_series, c.cur_bec_site_type, c.cur_bec_seral, c.cur_su_num_layers,
+         p.prev_regime_id, p.prev_net_area, p.prev_max_sd_pct, p.prev_regen_oblig, p.prev_regen_delay,
+         p.prev_no_regen_early_offset, p.prev_no_regen_late_offset, p.prev_early_fg_offset, p.prev_late_fg_offset,
+         p.prev_rationale, p.prev_regime_name, p.prev_stds_objective, p.prev_geographic, p.prev_expiry,
+         p.prev_bgc_zone_code, p.prev_bgc_subzone_code, p.prev_bgc_variant, p.prev_bgc_phase,
+         p.prev_bec_site_series, p.prev_bec_site_type, p.prev_bec_seral, p.prev_su_num_layers,
+         ROW_NUMBER() OVER (PARTITION BY s.opening_id, s.cur_event_id, s.kprev
+                            ORDER BY s.standards_unit_id, c.cur_ssu_id DESC, p.prev_ssu_id DESC) AS su_seq
+    FROM suids s
+    LEFT JOIN cur_sus c
+      ON c.opening_id = s.opening_id AND c.seh_id = s.cur_event_id AND c.cur_su_id = s.standards_unit_id
+    LEFT JOIN prev_sus p
+      ON p.opening_id = s.opening_id AND p.seh_id = s.kprev AND p.prev_su_id = s.standards_unit_id
+),
+suk AS (
+  SELECT DISTINCT su.opening_id, su.stocking_standards_unit_id AS ssu_id, su.cur_event_id, su.kprev
+    FROM su WHERE su.stocking_standards_unit_id IS NOT NULL
+),
+layers AS (
+  SELECT DISTINCT k.opening_id, k.ssu_id, k.cur_event_id, k.kprev, sla.stocking_layer_code, slc.description
+    FROM suk k
+    JOIN the.stocking_layer_archive sla
+      ON sla.opening_id = k.opening_id AND sla.stocking_standard_unit_id = k.ssu_id
+     AND sla.stocking_event_history_id IN (k.cur_event_id, k.kprev)
+    JOIN the.stocking_layer_code slc ON sla.stocking_layer_code = slc.stocking_layer_code
+),
+lay AS (
+  SELECT /*+ MATERIALIZE */ l.opening_id, l.ssu_id, l.cur_event_id, l.kprev, l.stocking_layer_code, l.description,
+         cl.stocking_layer_id AS cur_layer_id,
+         cl.target_stocking AS cur_target_stocking,
+         cl.min_horizontal_distance AS cur_min_horizontal,
+         cl.min_pref_stocking_standard AS cur_min_pref,
+         cl.min_stocking_standard AS cur_min_well_spaced,
+         cl.residual_basal_area AS cur_min_residual_ba,
+         cl.min_post_spacing AS cur_min_post_spacing,
+         cl.max_post_spacing AS cur_max_post_spacing,
+         cl.max_conifer AS cur_max_conifer,
+         CASE WHEN cl.stocking_layer_id IS NOT NULL
+              THEN cl.hght_relative_to_comp || ' ' || cl.tree_size_unit_code END AS cur_relheight,
+         pl.stocking_layer_id AS prev_layer_id,
+         pl.target_stocking AS prev_target_stocking,
+         pl.min_horizontal_distance AS prev_min_horizontal,
+         pl.min_pref_stocking_standard AS prev_min_pref,
+         pl.min_stocking_standard AS prev_min_well_spaced,
+         pl.residual_basal_area AS prev_min_residual_ba,
+         pl.min_post_spacing AS prev_min_post_spacing,
+         pl.max_post_spacing AS prev_max_post_spacing,
+         pl.max_conifer AS prev_max_conifer,
+         CASE WHEN pl.stocking_layer_id IS NOT NULL
+              THEN pl.hght_relative_to_comp || ' ' || pl.tree_size_unit_code END AS prev_relheight,
+         ROW_NUMBER() OVER (PARTITION BY l.opening_id, l.ssu_id, l.cur_event_id, l.kprev
+                            ORDER BY CASE WHEN l.stocking_layer_code = 'I' THEN '0' ELSE l.stocking_layer_code END,
+                                     cl.stocking_layer_id, pl.stocking_layer_id) AS lay_seq
+    FROM layers l
+    LEFT JOIN the.stocking_layer_archive cl
+      ON cl.opening_id = l.opening_id AND cl.stocking_standard_unit_id = l.ssu_id
+     AND cl.stocking_event_history_id = l.cur_event_id AND cl.stocking_layer_code = l.stocking_layer_code
+    LEFT JOIN the.stocking_layer_archive pl
+      ON pl.opening_id = l.opening_id AND pl.stocking_standard_unit_id = l.ssu_id
+     AND pl.stocking_event_history_id = l.kprev AND pl.stocking_layer_code = l.stocking_layer_code
+),
+lk AS (
+  SELECT DISTINCT lay.ssu_id, lay.cur_event_id, lay.kprev, lay.cur_layer_id, lay.prev_layer_id,
+         NVL(lay.cur_layer_id, -1) AS kcl, NVL(lay.prev_layer_id, -1) AS kpl
+    FROM lay
+),
+cur_species AS (
+  SELECT k.ssu_id, k.cur_event_id, k.kprev, k.kcl, k.kpl,
+         slsa.preferred_ind, slsa.silv_tree_species_code AS species_code,
+         slsa.silv_tree_species_code || '-' || stsc.description AS display, slsa.min_height
+    FROM lk k
+    JOIN the.stocking_layer_species_archive slsa
+      ON slsa.stocking_layer_id = k.cur_layer_id AND slsa.stocking_standard_unit_id = k.ssu_id
+     AND slsa.stocking_event_history_id = k.cur_event_id
+    JOIN the.silv_tree_species_code stsc ON slsa.silv_tree_species_code = stsc.silv_tree_species_code
+   WHERE slsa.preferred_ind IN ('Y', 'N')
+),
+prev_species AS (
+  SELECT k.ssu_id, k.cur_event_id, k.kprev, k.kcl, k.kpl,
+         slsa.preferred_ind, slsa.silv_tree_species_code AS species_code,
+         slsa.silv_tree_species_code || '-' || stsc.description AS display, slsa.min_height
+    FROM lk k
+    JOIN the.stocking_layer_species_archive slsa
+      ON slsa.stocking_layer_id = k.prev_layer_id AND slsa.stocking_standard_unit_id = k.ssu_id
+     AND slsa.stocking_event_history_id = k.kprev
+    JOIN the.silv_tree_species_code stsc ON slsa.silv_tree_species_code = stsc.silv_tree_species_code
+   WHERE slsa.preferred_ind IN ('Y', 'N')
+),
+sp_union AS (
+  SELECT DISTINCT NVL(c.ssu_id, p.ssu_id) AS ssu_id, NVL(c.cur_event_id, p.cur_event_id) AS cur_event_id,
+         NVL(c.kprev, p.kprev) AS kprev, NVL(c.kcl, p.kcl) AS kcl, NVL(c.kpl, p.kpl) AS kpl,
+         NVL(c.preferred_ind, p.preferred_ind) AS species_preferred_ind,
+         NVL(c.species_code, p.species_code) AS species_code,
+         c.display AS species_cur_display, p.display AS species_prev_display,
+         c.min_height AS species_cur_min_height, p.min_height AS species_prev_min_height
+    FROM cur_species c
+    FULL OUTER JOIN prev_species p
+      ON p.ssu_id = c.ssu_id AND p.cur_event_id = c.cur_event_id AND p.kprev = c.kprev
+     AND p.kcl = c.kcl AND p.kpl = c.kpl
+     AND p.preferred_ind = c.preferred_ind AND p.species_code = c.species_code
+),
+sp AS (
+  SELECT /*+ MATERIALIZE */ u.*,
+         ROW_NUMBER() OVER (PARTITION BY u.ssu_id, u.cur_event_id, u.kprev, u.kcl, u.kpl
+                            ORDER BY u.species_preferred_ind DESC, u.species_code, u.species_cur_display,
+                                     u.species_prev_display, u.species_cur_min_height, u.species_prev_min_height) AS sp_seq
+    FROM sp_union u
+)
+SELECT SYS_CONTEXT('USERENV', 'CON_NAME') AS db_name,
+       $P{P_USER_ID} AS logon_userid,
+       opn.org_unit_name, opn.client_name, opn.client_number, opn.client_locn_code, opn.licensee_opening_id,
+       opn.opening, opn.opening_id, opn.open_category_code, opn.opening_status_code, opn.forest_file_id,
+       opn.cutting_permit_id, opn.timber_mark, opn.cut_block_id,
+       ev.event_num_sus, ev.cur_opening_amendment_id, ev.cur_opening_amendment_number, ev.cur_event_id,
+       ev.cur_entry_timestamp, ev.cur_audit_action_code, ev.cur_description, ev.cur_num_sus, ev.cur_total_nar,
+       ev.cur_results_id, ev.cur_submitted_userid, ev.cur_app_ent_by, ev.cur_approve_date,
+       ev.prev_opening_amendment_id, ev.prev_opening_amendment_number, ev.prev_event_id, ev.prev_entry_timestamp,
+       ev.prev_audit_action_code, ev.prev_description, ev.prev_num_sus, ev.prev_total_nar, ev.prev_results_id,
+       ev.prev_submitted_userid, ev.prev_app_ent_by, ev.prev_approve_date,
+       su.stocking_standards_unit_id, su.standards_unit_id,
+       su.cur_regime_id, su.cur_net_area, su.cur_max_sd_pct, su.cur_regen_oblig, su.cur_regen_delay,
+       su.cur_no_regen_early_offset, su.cur_no_regen_late_offset, su.cur_early_fg_offset, su.cur_late_fg_offset,
+       su.cur_rationale, su.cur_regime_name, su.cur_stds_objective, su.cur_geographic, su.cur_expiry,
+       su.cur_bgc_zone_code, su.cur_bgc_subzone_code, su.cur_bgc_variant, su.cur_bgc_phase,
+       su.cur_bec_site_series, su.cur_bec_site_type, su.cur_bec_seral, su.cur_su_num_layers,
+       su.prev_regime_id, su.prev_net_area, su.prev_max_sd_pct, su.prev_regen_oblig, su.prev_regen_delay,
+       su.prev_no_regen_early_offset, su.prev_no_regen_late_offset, su.prev_early_fg_offset, su.prev_late_fg_offset,
+       su.prev_rationale, su.prev_regime_name, su.prev_stds_objective, su.prev_geographic, su.prev_expiry,
+       su.prev_bgc_zone_code, su.prev_bgc_subzone_code, su.prev_bgc_variant, su.prev_bgc_phase,
+       su.prev_bec_site_series, su.prev_bec_site_type, su.prev_bec_seral, su.prev_su_num_layers,
+       lay.stocking_layer_code, lay.description,
+       lay.cur_layer_id, lay.cur_target_stocking, lay.cur_min_horizontal, lay.cur_min_pref, lay.cur_min_well_spaced,
+       lay.cur_min_residual_ba, lay.cur_min_post_spacing, lay.cur_max_post_spacing, lay.cur_max_conifer, lay.cur_relheight,
+       lay.prev_layer_id, lay.prev_target_stocking, lay.prev_min_horizontal, lay.prev_min_pref, lay.prev_min_well_spaced,
+       lay.prev_min_residual_ba, lay.prev_min_post_spacing, lay.prev_max_post_spacing, lay.prev_max_conifer, lay.prev_relheight,
+       sp.species_preferred_ind, sp.species_code, sp.species_cur_display, sp.species_prev_display,
+       sp.species_cur_min_height, sp.species_prev_min_height
+  FROM opn
+  JOIN ev ON ev.event_opening_id = opn.opening_id
+  LEFT JOIN su ON su.opening_id = ev.event_opening_id AND su.cur_event_id = ev.cur_event_id AND su.kprev = ev.kprev
+  LEFT JOIN lay ON lay.opening_id = su.opening_id AND lay.ssu_id = su.stocking_standards_unit_id
+               AND lay.cur_event_id = su.cur_event_id AND lay.kprev = su.kprev
+  LEFT JOIN sp ON sp.ssu_id = lay.ssu_id AND sp.cur_event_id = lay.cur_event_id AND sp.kprev = lay.kprev
+              AND sp.kcl = NVL(lay.cur_layer_id, -1) AND sp.kpl = NVL(lay.prev_layer_id, -1)
+ ORDER BY opn.op_seq, ev.ev_seq, su.su_seq, lay.lay_seq, sp.sp_seq]]>
+	</queryString>
+	<field name="DB_NAME" class="java.lang.String"/>
+	<field name="LOGON_USERID" class="java.lang.String"/>
+	<field name="ORG_UNIT_NAME" class="java.lang.String"/>
+	<field name="CLIENT_NAME" class="java.lang.String"/>
+	<field name="CLIENT_NUMBER" class="java.lang.String"/>
+	<field name="CLIENT_LOCN_CODE" class="java.lang.String"/>
+	<field name="LICENSEE_OPENING_ID" class="java.lang.String"/>
+	<field name="OPENING" class="java.lang.String"/>
+	<field name="OPENING_ID" class="java.math.BigDecimal"/>
+	<field name="OPEN_CATEGORY_CODE" class="java.lang.String"/>
+	<field name="OPENING_STATUS_CODE" class="java.lang.String"/>
+	<field name="FOREST_FILE_ID" class="java.lang.String"/>
+	<field name="CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<field name="TIMBER_MARK" class="java.lang.String"/>
+	<field name="CUT_BLOCK_ID" class="java.lang.String"/>
+	<field name="EVENT_NUM_SUS" class="java.math.BigDecimal"/>
+	<field name="CUR_OPENING_AMENDMENT_ID" class="java.math.BigDecimal"/>
+	<field name="CUR_OPENING_AMENDMENT_NUMBER" class="java.math.BigDecimal"/>
+	<field name="CUR_EVENT_ID" class="java.math.BigDecimal"/>
+	<field name="CUR_ENTRY_TIMESTAMP" class="java.sql.Timestamp"/>
+	<field name="CUR_AUDIT_ACTION_CODE" class="java.lang.String"/>
+	<field name="CUR_DESCRIPTION" class="java.lang.String"/>
+	<field name="CUR_NUM_SUS" class="java.math.BigDecimal"/>
+	<field name="CUR_TOTAL_NAR" class="java.math.BigDecimal"/>
+	<field name="CUR_RESULTS_ID" class="java.math.BigDecimal"/>
+	<field name="CUR_SUBMITTED_USERID" class="java.lang.String"/>
+	<field name="CUR_APP_ENT_BY" class="java.lang.String"/>
+	<field name="CUR_APPROVE_DATE" class="java.sql.Timestamp"/>
+	<field name="PREV_OPENING_AMENDMENT_ID" class="java.math.BigDecimal"/>
+	<field name="PREV_OPENING_AMENDMENT_NUMBER" class="java.math.BigDecimal"/>
+	<field name="PREV_EVENT_ID" class="java.math.BigDecimal"/>
+	<field name="PREV_ENTRY_TIMESTAMP" class="java.sql.Timestamp"/>
+	<field name="PREV_AUDIT_ACTION_CODE" class="java.lang.String"/>
+	<field name="PREV_DESCRIPTION" class="java.lang.String"/>
+	<field name="PREV_NUM_SUS" class="java.math.BigDecimal"/>
+	<field name="PREV_TOTAL_NAR" class="java.math.BigDecimal"/>
+	<field name="PREV_RESULTS_ID" class="java.math.BigDecimal"/>
+	<field name="PREV_SUBMITTED_USERID" class="java.lang.String"/>
+	<field name="PREV_APP_ENT_BY" class="java.lang.String"/>
+	<field name="PREV_APPROVE_DATE" class="java.sql.Timestamp"/>
+	<field name="STOCKING_STANDARDS_UNIT_ID" class="java.math.BigDecimal"/>
+	<field name="STANDARDS_UNIT_ID" class="java.lang.String"/>
+	<field name="CUR_REGIME_ID" class="java.math.BigDecimal"/>
+	<field name="CUR_NET_AREA" class="java.math.BigDecimal"/>
+	<field name="CUR_MAX_SD_PCT" class="java.math.BigDecimal"/>
+	<field name="CUR_REGEN_OBLIG" class="java.lang.String"/>
+	<field name="CUR_REGEN_DELAY" class="java.math.BigDecimal"/>
+	<field name="CUR_NO_REGEN_EARLY_OFFSET" class="java.math.BigDecimal"/>
+	<field name="CUR_NO_REGEN_LATE_OFFSET" class="java.math.BigDecimal"/>
+	<field name="CUR_EARLY_FG_OFFSET" class="java.math.BigDecimal"/>
+	<field name="CUR_LATE_FG_OFFSET" class="java.math.BigDecimal"/>
+	<field name="CUR_RATIONALE" class="java.lang.String"/>
+	<field name="CUR_REGIME_NAME" class="java.lang.String"/>
+	<field name="CUR_STDS_OBJECTIVE" class="java.lang.String"/>
+	<field name="CUR_GEOGRAPHIC" class="java.lang.String"/>
+	<field name="CUR_EXPIRY" class="java.sql.Timestamp"/>
+	<field name="CUR_BGC_ZONE_CODE" class="java.lang.String"/>
+	<field name="CUR_BGC_SUBZONE_CODE" class="java.lang.String"/>
+	<field name="CUR_BGC_VARIANT" class="java.lang.String"/>
+	<field name="CUR_BGC_PHASE" class="java.lang.String"/>
+	<field name="CUR_BEC_SITE_SERIES" class="java.lang.String"/>
+	<field name="CUR_BEC_SITE_TYPE" class="java.lang.String"/>
+	<field name="CUR_BEC_SERAL" class="java.lang.String"/>
+	<field name="CUR_SU_NUM_LAYERS" class="java.math.BigDecimal"/>
+	<field name="PREV_REGIME_ID" class="java.math.BigDecimal"/>
+	<field name="PREV_NET_AREA" class="java.math.BigDecimal"/>
+	<field name="PREV_MAX_SD_PCT" class="java.math.BigDecimal"/>
+	<field name="PREV_REGEN_OBLIG" class="java.lang.String"/>
+	<field name="PREV_REGEN_DELAY" class="java.math.BigDecimal"/>
+	<field name="PREV_NO_REGEN_EARLY_OFFSET" class="java.math.BigDecimal"/>
+	<field name="PREV_NO_REGEN_LATE_OFFSET" class="java.math.BigDecimal"/>
+	<field name="PREV_EARLY_FG_OFFSET" class="java.math.BigDecimal"/>
+	<field name="PREV_LATE_FG_OFFSET" class="java.math.BigDecimal"/>
+	<field name="PREV_RATIONALE" class="java.lang.String"/>
+	<field name="PREV_REGIME_NAME" class="java.lang.String"/>
+	<field name="PREV_STDS_OBJECTIVE" class="java.lang.String"/>
+	<field name="PREV_GEOGRAPHIC" class="java.lang.String"/>
+	<field name="PREV_EXPIRY" class="java.sql.Timestamp"/>
+	<field name="PREV_BGC_ZONE_CODE" class="java.lang.String"/>
+	<field name="PREV_BGC_SUBZONE_CODE" class="java.lang.String"/>
+	<field name="PREV_BGC_VARIANT" class="java.lang.String"/>
+	<field name="PREV_BGC_PHASE" class="java.lang.String"/>
+	<field name="PREV_BEC_SITE_SERIES" class="java.lang.String"/>
+	<field name="PREV_BEC_SITE_TYPE" class="java.lang.String"/>
+	<field name="PREV_BEC_SERAL" class="java.lang.String"/>
+	<field name="PREV_SU_NUM_LAYERS" class="java.math.BigDecimal"/>
+	<field name="STOCKING_LAYER_CODE" class="java.lang.String"/>
+	<field name="DESCRIPTION" class="java.lang.String"/>
+	<field name="CUR_LAYER_ID" class="java.math.BigDecimal"/>
+	<field name="CUR_TARGET_STOCKING" class="java.math.BigDecimal"/>
+	<field name="CUR_MIN_HORIZONTAL" class="java.math.BigDecimal"/>
+	<field name="CUR_MIN_PREF" class="java.math.BigDecimal"/>
+	<field name="CUR_MIN_WELL_SPACED" class="java.math.BigDecimal"/>
+	<field name="CUR_MIN_RESIDUAL_BA" class="java.math.BigDecimal"/>
+	<field name="CUR_MIN_POST_SPACING" class="java.math.BigDecimal"/>
+	<field name="CUR_MAX_POST_SPACING" class="java.math.BigDecimal"/>
+	<field name="CUR_MAX_CONIFER" class="java.math.BigDecimal"/>
+	<field name="CUR_RELHEIGHT" class="java.lang.String"/>
+	<field name="PREV_LAYER_ID" class="java.math.BigDecimal"/>
+	<field name="PREV_TARGET_STOCKING" class="java.math.BigDecimal"/>
+	<field name="PREV_MIN_HORIZONTAL" class="java.math.BigDecimal"/>
+	<field name="PREV_MIN_PREF" class="java.math.BigDecimal"/>
+	<field name="PREV_MIN_WELL_SPACED" class="java.math.BigDecimal"/>
+	<field name="PREV_MIN_RESIDUAL_BA" class="java.math.BigDecimal"/>
+	<field name="PREV_MIN_POST_SPACING" class="java.math.BigDecimal"/>
+	<field name="PREV_MAX_POST_SPACING" class="java.math.BigDecimal"/>
+	<field name="PREV_MAX_CONIFER" class="java.math.BigDecimal"/>
+	<field name="PREV_RELHEIGHT" class="java.lang.String"/>
+	<field name="SPECIES_PREFERRED_IND" class="java.lang.String"/>
+	<field name="SPECIES_CODE" class="java.lang.String"/>
+	<field name="SPECIES_CUR_DISPLAY" class="java.lang.String"/>
+	<field name="SPECIES_PREV_DISPLAY" class="java.lang.String"/>
+	<field name="SPECIES_CUR_MIN_HEIGHT" class="java.math.BigDecimal"/>
+	<field name="SPECIES_PREV_MIN_HEIGHT" class="java.math.BigDecimal"/>
+	<title>
+		<band height="200">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			<staticText>
+				<reportElement style="CSVHeader" x="6150" y="0" width="50" height="200" uuid="cbe4012a-a77e-4f35-81df-8dce6bb13ba4">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<text><![CDATA[DB_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="6200" y="0" width="50" height="200" uuid="7ca80404-d1e8-4eae-b7a2-1b80c5995964">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<text><![CDATA[LOGON_USERID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="0" y="0" width="50" height="200" uuid="75b67f67-1438-49a1-95f8-11b9c7c4587e"/>
+				<text><![CDATA[ORG_UNIT_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="50" y="0" width="50" height="200" uuid="5df51e1f-5617-49c2-ab44-0037e3699d56"/>
+				<text><![CDATA[CLIENT_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="100" y="0" width="50" height="200" uuid="a7e62e3c-28ab-4fd9-8232-670c408fa8dc"/>
+				<text><![CDATA[CLIENT_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="150" y="0" width="50" height="200" uuid="9c22a00f-e691-4eb5-96f7-e6b297cc05d7"/>
+				<text><![CDATA[CLIENT_LOCN_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="200" y="0" width="50" height="200" uuid="d1a2eaac-bf5e-4812-97e0-799bf296be9b"/>
+				<text><![CDATA[LICENSEE_OPENING_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="250" y="0" width="50" height="200" uuid="9ac45430-f3ed-49ff-a3f8-f61ead15bdaa"/>
+				<text><![CDATA[OPENING]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="300" y="0" width="50" height="200" uuid="37a5573d-674d-4145-80ba-b24317ef2946"/>
+				<text><![CDATA[OPENING_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="350" y="0" width="50" height="200" uuid="a91c4e59-df84-4f2f-a09a-898c00055518"/>
+				<text><![CDATA[OPEN_CATEGORY_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="400" y="0" width="50" height="200" uuid="42508614-eb3a-47b4-9010-013d0c7dd553"/>
+				<text><![CDATA[OPENING_STATUS_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="450" y="0" width="50" height="200" uuid="68a521bd-91a5-42ed-b8bf-3f3c49ff46b0"/>
+				<text><![CDATA[FOREST_FILE_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="500" y="0" width="50" height="200" uuid="bdc1c6be-d943-458d-83cc-520e9591e366"/>
+				<text><![CDATA[CUTTING_PERMIT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="550" y="0" width="50" height="200" uuid="743fdb33-2fcb-4ae8-bcd9-e8db37dab397"/>
+				<text><![CDATA[TIMBER_MARK]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="600" y="0" width="50" height="200" uuid="f8b1edfc-d7fe-407e-b309-eb139e1a6981"/>
+				<text><![CDATA[CUT_BLOCK_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="650" y="0" width="50" height="200" uuid="84a03915-0e8b-4b5b-bd06-626d88c4e72b"/>
+				<text><![CDATA[EVENT_NUM_SUS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="700" y="0" width="50" height="200" uuid="ff5b4c82-7c91-4d2e-a18f-72f007c8c0bd"/>
+				<text><![CDATA[CUR_OPENING_AMENDMENT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="750" y="0" width="50" height="200" uuid="91a0c25f-db52-4f2a-8b7f-2abdfffb31ce"/>
+				<text><![CDATA[CUR_OPENING_AMENDMENT_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="800" y="0" width="50" height="200" uuid="bf09451a-570d-4816-94d0-ace06224b7dd"/>
+				<text><![CDATA[CUR_EVENT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="850" y="0" width="50" height="200" uuid="3537da0a-6db0-40b3-a7a4-a075258aea6a"/>
+				<text><![CDATA[CUR_ENTRY_TIMESTAMP]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="900" y="0" width="50" height="200" uuid="e35b2f63-327b-48ce-8fd3-7c291ccceaf9"/>
+				<text><![CDATA[CUR_AUDIT_ACTION_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="950" y="0" width="50" height="200" uuid="cd07201b-d0d4-4444-a774-b40d796477b5"/>
+				<text><![CDATA[CUR_DESCRIPTION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1000" y="0" width="50" height="200" uuid="6faeae02-f520-4852-99fd-d7aa4f58bfaf"/>
+				<text><![CDATA[CUR_NUM_SUS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1050" y="0" width="50" height="200" uuid="09e953a9-9eb6-4ade-8702-ad6a26674dd6"/>
+				<text><![CDATA[CUR_TOTAL_NAR]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1100" y="0" width="50" height="200" uuid="8fface25-9c45-4602-aa96-5a9f139e5f35"/>
+				<text><![CDATA[CUR_RESULTS_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1150" y="0" width="50" height="200" uuid="9b422387-d22c-4b73-af05-3196d2387202"/>
+				<text><![CDATA[CUR_SUBMITTED_USERID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1200" y="0" width="50" height="200" uuid="04e0734b-4bb8-4616-b37e-54b26cc675e8"/>
+				<text><![CDATA[CUR_APP_ENT_BY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1250" y="0" width="50" height="200" uuid="496bf0a7-1635-42a7-8657-827b034832ec"/>
+				<text><![CDATA[CUR_APPROVE_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1300" y="0" width="50" height="200" uuid="dbfd25f7-48e0-4048-854b-512000dda775"/>
+				<text><![CDATA[PREV_OPENING_AMENDMENT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1350" y="0" width="50" height="200" uuid="8e67c37b-fc81-494d-9c8c-b6c07aba4b36"/>
+				<text><![CDATA[PREV_OPENING_AMENDMENT_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1400" y="0" width="50" height="200" uuid="74707dbd-920e-4749-911d-3067a4ba6e6b"/>
+				<text><![CDATA[PREV_EVENT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1450" y="0" width="50" height="200" uuid="2882c6f6-6c71-444b-912d-00eaff3f8c2a"/>
+				<text><![CDATA[PREV_ENTRY_TIMESTAMP]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1500" y="0" width="50" height="200" uuid="d2ccf06c-a50b-4d6a-b519-4f601b337b7e"/>
+				<text><![CDATA[PREV_AUDIT_ACTION_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1550" y="0" width="50" height="200" uuid="fdae74b0-ef69-41cc-8715-7205a5d76527"/>
+				<text><![CDATA[PREV_DESCRIPTION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1600" y="0" width="50" height="200" uuid="8eaa0b3f-104e-4047-81b0-9b0df4111b30"/>
+				<text><![CDATA[PREV_NUM_SUS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1650" y="0" width="50" height="200" uuid="8e242ec3-10c3-4085-837a-09b8f7e33326"/>
+				<text><![CDATA[PREV_TOTAL_NAR]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1700" y="0" width="50" height="200" uuid="68bc1538-b189-4b6c-837c-295f1a6e16da"/>
+				<text><![CDATA[PREV_RESULTS_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1750" y="0" width="50" height="200" uuid="b31d616d-62ca-4040-aaad-a0f32e43ed64"/>
+				<text><![CDATA[PREV_SUBMITTED_USERID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1800" y="0" width="50" height="200" uuid="ddf85942-f0df-4bb4-aa6d-42b055095e84"/>
+				<text><![CDATA[PREV_APP_ENT_BY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1850" y="0" width="50" height="200" uuid="74283d65-7058-4579-bcb7-033ea980c6cd"/>
+				<text><![CDATA[PREV_APPROVE_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1900" y="0" width="50" height="200" uuid="9ba5763d-0801-4046-a03f-0ab955b2c1a6"/>
+				<text><![CDATA[STOCKING_STANDARDS_UNIT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1950" y="0" width="50" height="200" uuid="c1e4c540-23ab-475d-8604-6056972522c6"/>
+				<text><![CDATA[STANDARDS_UNIT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2000" y="0" width="50" height="200" uuid="c048f578-dfee-4b06-b2d4-1de810eb367c"/>
+				<text><![CDATA[CUR_REGIME_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2050" y="0" width="50" height="200" uuid="0d659a3b-1401-438b-b2d3-8890098f3772"/>
+				<text><![CDATA[CUR_NET_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2100" y="0" width="50" height="200" uuid="9e6f0a08-e5d9-426b-a8d3-aeb6dfbd024e"/>
+				<text><![CDATA[CUR_MAX_SD_PCT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2150" y="0" width="50" height="200" uuid="705aaf02-6d49-4884-ab62-d23defefa99c"/>
+				<text><![CDATA[CUR_REGEN_OBLIG]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2200" y="0" width="50" height="200" uuid="721ea032-f460-405f-a414-7cc8e66c59b8"/>
+				<text><![CDATA[CUR_REGEN_DELAY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2250" y="0" width="50" height="200" uuid="3f266683-92a2-4883-a176-1783aa5023b5"/>
+				<text><![CDATA[CUR_NO_REGEN_EARLY_OFFSET]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2300" y="0" width="50" height="200" uuid="ae00809a-c355-42fc-a007-1526f55cb04b"/>
+				<text><![CDATA[CUR_NO_REGEN_LATE_OFFSET]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2350" y="0" width="50" height="200" uuid="c4e9e36c-deff-4a38-9268-50fa3a6ea023"/>
+				<text><![CDATA[CUR_EARLY_FG_OFFSET]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2400" y="0" width="50" height="200" uuid="c6406f52-75cf-4bf9-a5d6-e08187072056"/>
+				<text><![CDATA[CUR_LATE_FG_OFFSET]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2450" y="0" width="50" height="200" uuid="c998425f-5428-4c9b-abfb-fa2133d36ab6"/>
+				<text><![CDATA[CUR_RATIONALE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2500" y="0" width="50" height="200" uuid="8410c5ac-b6bd-484c-b257-a9e13bca44fb"/>
+				<text><![CDATA[CUR_REGIME_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2550" y="0" width="50" height="200" uuid="22b76558-1c1d-4d67-8121-72b8639a889c"/>
+				<text><![CDATA[CUR_STDS_OBJECTIVE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2600" y="0" width="50" height="200" uuid="59d50998-16ec-4a1a-86b4-6049ea62cd04"/>
+				<text><![CDATA[CUR_GEOGRAPHIC]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2650" y="0" width="50" height="200" uuid="e2b14903-8dc1-44bd-9d53-c2b337752527"/>
+				<text><![CDATA[CUR_EXPIRY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2700" y="0" width="50" height="200" uuid="e1870b48-98e1-4bed-95ca-3796485bc529"/>
+				<text><![CDATA[CUR_BGC_ZONE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2750" y="0" width="50" height="200" uuid="f0c4f815-1316-465e-9bcd-9d6e3ae2098b"/>
+				<text><![CDATA[CUR_BGC_SUBZONE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2800" y="0" width="50" height="200" uuid="8dfd11c8-804e-4c2f-b704-74f29d51328c"/>
+				<text><![CDATA[CUR_BGC_VARIANT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2850" y="0" width="50" height="200" uuid="fed31251-79ef-4b81-b800-36dfd6842e77"/>
+				<text><![CDATA[CUR_BGC_PHASE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2900" y="0" width="50" height="200" uuid="c4f317c0-f902-4feb-9a36-d3e570a39c1e"/>
+				<text><![CDATA[CUR_BEC_SITE_SERIES]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="2950" y="0" width="50" height="200" uuid="3c69b774-c41f-4ebb-8199-ba533de02d72"/>
+				<text><![CDATA[CUR_BEC_SITE_TYPE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3000" y="0" width="50" height="200" uuid="f63131d8-05f2-4741-acb7-fd5fbfd0384d"/>
+				<text><![CDATA[CUR_BEC_SERAL]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3050" y="0" width="50" height="200" uuid="68acd182-70de-476e-98d9-1d3515f8f81f"/>
+				<text><![CDATA[CUR_SU_NUM_LAYERS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3100" y="0" width="50" height="200" uuid="4c0454e9-7607-4b89-92bd-19eed983f8c6"/>
+				<text><![CDATA[PREV_REGIME_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3150" y="0" width="50" height="200" uuid="545ac53e-28f3-481e-922e-b0155877d977"/>
+				<text><![CDATA[PREV_NET_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3200" y="0" width="50" height="200" uuid="611bd26b-63a8-4345-a99e-d8e3cb61bc5f"/>
+				<text><![CDATA[PREV_MAX_SD_PCT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3250" y="0" width="50" height="200" uuid="96b4a23c-42df-44db-9616-0020fd5095a4"/>
+				<text><![CDATA[PREV_REGEN_OBLIG]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3300" y="0" width="50" height="200" uuid="82444cd2-bce6-4f89-a606-58d8fc05062a"/>
+				<text><![CDATA[PREV_REGEN_DELAY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3350" y="0" width="50" height="200" uuid="5e883ba8-b6f5-40ef-b068-e7a85392ba8f"/>
+				<text><![CDATA[PREV_NO_REGEN_EARLY_OFFSET]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3400" y="0" width="50" height="200" uuid="0ed9f2ff-c21d-48c4-b4ae-380bb8222a30"/>
+				<text><![CDATA[PREV_NO_REGEN_LATE_OFFSET]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3450" y="0" width="50" height="200" uuid="83891750-6b49-4db8-a53d-c2d2d7c21433"/>
+				<text><![CDATA[PREV_EARLY_FG_OFFSET]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3500" y="0" width="50" height="200" uuid="763fc6a5-d26b-4f75-a8e9-f099c8d6447e"/>
+				<text><![CDATA[PREV_LATE_FG_OFFSET]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3550" y="0" width="50" height="200" uuid="d21c6754-a5c0-49f4-a7aa-fd94c590bdec"/>
+				<text><![CDATA[PREV_RATIONALE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3600" y="0" width="50" height="200" uuid="1a628cb2-9eed-4cb1-a1ed-a140033147b8"/>
+				<text><![CDATA[PREV_REGIME_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3650" y="0" width="50" height="200" uuid="2333b336-e1d9-452f-a909-85b063edc933"/>
+				<text><![CDATA[PREV_STDS_OBJECTIVE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3700" y="0" width="50" height="200" uuid="8c7c8a77-59ba-44df-bc50-df50aa3ed2ce"/>
+				<text><![CDATA[PREV_GEOGRAPHIC]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3750" y="0" width="50" height="200" uuid="e9c84daa-f4e7-41b5-beb9-596e0b7281fb"/>
+				<text><![CDATA[PREV_EXPIRY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3800" y="0" width="50" height="200" uuid="f1e14a43-86dc-40b6-93ee-28b5dfb8b4de"/>
+				<text><![CDATA[PREV_BGC_ZONE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3850" y="0" width="50" height="200" uuid="32a79387-381a-4630-a476-5218cf582b71"/>
+				<text><![CDATA[PREV_BGC_SUBZONE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3900" y="0" width="50" height="200" uuid="177f3133-d678-4575-8886-6cad4a6cfef5"/>
+				<text><![CDATA[PREV_BGC_VARIANT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="3950" y="0" width="50" height="200" uuid="38b6b52a-5203-48cd-a646-3a31f7912fa1"/>
+				<text><![CDATA[PREV_BGC_PHASE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4000" y="0" width="50" height="200" uuid="972eaebc-f100-4e32-ad7d-aa420db50477"/>
+				<text><![CDATA[PREV_BEC_SITE_SERIES]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4050" y="0" width="50" height="200" uuid="2f3812a9-9bb6-4f68-bd8b-16fa27dff58d"/>
+				<text><![CDATA[PREV_BEC_SITE_TYPE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4100" y="0" width="50" height="200" uuid="de0cf29f-895e-4ad5-aabe-930913995bc7"/>
+				<text><![CDATA[PREV_BEC_SERAL]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4150" y="0" width="50" height="200" uuid="d71a2047-f83e-4682-8417-e9a69ecbc92b"/>
+				<text><![CDATA[PREV_SU_NUM_LAYERS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4200" y="0" width="50" height="200" uuid="bafbb77b-c4a9-4218-88b1-af32f0f2dae7"/>
+				<text><![CDATA[STOCKING_LAYER_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4250" y="0" width="50" height="200" uuid="257121d6-55f5-4c11-937b-39d2f4e82b8a"/>
+				<text><![CDATA[DESCRIPTION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4300" y="0" width="50" height="200" uuid="0ba0eddf-1878-42bb-b32e-1e53b6a4deb6"/>
+				<text><![CDATA[CUR_LAYER_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4350" y="0" width="50" height="200" uuid="1c5d4ff8-d250-4ea6-8741-c7f08a0e46d3"/>
+				<text><![CDATA[CUR_TARGET_STOCKING]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4400" y="0" width="50" height="200" uuid="e8ef5c24-0b15-495d-854d-1d39322f3aab"/>
+				<text><![CDATA[CUR_MIN_HORIZONTAL]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4450" y="0" width="50" height="200" uuid="a88af2aa-e677-411c-9c34-bee73a0e3d57"/>
+				<text><![CDATA[CUR_MIN_PREF]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4500" y="0" width="50" height="200" uuid="8593eeb8-1f65-4856-a1c8-1ebfde5c6fb2"/>
+				<text><![CDATA[CUR_MIN_WELL_SPACED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4550" y="0" width="50" height="200" uuid="96934c91-f502-420b-9ef7-1ac13e5a508a"/>
+				<text><![CDATA[CUR_MIN_RESIDUAL_BA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4600" y="0" width="50" height="200" uuid="5928af46-e2ce-4ae4-9730-c95df4e92bc3"/>
+				<text><![CDATA[CUR_MIN_POST_SPACING]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4650" y="0" width="50" height="200" uuid="09d9549c-33e1-4d59-aac6-309f7f37a123"/>
+				<text><![CDATA[CUR_MAX_POST_SPACING]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4700" y="0" width="50" height="200" uuid="e5391e5b-a0d2-4657-9709-52f6c4868fb2"/>
+				<text><![CDATA[CUR_MAX_CONIFER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4750" y="0" width="50" height="200" uuid="27f874a9-475c-43ef-a28e-8f237606c6be"/>
+				<text><![CDATA[CUR_RELHEIGHT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4800" y="0" width="50" height="200" uuid="26f4920a-ae96-4993-bf94-b40bb800018b"/>
+				<text><![CDATA[PREV_LAYER_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4850" y="0" width="50" height="200" uuid="682a239b-08c6-4d46-8d2e-77a42745c750"/>
+				<text><![CDATA[PREV_TARGET_STOCKING]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4900" y="0" width="50" height="200" uuid="c595fc4e-d177-4726-8da3-fd6af2d06694"/>
+				<text><![CDATA[PREV_MIN_HORIZONTAL]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="4950" y="0" width="50" height="200" uuid="de0de989-9e35-418a-b1b9-5d6ce5645f6f"/>
+				<text><![CDATA[PREV_MIN_PREF]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5000" y="0" width="50" height="200" uuid="854c8cf5-61fe-4aad-9395-f70976192a8b"/>
+				<text><![CDATA[PREV_MIN_WELL_SPACED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5050" y="0" width="50" height="200" uuid="0ed510c3-7f38-4e87-9c9c-b0e78325fee2"/>
+				<text><![CDATA[PREV_MIN_RESIDUAL_BA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5100" y="0" width="50" height="200" uuid="7b8e8e85-a0c3-4973-ab99-137d11c60249"/>
+				<text><![CDATA[PREV_MIN_POST_SPACING]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5150" y="0" width="50" height="200" uuid="3841e72b-a23e-4b81-a1a1-05a3f46a090b"/>
+				<text><![CDATA[PREV_MAX_POST_SPACING]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5200" y="0" width="50" height="200" uuid="06158b85-7069-4b94-afe0-6cc52e944595"/>
+				<text><![CDATA[PREV_MAX_CONIFER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5250" y="0" width="50" height="200" uuid="a6dca500-4e46-4113-a0bc-355845f5bacc"/>
+				<text><![CDATA[PREV_RELHEIGHT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5300" y="0" width="50" height="200" uuid="2096bb75-1aef-432b-833c-66ff94f6b3b7"/>
+				<text><![CDATA[SPECIES_PREFERRED_IND]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5350" y="0" width="50" height="200" uuid="53c92a3d-6aab-4e6d-8e8d-5d04d55deb3a"/>
+				<text><![CDATA[SPECIES_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5400" y="0" width="50" height="200" uuid="a0b1c8ff-0262-4223-97eb-e0c8898bbf8d"/>
+				<text><![CDATA[SPECIES_CUR_DISPLAY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5450" y="0" width="50" height="200" uuid="fb66737a-4aa6-4c41-838d-13131f1fb156"/>
+				<text><![CDATA[SPECIES_PREV_DISPLAY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5500" y="0" width="50" height="200" uuid="c2b9c979-20a0-482c-aba2-e8dfb0e30006"/>
+				<text><![CDATA[SPECIES_CUR_MIN_HEIGHT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5550" y="0" width="50" height="200" uuid="62417a42-e2f0-4ff3-96d6-9f4d3149298e"/>
+				<text><![CDATA[SPECIES_PREV_MIN_HEIGHT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="6100" y="0" width="50" height="200" uuid="e367197d-5651-4689-8293-d15d02642f41"/>
+				<text><![CDATA[P_EVENT_DATE_TO]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="6050" y="0" width="50" height="200" uuid="1f4bf99c-1b79-426d-b58f-033cf09ab998"/>
+				<text><![CDATA[P_EVENT_DATE_FROM]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="6000" y="0" width="50" height="200" uuid="6afaea9d-2deb-48c0-92d0-4bb17a202eeb"/>
+				<text><![CDATA[P_EVENT_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5950" y="0" width="50" height="200" uuid="2732a1e1-5eb0-4689-8ffe-66c373bd1987"/>
+				<text><![CDATA[P_CUTTING_PERMIT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5900" y="0" width="50" height="200" uuid="2f562a1e-d6ab-4a1e-9f8a-b845eda73a5f"/>
+				<text><![CDATA[P_LICENCE_NO]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5850" y="0" width="50" height="200" uuid="f5038242-2438-4f93-a60b-34ddd98e0081"/>
+				<text><![CDATA[P_OPENING_STATUS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5800" y="0" width="50" height="200" uuid="a5f98e28-56b4-411b-8399-15134e9a113e"/>
+				<text><![CDATA[P_OPENING_CATEGORY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5750" y="0" width="50" height="200" uuid="52859751-d817-4cd4-905f-b9e2c82ec32b"/>
+				<text><![CDATA[P_OPENING_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5700" y="0" width="50" height="200" uuid="5bee4afd-4362-4508-8064-a4209fa57969"/>
+				<text><![CDATA[P_CLIENT_LOCATION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5650" y="0" width="50" height="200" uuid="58a22ce6-1c8f-4f65-a524-425ef42cf73e"/>
+				<text><![CDATA[P_CLIENT_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="5600" y="0" width="50" height="200" uuid="6600aec5-5ded-4bc1-a28c-f41683b32cb4"/>
+				<text><![CDATA[P_ORG_UNIT_NO]]></text>
+			</staticText>
+		</band>
+	</title>
+	<detail>
+		<band height="10">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			<textField>
+				<reportElement style="CSVDetail" x="6150" y="0" width="50" height="10" uuid="fbf3ff24-2bdd-470f-bbb2-114ce8f5b0eb">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<textFieldExpression><![CDATA[$F{DB_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="6200" y="0" width="50" height="10" uuid="220f0e6c-882b-42cb-b056-6075555bddf2">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<textFieldExpression><![CDATA[$F{LOGON_USERID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2150" y="0" width="50" height="10" uuid="dc631ef3-6774-4c5e-90f0-8e1f92dd5d3c"/>
+				<textFieldExpression><![CDATA[$F{CUR_REGEN_OBLIG}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2200" y="0" width="50" height="10" uuid="a410d5fa-e262-4eca-94c4-c4980ef41123"/>
+				<textFieldExpression><![CDATA[$F{CUR_REGEN_DELAY}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2250" y="0" width="50" height="10" uuid="d49afcd2-f970-4419-a62e-37bf30e96f82"/>
+				<textFieldExpression><![CDATA[$F{CUR_NO_REGEN_EARLY_OFFSET}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2300" y="0" width="50" height="10" uuid="aaf85a5c-713f-4554-9c3f-972e746edd93"/>
+				<textFieldExpression><![CDATA[$F{CUR_NO_REGEN_LATE_OFFSET}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2350" y="0" width="50" height="10" uuid="7e925f20-8e4e-4d8b-bf69-dc39a2f4e19a"/>
+				<textFieldExpression><![CDATA[$F{CUR_EARLY_FG_OFFSET}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2400" y="0" width="50" height="10" uuid="44c14765-3149-4f13-b720-578d8d6e646b"/>
+				<textFieldExpression><![CDATA[$F{CUR_LATE_FG_OFFSET}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2450" y="0" width="50" height="10" uuid="fea36b24-a339-4efc-9d5f-8302b056cac6"/>
+				<textFieldExpression><![CDATA[$F{CUR_RATIONALE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2500" y="0" width="50" height="10" uuid="19ac5dd3-e2bc-494c-98c3-e74f27dfd56b"/>
+				<textFieldExpression><![CDATA[$F{CUR_REGIME_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2550" y="0" width="50" height="10" uuid="db646d47-11b1-46e7-813e-8b4f75b046e2"/>
+				<textFieldExpression><![CDATA[$F{CUR_STDS_OBJECTIVE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2600" y="0" width="50" height="10" uuid="f3cadff2-db32-42c3-b239-99ab29a189bc"/>
+				<textFieldExpression><![CDATA[$F{CUR_GEOGRAPHIC}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2650" y="0" width="50" height="10" uuid="65c7575d-2349-47ef-8e5e-7d532a1fb4f5"/>
+				<textFieldExpression><![CDATA[$F{CUR_EXPIRY}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2700" y="0" width="50" height="10" uuid="a7c40df2-1764-42c4-bf94-32b69d7e8068"/>
+				<textFieldExpression><![CDATA[$F{CUR_BGC_ZONE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2750" y="0" width="50" height="10" uuid="f59e4726-46ee-4f52-8281-de310d476565"/>
+				<textFieldExpression><![CDATA[$F{CUR_BGC_SUBZONE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2800" y="0" width="50" height="10" uuid="400ea045-b81f-42fb-911e-ed35e61996a2"/>
+				<textFieldExpression><![CDATA[$F{CUR_BGC_VARIANT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2850" y="0" width="50" height="10" uuid="c3fab969-3f33-4c7d-82a3-454e260ef79f"/>
+				<textFieldExpression><![CDATA[$F{CUR_BGC_PHASE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2900" y="0" width="50" height="10" uuid="bea9f81b-4b9b-458a-88f0-61d36be2bb23"/>
+				<textFieldExpression><![CDATA[$F{CUR_BEC_SITE_SERIES}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2950" y="0" width="50" height="10" uuid="140c0323-3a11-4900-8328-66d845786d59"/>
+				<textFieldExpression><![CDATA[$F{CUR_BEC_SITE_TYPE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3000" y="0" width="50" height="10" uuid="7440f8db-760a-4d1c-af30-2e2f08e9a35a"/>
+				<textFieldExpression><![CDATA[$F{CUR_BEC_SERAL}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3050" y="0" width="50" height="10" uuid="b2f42298-b0f4-40ba-8920-7baf9c5449e9"/>
+				<textFieldExpression><![CDATA[$F{CUR_SU_NUM_LAYERS}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3100" y="0" width="50" height="10" uuid="6a2ce8c3-0654-4fd2-97e2-51705136ed69"/>
+				<textFieldExpression><![CDATA[$F{PREV_REGIME_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3150" y="0" width="50" height="10" uuid="2c3e7c76-2acf-42f2-a692-88a5eff4360f"/>
+				<textFieldExpression><![CDATA[$F{PREV_NET_AREA}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3200" y="0" width="50" height="10" uuid="098c793b-2a48-4342-b4ea-b17a11729978"/>
+				<textFieldExpression><![CDATA[$F{PREV_MAX_SD_PCT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3250" y="0" width="50" height="10" uuid="f64d1078-37e9-45f9-a4e3-697f9b02ed9d"/>
+				<textFieldExpression><![CDATA[$F{PREV_REGEN_OBLIG}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3300" y="0" width="50" height="10" uuid="b821ba1f-4962-40c2-84eb-fdfe8b631b5b"/>
+				<textFieldExpression><![CDATA[$F{PREV_REGEN_DELAY}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3350" y="0" width="50" height="10" uuid="bd9fcce3-255f-47ac-9cb6-3c2afeaf7783"/>
+				<textFieldExpression><![CDATA[$F{PREV_NO_REGEN_EARLY_OFFSET}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3400" y="0" width="50" height="10" uuid="b4a8c401-ab24-4cab-a8fa-b93c355315b7"/>
+				<textFieldExpression><![CDATA[$F{PREV_NO_REGEN_LATE_OFFSET}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3450" y="0" width="50" height="10" uuid="bc09e98f-f634-4aba-8dcd-816e177e938f"/>
+				<textFieldExpression><![CDATA[$F{PREV_EARLY_FG_OFFSET}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3500" y="0" width="50" height="10" uuid="3f57c660-d8fc-4d87-80e5-edee7bb57d77"/>
+				<textFieldExpression><![CDATA[$F{PREV_LATE_FG_OFFSET}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3550" y="0" width="50" height="10" uuid="21474b24-fe46-4875-9dc6-f5c5f4d2f813"/>
+				<textFieldExpression><![CDATA[$F{PREV_RATIONALE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3600" y="0" width="50" height="10" uuid="1d804491-f9ac-4a2b-927b-ed352a893a0c"/>
+				<textFieldExpression><![CDATA[$F{PREV_REGIME_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3650" y="0" width="50" height="10" uuid="12a499ae-1092-4024-8aef-80aa5f96075c"/>
+				<textFieldExpression><![CDATA[$F{PREV_STDS_OBJECTIVE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3700" y="0" width="50" height="10" uuid="46f343d7-1964-44f3-923f-d637d77be740"/>
+				<textFieldExpression><![CDATA[$F{PREV_GEOGRAPHIC}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3750" y="0" width="50" height="10" uuid="21fb8341-092a-4622-950b-2427b7c71ef3"/>
+				<textFieldExpression><![CDATA[$F{PREV_EXPIRY}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3800" y="0" width="50" height="10" uuid="7776338a-96cf-41f9-97ff-7dc4d82daa01"/>
+				<textFieldExpression><![CDATA[$F{PREV_BGC_ZONE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3850" y="0" width="50" height="10" uuid="87c2f456-91cb-47a2-93bb-7e1a7c9da7e3"/>
+				<textFieldExpression><![CDATA[$F{PREV_BGC_SUBZONE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3900" y="0" width="50" height="10" uuid="9e747289-aeb2-477a-8897-f635cc6cbb0f"/>
+				<textFieldExpression><![CDATA[$F{PREV_BGC_VARIANT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="3950" y="0" width="50" height="10" uuid="f8d1e010-bf46-403f-bdb9-438a55535482"/>
+				<textFieldExpression><![CDATA[$F{PREV_BGC_PHASE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4000" y="0" width="50" height="10" uuid="54cb3287-b74b-448c-b6c6-bf4890a90e11"/>
+				<textFieldExpression><![CDATA[$F{PREV_BEC_SITE_SERIES}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4050" y="0" width="50" height="10" uuid="c4cdfc0a-df8c-4fee-b2dd-9b95a3e6e9d9"/>
+				<textFieldExpression><![CDATA[$F{PREV_BEC_SITE_TYPE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4100" y="0" width="50" height="10" uuid="5a3d38d3-e07c-409d-91bd-1465937e8293"/>
+				<textFieldExpression><![CDATA[$F{PREV_BEC_SERAL}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4150" y="0" width="50" height="10" uuid="aa752459-e527-485c-b146-5483aa74c602"/>
+				<textFieldExpression><![CDATA[$F{PREV_SU_NUM_LAYERS}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4200" y="0" width="50" height="10" uuid="5a0ccc56-b898-4c75-bded-27b8c9fc591c"/>
+				<textFieldExpression><![CDATA[$F{STOCKING_LAYER_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4250" y="0" width="50" height="10" uuid="fdc302f1-b834-4a8c-8757-be32f40d3937"/>
+				<textFieldExpression><![CDATA[$F{DESCRIPTION}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4300" y="0" width="50" height="10" uuid="63cad25c-af0d-4689-b501-8b3107668f41"/>
+				<textFieldExpression><![CDATA[$F{CUR_LAYER_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4350" y="0" width="50" height="10" uuid="8bbbdf96-a104-4dcf-9cdc-72b87f2b5d72"/>
+				<textFieldExpression><![CDATA[$F{CUR_TARGET_STOCKING}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4400" y="0" width="50" height="10" uuid="b60c7ff0-e579-4b3c-94c8-243b268689c9"/>
+				<textFieldExpression><![CDATA[$F{CUR_MIN_HORIZONTAL}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4450" y="0" width="50" height="10" uuid="f25d523c-189e-48b5-a3c0-6e0648e9191b"/>
+				<textFieldExpression><![CDATA[$F{CUR_MIN_PREF}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4500" y="0" width="50" height="10" uuid="c5b41a88-27e8-400e-9758-7a22b2b303b5"/>
+				<textFieldExpression><![CDATA[$F{CUR_MIN_WELL_SPACED}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4550" y="0" width="50" height="10" uuid="4a49f4f0-de88-4464-acbc-067ac8f80fbe"/>
+				<textFieldExpression><![CDATA[$F{CUR_MIN_RESIDUAL_BA}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4600" y="0" width="50" height="10" uuid="cfea626c-fa04-45e4-ba12-29ddcfe9d0eb"/>
+				<textFieldExpression><![CDATA[$F{CUR_MIN_POST_SPACING}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4650" y="0" width="50" height="10" uuid="d8a0243b-58bb-4c29-9ab0-ed83cee3afbd"/>
+				<textFieldExpression><![CDATA[$F{CUR_MAX_POST_SPACING}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4700" y="0" width="50" height="10" uuid="97e716c4-e41c-46f5-984b-5f9268778143"/>
+				<textFieldExpression><![CDATA[$F{CUR_MAX_CONIFER}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4750" y="0" width="50" height="10" uuid="de7a127b-b15e-4ead-b5c5-5963ec9b68ae"/>
+				<textFieldExpression><![CDATA[$F{CUR_RELHEIGHT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4800" y="0" width="50" height="10" uuid="14201142-4591-4e41-9a8b-a6104167ccc5"/>
+				<textFieldExpression><![CDATA[$F{PREV_LAYER_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4850" y="0" width="50" height="10" uuid="00975ced-13ac-4ae2-97a0-0585f9ebbecd"/>
+				<textFieldExpression><![CDATA[$F{PREV_TARGET_STOCKING}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4900" y="0" width="50" height="10" uuid="331d4314-540a-4cdf-9776-f9c6f5dc44c4"/>
+				<textFieldExpression><![CDATA[$F{PREV_MIN_HORIZONTAL}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="4950" y="0" width="50" height="10" uuid="61936405-4f35-4309-86c8-15b1a1e740c5"/>
+				<textFieldExpression><![CDATA[$F{PREV_MIN_PREF}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5000" y="0" width="50" height="10" uuid="3eff67c7-d890-48ba-9dd0-b49a80245b86"/>
+				<textFieldExpression><![CDATA[$F{PREV_MIN_WELL_SPACED}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5050" y="0" width="50" height="10" uuid="4466fb68-77c3-44bc-9f96-0b4b9bb7ee9e"/>
+				<textFieldExpression><![CDATA[$F{PREV_MIN_RESIDUAL_BA}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5100" y="0" width="50" height="10" uuid="e83ae2b6-7859-4847-bad8-5a0905654eb2"/>
+				<textFieldExpression><![CDATA[$F{PREV_MIN_POST_SPACING}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5150" y="0" width="50" height="10" uuid="4dffdf95-6953-4c33-a4f3-41f80514324d"/>
+				<textFieldExpression><![CDATA[$F{PREV_MAX_POST_SPACING}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5200" y="0" width="50" height="10" uuid="8998c734-dd53-491f-9ef0-fb9e4e1a2c83"/>
+				<textFieldExpression><![CDATA[$F{PREV_MAX_CONIFER}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5250" y="0" width="50" height="10" uuid="f7296728-d2b8-4cff-9a90-00bcb9d0367f"/>
+				<textFieldExpression><![CDATA[$F{PREV_RELHEIGHT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5300" y="0" width="50" height="10" uuid="a783eea8-a5a2-4625-9263-a42faa00eaf3"/>
+				<textFieldExpression><![CDATA[$F{SPECIES_PREFERRED_IND}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5350" y="0" width="50" height="10" uuid="6f2fc634-e9c2-4f65-b9b7-dee037940866"/>
+				<textFieldExpression><![CDATA[$F{SPECIES_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5400" y="0" width="50" height="10" uuid="c9ac7045-50b1-412b-afaa-7e68c1228319"/>
+				<textFieldExpression><![CDATA[$F{SPECIES_CUR_DISPLAY}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5450" y="0" width="50" height="10" uuid="12aa6d67-62df-4fc5-bcac-895f507e7c9e"/>
+				<textFieldExpression><![CDATA[$F{SPECIES_PREV_DISPLAY}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5500" y="0" width="50" height="10" uuid="0f7b4ae9-1db4-46c5-a49f-42b03aff1af8"/>
+				<textFieldExpression><![CDATA[$F{SPECIES_CUR_MIN_HEIGHT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5550" y="0" width="50" height="10" uuid="a9fb7108-5c36-45a4-aa7c-dd32b645b8d2"/>
+				<textFieldExpression><![CDATA[$F{SPECIES_PREV_MIN_HEIGHT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="0" y="0" width="50" height="10" uuid="89cfbee3-1947-4cd1-9e39-1b7197e14a09"/>
+				<textFieldExpression><![CDATA[$F{ORG_UNIT_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="50" y="0" width="50" height="10" uuid="fe00e668-fa95-46e1-ad1a-345235c1837c"/>
+				<textFieldExpression><![CDATA[$F{CLIENT_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="100" y="0" width="50" height="10" uuid="de1be745-f7fb-4f30-9071-4620af8906b4"/>
+				<textFieldExpression><![CDATA[$F{CLIENT_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="150" y="0" width="50" height="10" uuid="acd9c07e-0cd6-4306-bbbc-db6f48a6931b"/>
+				<textFieldExpression><![CDATA[$F{CLIENT_LOCN_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="200" y="0" width="50" height="10" uuid="9add8f91-f4e0-4e84-894d-3f0019fa9aad"/>
+				<textFieldExpression><![CDATA[$F{LICENSEE_OPENING_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="250" y="0" width="50" height="10" uuid="952fb515-60bf-4a0c-ba87-dec7516eb687"/>
+				<textFieldExpression><![CDATA[$F{OPENING}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="300" y="0" width="50" height="10" uuid="11131412-c263-4c0d-834f-bfde77ca4f91"/>
+				<textFieldExpression><![CDATA[$F{OPENING_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="350" y="0" width="50" height="10" uuid="f25a2ae2-bba4-4dba-ae6e-bb7c6f5e5119"/>
+				<textFieldExpression><![CDATA[$F{OPEN_CATEGORY_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="400" y="0" width="50" height="10" uuid="94787013-7989-40c3-ad69-f78fa70a2ca2"/>
+				<textFieldExpression><![CDATA[$F{OPENING_STATUS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="450" y="0" width="50" height="10" uuid="567bbce6-a29e-43a6-bb1d-c76cc47939b0"/>
+				<textFieldExpression><![CDATA[$F{FOREST_FILE_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="500" y="0" width="50" height="10" uuid="6fa4acfd-38a2-459c-8f47-32d8538d0aaa"/>
+				<textFieldExpression><![CDATA[$F{CUTTING_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="550" y="0" width="50" height="10" uuid="6f3f6e67-91cb-4d01-a62d-b8b072179da5"/>
+				<textFieldExpression><![CDATA[$F{TIMBER_MARK}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="600" y="0" width="50" height="10" uuid="0789334c-78f9-4717-97c5-031b307027a3"/>
+				<textFieldExpression><![CDATA[$F{CUT_BLOCK_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="650" y="0" width="50" height="10" uuid="2ece48a8-792d-4d17-b7c2-a8f6d96d2cca"/>
+				<textFieldExpression><![CDATA[$F{EVENT_NUM_SUS}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="700" y="0" width="50" height="10" uuid="dc58f12a-ef50-44bc-8c72-22c6c2d5c6d3"/>
+				<textFieldExpression><![CDATA[$F{CUR_OPENING_AMENDMENT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="750" y="0" width="50" height="10" uuid="9e8fedcc-61cb-40a5-8bf0-6abd34e8ea3f"/>
+				<textFieldExpression><![CDATA[$F{CUR_OPENING_AMENDMENT_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="800" y="0" width="50" height="10" uuid="87b3cb54-a189-43ff-8bda-b3fab31217f1"/>
+				<textFieldExpression><![CDATA[$F{CUR_EVENT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="850" y="0" width="50" height="10" uuid="c7a349bd-e76a-4d41-8c6e-a591a13bbebb"/>
+				<textFieldExpression><![CDATA[$F{CUR_ENTRY_TIMESTAMP}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="900" y="0" width="50" height="10" uuid="063bb014-bd42-41a0-be2a-989f865a9244"/>
+				<textFieldExpression><![CDATA[$F{CUR_AUDIT_ACTION_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="950" y="0" width="50" height="10" uuid="c4ca07c4-54d1-4ed4-9e0b-051160b60675"/>
+				<textFieldExpression><![CDATA[$F{CUR_DESCRIPTION}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1000" y="0" width="50" height="10" uuid="9350c9f0-5a03-42fb-aba1-39cd5dedde42"/>
+				<textFieldExpression><![CDATA[$F{CUR_NUM_SUS}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1050" y="0" width="50" height="10" uuid="d45e5a27-4ed0-4fec-8368-5e0757c57f1f"/>
+				<textFieldExpression><![CDATA[$F{CUR_TOTAL_NAR}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1100" y="0" width="50" height="10" uuid="ebb6ef30-384e-4795-a96d-761603c46da7"/>
+				<textFieldExpression><![CDATA[$F{CUR_RESULTS_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1150" y="0" width="50" height="10" uuid="7bebb4e1-36ae-4610-ab41-742f19cfae31"/>
+				<textFieldExpression><![CDATA[$F{CUR_SUBMITTED_USERID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1200" y="0" width="50" height="10" uuid="25047803-fc49-4e09-8bcd-34cdd345d9ff"/>
+				<textFieldExpression><![CDATA[$F{CUR_APP_ENT_BY}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1250" y="0" width="50" height="10" uuid="3986a73c-fd2a-4245-a0b6-e8da21cfcfc7"/>
+				<textFieldExpression><![CDATA[$F{CUR_APPROVE_DATE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1300" y="0" width="50" height="10" uuid="c3a97fc1-d402-490e-a54d-12a401caaa16"/>
+				<textFieldExpression><![CDATA[$F{PREV_OPENING_AMENDMENT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1350" y="0" width="50" height="10" uuid="d7f59dbd-b259-4db1-8fd7-9331684979e1"/>
+				<textFieldExpression><![CDATA[$F{PREV_OPENING_AMENDMENT_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1400" y="0" width="50" height="10" uuid="b995ba4b-174b-4e5e-b2d0-d1d728c312e3"/>
+				<textFieldExpression><![CDATA[$F{PREV_EVENT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1450" y="0" width="50" height="10" uuid="479a308e-afed-42ad-9ac5-968b72445ba3"/>
+				<textFieldExpression><![CDATA[$F{PREV_ENTRY_TIMESTAMP}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1500" y="0" width="50" height="10" uuid="3a89e50a-800c-4cc3-a8d3-25648e20e683"/>
+				<textFieldExpression><![CDATA[$F{PREV_AUDIT_ACTION_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1550" y="0" width="50" height="10" uuid="14099667-166e-4a9a-a54e-bc02d939d9e7"/>
+				<textFieldExpression><![CDATA[$F{PREV_DESCRIPTION}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1600" y="0" width="50" height="10" uuid="3312eb4b-ff44-4d90-af51-c51fc1f18cbd"/>
+				<textFieldExpression><![CDATA[$F{PREV_NUM_SUS}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1650" y="0" width="50" height="10" uuid="70f4bfad-7109-4d11-a0db-f23c80d8996c"/>
+				<textFieldExpression><![CDATA[$F{PREV_TOTAL_NAR}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1700" y="0" width="50" height="10" uuid="d7b80e80-1d73-475f-b439-2b2ebc1e23d0"/>
+				<textFieldExpression><![CDATA[$F{PREV_RESULTS_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1750" y="0" width="50" height="10" uuid="6f18705f-bd8b-497c-8d51-f423be6c2457"/>
+				<textFieldExpression><![CDATA[$F{PREV_SUBMITTED_USERID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1800" y="0" width="50" height="10" uuid="86709242-4952-4896-947f-7004a7d8afd1"/>
+				<textFieldExpression><![CDATA[$F{PREV_APP_ENT_BY}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1850" y="0" width="50" height="10" uuid="6e686f52-0b9b-4c1d-8e08-e6f44e1d9fdf"/>
+				<textFieldExpression><![CDATA[$F{PREV_APPROVE_DATE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1900" y="0" width="50" height="10" uuid="1d26af91-4ef4-4bbe-9eb8-59d9c492069b"/>
+				<textFieldExpression><![CDATA[$F{STOCKING_STANDARDS_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1950" y="0" width="50" height="10" uuid="0e75e6bc-9be9-4daa-af26-0d1593f6167c"/>
+				<textFieldExpression><![CDATA[$F{STANDARDS_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2000" y="0" width="50" height="10" uuid="86d9c90f-d701-46dc-af5a-b5f339ebe418"/>
+				<textFieldExpression><![CDATA[$F{CUR_REGIME_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2050" y="0" width="50" height="10" uuid="29c02f14-9f6f-440b-b061-ee4487b107a1"/>
+				<textFieldExpression><![CDATA[$F{CUR_NET_AREA}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="2100" y="0" width="50" height="10" uuid="8654b8c4-37c4-4546-8ada-61500e0cd218"/>
+				<textFieldExpression><![CDATA[$F{CUR_MAX_SD_PCT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="6100" y="0" width="50" height="10" uuid="a0528f3c-fad4-485b-afe3-12ae3a207749"/>
+				<textFieldExpression><![CDATA[$P{P_EVENT_TO}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="6050" y="0" width="50" height="10" uuid="18e92312-ca52-4b13-9b05-cf5cebfaeee1"/>
+				<textFieldExpression><![CDATA[$P{P_EVENT_FROM}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="6000" y="0" width="50" height="10" uuid="3165326b-ce59-41ac-b05c-14651da7470f"/>
+				<textFieldExpression><![CDATA[$P{P_AUDIT_ACTION_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5950" y="0" width="50" height="10" uuid="909aa12d-be19-4041-baac-d52be56b23ce"/>
+				<textFieldExpression><![CDATA[$P{P_CUTTING_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5900" y="0" width="50" height="10" uuid="1508522c-cae5-480e-b21f-380113ba53b1"/>
+				<textFieldExpression><![CDATA[$P{P_LICENCE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5850" y="0" width="50" height="10" uuid="ddcb393d-cdd8-4177-930a-21fc146468a8"/>
+				<textFieldExpression><![CDATA[$P{P_STATUS}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5800" y="0" width="50" height="10" uuid="413ddf24-1f8f-49d3-ba7d-324dcd733d57"/>
+				<textFieldExpression><![CDATA[$P{P_OPEN_CATEGORY}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5750" y="0" width="50" height="10" uuid="8e0625a5-1662-4162-be9f-0569bf5d667b"/>
+				<textFieldExpression><![CDATA[$P{p_opening_id}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5700" y="0" width="50" height="10" uuid="1648e1e7-a330-4034-b741-ffb9292af7bb"/>
+				<textFieldExpression><![CDATA[$P{p_client_locn}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5650" y="0" width="50" height="10" uuid="dfee2dda-fc55-40bd-86ab-5b247a126aa2"/>
+				<textFieldExpression><![CDATA[$P{p_client_number}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="5600" y="0" width="50" height="10" uuid="c2587a15-e70b-403e-b02a-2f9c4826fdc1"/>
+				<textFieldExpression><![CDATA[""+$P{pm_org_unit}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

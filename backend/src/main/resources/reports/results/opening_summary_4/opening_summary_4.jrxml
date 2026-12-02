@@ -1,0 +1,743 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 (RLSTCore01-Opening Details_Report), main JRXML, ported for the in-process
+  engine (docs/reports.md, WP1). Also run by RESULTS301's "Opening Summary Report" (GET /openings/{id}/summary-report)
+  with p_opening_id only (report.json defaults: comments N, map image Y, ATU details N, the JRXML defaults JCRS used).
+  {call RSLTRPT_OPENING_SUMMARY_JR} is rewritten as plain SQL (its reachable 'OPENING' branch, see the query comment),
+  each subreport's procedure likewise (their own comments). Groovy -> Java: string == -> equals, null-safe ATU_COUNT test.
+  LoggedInUser -> P_USER_ID (p_userid), repo: paths -> SUBREPORT_DIR / IMAGE_DIR; the map subreports get the engine's
+  P_MAP_RENDERER (live maps instead of the S3 images). Layout unchanged.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary Report" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="752" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="0.7513148009015779"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="IMAGE_DIR" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_userid" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{P_USER_ID}]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_category" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_report_name" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["Opening Summary Report"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="P_MAP_RENDERER" class="java.util.function.BiFunction" isForPrompting="false">
+		<parameterDescription><![CDATA[Engine-supplied live map renderer for the three map subreports (docs/reports.md WP1 notes).]]></parameterDescription>
+	</parameter>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<parameter name="p_from_date" class="java.lang.String"/>
+	<parameter name="p_to_date" class="java.lang.String"/>
+	<parameter name="p_comments_ind" class="java.lang.String">
+		<defaultValueExpression><![CDATA["N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_map_image_ind" class="java.lang.String">
+		<defaultValueExpression><![CDATA["Y"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_atu_details" class="java.lang.String">
+		<defaultValueExpression><![CDATA["N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="subreport_dir" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["C:\\Users\\cgi.user\\Desktop\\Opening Summary\\"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="SUBREPORT_DIR" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="SUBREPORT_EXT" class="java.lang.String" isForPrompting="false"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUMMARY_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02491__RSLTRPT_OPENING_SUMMARY_JR.sql) as plain SQL:
+   only its V_QUERY_TYPE = 'OPENING' branch, the one this report reaches (the JRXML passes NULL for the client, licence,
+   timber mark and mapsheet inputs, and NULL for P_DIST_NUM, so DIST_CODE / DIST_NAME / REGN_CODE / REGN_NAME are NULL
+   and the dates are unused). Helpers inlined: CURRENT_SERVER, RSLTRPT_GET_ORG_NAME (V10.01582),
+   RSLTRPT_OSHDR_CLIENT_NUMBER / RSLTRPT_OSHDR_CLIENT_LOCN_CODE with no client given (V10.01614 / V10.01613: the first
+   'O' link of the cut block, else the first 'A' link; fixed: its NVL(CUTTING_PERMIT_ID, '?') never matched a
+   licence with no cutting permit, so the owner was skipped for the agent; ' ' as the location lookup uses),
+   RSLTRPT_FTASCLT_CLIENT_NAME (V10.01536, on THE.V_CLIENT_PUBLIC; no longer NULL past 123 characters), RSLTRPT_GET_FOREST_COVER_AREA (V10.01564),
+   RSLTRPT_GET_NET_AREA (V10.01575). No opening id = no row (the report is empty), as legacy. */
+SELECT
+	OPENING_ID, QUERY_TYPE, DB_NAME, DIST_CODE, DIST_NAME, REGN_CODE, REGN_NAME, OPENING_NUMBER, LICENSEE_OPENING_ID,
+	OPENING_STATUS_CODE, OPENING_LOCN_NAME, OPEN_CATEGORY_CODE, ROLLUP_REGION_CODE, ROLLUP_REGION_NAME, ROLLUP_DIST_CODE,
+	ROLLUP_DIST_NAME, FOREST_FILE_ID, TIMBER_MARK, CUT_BLOCK_ID, CUTTING_PERMIT_ID, CLIENT_NUMBER, CLIENT_LOCN_CODE,
+	(SELECT TRIM(VCP.CLIENT_NAME) || ', ' || TRIM(VCP.LEGAL_FIRST_NAME) || ' ' || TRIM(VCP.LEGAL_MIDDLE_NAME)
+	 FROM THE.V_CLIENT_PUBLIC VCP WHERE VCP.CLIENT_NUMBER = Q.CLIENT_NUMBER) AS CLIENT_NAME,
+	PLANNED_GROSS_BLOCK_AREA, DISTURBANCE_GROSS_AREA, FOREST_COVER_AREA, NET_AREA, USERID, ATU_COUNT, ATTACHMENT_COUNT
+FROM (
+	SELECT
+		OP.OPENING_ID AS OPENING_ID,
+		'OPENING' AS QUERY_TYPE,
+		SYS_CONTEXT('USERENV', 'CON_NAME') AS DB_NAME,
+		CAST(NULL AS VARCHAR2(6)) AS DIST_CODE,
+		CAST(NULL AS VARCHAR2(100)) AS DIST_NAME,
+		CAST(NULL AS VARCHAR2(6)) AS REGN_CODE,
+		CAST(NULL AS VARCHAR2(100)) AS REGN_NAME,
+		DECODE(TRIM(OP.MAPSHEET_GRID), NULL, NULL,
+		       OP.MAPSHEET_GRID || OP.MAPSHEET_LETTER || ' ' || OP.MAPSHEET_SQUARE || ' ' ||
+		       OP.MAPSHEET_QUAD || '.' || OP.MAPSHEET_SUB_QUAD || ' ' || OP.OPENING_NUMBER) AS OPENING_NUMBER,
+		OP.LICENSEE_OPENING_ID,
+		OP.OPENING_STATUS_CODE,
+		OP.OPENING_LOCN_NAME,
+		OP.OPEN_CATEGORY_CODE,
+		ORG.ROLLUP_REGION_CODE,
+		(SELECT RG.ORG_UNIT_NAME FROM THE.ORG_UNIT RG WHERE RG.ORG_UNIT_NO = ORG.ROLLUP_REGION_NO) ROLLUP_REGION_NAME,
+		ORG.ROLLUP_DIST_CODE,
+		ORG.ORG_UNIT_NAME ROLLUP_DIST_NAME,
+		CBOA.FOREST_FILE_ID,
+		CBOA.TIMBER_MARK,
+		CBOA.CUT_BLOCK_ID,
+		CBOA.CUTTING_PERMIT_ID,
+		COALESCE(
+			(SELECT FCL.CLIENT_NUMBER FROM THE.FOR_CLIENT_LINK FCL
+			 WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND NVL(FCL.CUTTING_PERMIT_ID, ' ') = NVL(CBOA.CUTTING_PERMIT_ID, ' ')
+			 AND NVL(FCL.CUT_BLOCK_ID, ' ') IN (NVL(CBOA.CUT_BLOCK_ID, ' '), ' ') AND FCL.FILE_CLIENT_TYPE = 'O' AND ROWNUM = 1),
+			(SELECT FCL.CLIENT_NUMBER FROM THE.FOR_CLIENT_LINK FCL
+			 WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND FCL.FILE_CLIENT_TYPE = 'A' AND ROWNUM = 1)) AS CLIENT_NUMBER,
+		CASE WHEN EXISTS (SELECT 1 FROM THE.FOR_CLIENT_LINK FCL
+			 WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND NVL(FCL.CUTTING_PERMIT_ID, ' ') = NVL(CBOA.CUTTING_PERMIT_ID, ' ')
+			 AND NVL(FCL.CUT_BLOCK_ID, ' ') IN (NVL(CBOA.CUT_BLOCK_ID, ' '), ' ') AND FCL.FILE_CLIENT_TYPE = 'O')
+		THEN (SELECT FCL.CLIENT_LOCN_CODE FROM THE.FOR_CLIENT_LINK FCL
+			 WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND NVL(FCL.CUTTING_PERMIT_ID, ' ') = NVL(CBOA.CUTTING_PERMIT_ID, ' ')
+			 AND NVL(FCL.CUT_BLOCK_ID, ' ') IN (NVL(CBOA.CUT_BLOCK_ID, ' '), ' ') AND FCL.FILE_CLIENT_TYPE = 'O' AND ROWNUM = 1)
+		ELSE (SELECT FCL.CLIENT_LOCN_CODE FROM THE.FOR_CLIENT_LINK FCL
+			 WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND FCL.FILE_CLIENT_TYPE = 'A' AND ROWNUM = 1) END AS CLIENT_LOCN_CODE,
+		CBOA.PLANNED_GROSS_BLOCK_AREA,
+		CBOA.DISTURBANCE_GROSS_AREA,
+		(SELECT NVL(SUM(FCV.SILV_POLYGON_AREA), 0) FROM THE.FOREST_COVER FCV WHERE FCV.OPENING_ID = OP.OPENING_ID) AS FOREST_COVER_AREA,
+		(SELECT SUM(SSU.NET_AREA) FROM THE.STOCKING_STANDARD_UNIT SSU WHERE SSU.OPENING_ID = OP.OPENING_ID) AS NET_AREA,
+		$P{p_userid} AS USERID,
+		(SELECT COUNT(ATU.ACTIVITY_TREATMENT_UNIT_ID) FROM THE.ACTIVITY_TREATMENT_UNIT ATU WHERE ATU.OPENING_ID = OP.OPENING_ID) AS ATU_COUNT,
+		(SELECT COUNT(OA.OPENING_ATTACHMENT_FILE_ID) FROM THE.OPENING_ATTACHMENT OA WHERE OA.OPENING_ID = OP.OPENING_ID) AS ATTACHMENT_COUNT
+	FROM THE.OPENING OP, THE.CUT_BLOCK_OPEN_ADMIN CBOA, THE.ORG_UNIT ORG
+	WHERE OP.OPENING_ID = TO_NUMBER($P{p_opening_id})
+	AND OP.ADMIN_DISTRICT_NO = ORG.ORG_UNIT_NO
+	AND OP.OPENING_ID = CBOA.OPENING_ID
+	AND CBOA.OPENING_PRIME_LICENCE_IND = 'Y'
+) Q]]>
+	</queryString>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="QUERY_TYPE" class="java.lang.String"/>
+	<field name="DB_NAME" class="java.lang.String"/>
+	<field name="DIST_CODE" class="java.lang.String"/>
+	<field name="DIST_NAME" class="java.lang.String"/>
+	<field name="REGN_CODE" class="java.lang.String"/>
+	<field name="REGN_NAME" class="java.lang.String"/>
+	<field name="OPENING_NUMBER" class="java.lang.String"/>
+	<field name="LICENSEE_OPENING_ID" class="java.lang.String"/>
+	<field name="OPENING_STATUS_CODE" class="java.lang.String"/>
+	<field name="OPENING_LOCN_NAME" class="java.lang.String"/>
+	<field name="OPEN_CATEGORY_CODE" class="java.lang.String"/>
+	<field name="ROLLUP_REGION_CODE" class="java.lang.String"/>
+	<field name="ROLLUP_REGION_NAME" class="java.lang.String"/>
+	<field name="ROLLUP_DIST_CODE" class="java.lang.String"/>
+	<field name="ROLLUP_DIST_NAME" class="java.lang.String"/>
+	<field name="FOREST_FILE_ID" class="java.lang.String"/>
+	<field name="TIMBER_MARK" class="java.lang.String"/>
+	<field name="CUT_BLOCK_ID" class="java.lang.String"/>
+	<field name="CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<field name="CLIENT_NUMBER" class="java.lang.String"/>
+	<field name="CLIENT_LOCN_CODE" class="java.lang.String"/>
+	<field name="CLIENT_NAME" class="java.lang.String"/>
+	<field name="PLANNED_GROSS_BLOCK_AREA" class="java.lang.String"/>
+	<field name="DISTURBANCE_GROSS_AREA" class="java.lang.String"/>
+	<field name="FOREST_COVER_AREA" class="java.lang.String"/>
+	<field name="NET_AREA" class="java.lang.String"/>
+	<field name="USERID" class="java.lang.String"/>
+	<field name="ATU_COUNT" class="java.lang.String"/>
+	<variable name="CURRENT_PAGE_NUMBER" class="java.lang.Integer" resetType="Page">
+		<variableExpression><![CDATA[$V{PAGE_NUMBER}]]></variableExpression>
+		<initialValueExpression><![CDATA[1]]></initialValueExpression>
+	</variable>
+	<variable name="OPENING_SUMMARY_RANGE" class="java.lang.String">
+		<variableExpression><![CDATA[]]></variableExpression>
+	</variable>
+	<title>
+		<band height="150">
+			<line>
+				<reportElement x="0" y="72" width="756" height="1" uuid="c1c65e32-7313-4385-9556-666292ca2f27"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement x="281" y="24" width="207" height="37" forecolor="#000000" uuid="a2281656-b5d3-42e6-9a27-3e457fca20c0"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="12" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[]]></text>
+			</staticText>
+			<image>
+				<reportElement x="8" y="5" width="136" height="67" uuid="ebfc39fc-349e-47e9-ae86-95cbbb76d2cb"/>
+				<imageExpression><![CDATA[$P{IMAGE_DIR} + "BC_Govt_Logo.png"]]></imageExpression>
+			</image>
+			<subreport>
+				<reportElement x="0" y="0" width="756" height="19" uuid="69f85014-8267-439e-82a2-e09bbbb6a9f4"/>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "RSLTRPT_HEADER_landscape" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+			<staticText>
+				<reportElement x="181" y="24" width="388" height="37" forecolor="#000000" uuid="0ebea495-5a0a-420b-bf6c-85c4a087c232"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="12" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Reporting Silviculture and Land Tracking System
+Opening Details Report]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="580" y="1" width="58" height="10" forecolor="#000000" uuid="12d124aa-b33d-459a-b097-0e47a607f939"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Page:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="640" y="1" width="20" height="11" forecolor="#000000" uuid="f97561d8-85a7-4709-8bff-1632e19ecc26"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="580" y="12" width="58" height="10" forecolor="#000000" uuid="bfb85820-6797-40f4-b3b8-2dd6e9ed2e83"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Date Printed:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="640" y="12" width="112" height="11" forecolor="#000000" uuid="196c1e94-5e01-4701-a12c-1b5736fbbb59"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="580" y="23" width="58" height="10" forecolor="#000000" uuid="457fda91-1290-43ff-b5e3-9d3a70886280"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[User Id:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="580" y="33" width="58" height="10" forecolor="#000000" uuid="763234ee-3704-4d7e-b7f6-4d3dd3394274"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Database:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="639" y="44" width="113" height="11" forecolor="#000000" uuid="c27a71ba-0d91-44a3-936d-e78328189d87"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[RSLTCore01]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="580" y="44" width="58" height="10" forecolor="#000000" uuid="3bc22b09-eb5d-486d-a579-0110c4ee605b"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Report Id:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="640" y="23" width="112" height="11" forecolor="#000000" uuid="0657e72d-3457-4e78-9d44-226ca07d8a7e"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_userid}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="640" y="33" width="111" height="11" forecolor="#000000" uuid="dea16cf2-0862-467a-9841-8fafe9ed9ea0"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DB_NAME}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" evaluationTime="Report" isBlankWhenNull="true">
+				<reportElement x="671" y="1" width="81" height="11" forecolor="#000000" uuid="89028000-2dcd-4fbc-9192-3d1faa3c10ca"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="660" y="1" width="11" height="10" forecolor="#000000" uuid="e8124268-1e8a-4030-a04b-637bc20e2260"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[of]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1" y="77" width="149" height="15" uuid="bac5ef17-4f45-4285-9b01-f7b544d3b1ba">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Report Parameters]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2" y="100" width="60" height="20" isRemoveLineWhenBlank="true" uuid="0943ed83-fae9-456b-a8df-cc1536623abf">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Opening Id: ]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="62" y="100" width="100" height="20" isRemoveLineWhenBlank="true" uuid="df78876b-6906-4881-9034-d29e769c12af">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_opening_id}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="4" y="120" width="58" height="20" isRemoveLineWhenBlank="true" uuid="11f0345b-fc58-4519-b1d4-d42dbebb3211">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Comments: ]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="62" y="120" width="100" height="20" isRemoveLineWhenBlank="true" uuid="8263fc49-2e93-4b7b-b3c7-31ac50905f87">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_comments_ind}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="220" y="100" width="70" height="20" isRemoveLineWhenBlank="true" uuid="d5872793-1d32-4d53-83fc-7d06d0612733">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Map Image: ]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="290" y="100" width="81" height="20" isRemoveLineWhenBlank="true" uuid="394c3bd5-2621-4608-83ab-32deb0d5e41e">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_map_image_ind}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="220" y="120" width="70" height="20" isRemoveLineWhenBlank="true" uuid="20fc1f61-fe17-427f-8858-b924caaf5bc6">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[From Date: ]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="290" y="120" width="81" height="20" isRemoveLineWhenBlank="true" uuid="5bd10d6c-bd36-4174-a3ac-3a434bddfc73">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_from_date}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="492" y="120" width="81" height="20" isRemoveLineWhenBlank="true" uuid="0c969e41-4551-4d7e-a82a-d926646ad245">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[To Date: ]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="573" y="120" width="100" height="20" isRemoveLineWhenBlank="true" uuid="b539bbca-c0cb-41a4-889e-b1c37b1b934d">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_to_date}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="492" y="100" width="81" height="20" isRemoveLineWhenBlank="true" uuid="104bc1cd-bce0-4fdb-866e-5f47a3586b6a">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Map Image: ]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="573" y="100" width="100" height="20" isRemoveLineWhenBlank="true" uuid="80c50383-9863-4b6b-a436-cdd1a38d0106">
+					<property name="com.jaspersoft.studio.unit.y" value="px"/>
+				</reportElement>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_map_image_ind}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement x="2" y="145" width="752" height="1" uuid="f767a956-5a4d-4f4b-91da-f3f34e76ccb7">
+					<printWhenExpression><![CDATA[$V{PAGE_NUMBER}.intValue() == 1]]></printWhenExpression>
+				</reportElement>
+			</line>
+		</band>
+	</title>
+	<pageHeader>
+		<band height="77" splitType="Stretch">
+			<printWhenExpression><![CDATA[new Boolean($V{PAGE_NUMBER}.intValue() != 1)]]></printWhenExpression>
+			<line>
+				<reportElement x="0" y="72" width="756" height="1" uuid="1eab52af-da63-4bc4-9ca8-8ed53b9805e3"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement x="281" y="24" width="207" height="37" forecolor="#000000" uuid="d9ea4121-b2cf-4fad-b906-065ee3c59499"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="12" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[]]></text>
+			</staticText>
+			<image>
+				<reportElement x="8" y="5" width="136" height="67" uuid="4bd826a2-dd44-4d20-a259-28cd8664545b"/>
+				<imageExpression><![CDATA[$P{IMAGE_DIR} + "BC_Govt_Logo.png"]]></imageExpression>
+			</image>
+			<subreport>
+				<reportElement x="0" y="0" width="756" height="19" uuid="bc2a0899-c1db-4467-9c3d-8a07dd9d9fb5"/>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "RSLTRPT_HEADER_landscape" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+			<staticText>
+				<reportElement x="181" y="24" width="388" height="37" forecolor="#000000" uuid="e6897e35-ee9d-44bf-82fa-a840b09039cb"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="12" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Reporting Silviculture and Land Tracking System
+Opening Details Report]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="580" y="1" width="58" height="10" forecolor="#000000" uuid="12c40b1e-3a6b-4bea-bddd-0504930582e5"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Page:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="640" y="1" width="20" height="11" forecolor="#000000" uuid="f7af6318-2878-41af-9951-bf391a73f922"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="580" y="12" width="58" height="10" forecolor="#000000" uuid="1b4cf89e-6d22-49dc-b1ea-0fdf675a50b9"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Date Printed:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="640" y="12" width="112" height="11" forecolor="#000000" uuid="f6c7afdc-f001-4c85-9a86-86628ee88e22"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="580" y="23" width="58" height="10" forecolor="#000000" uuid="364cd1b9-4465-4f1f-916f-045fc93f5c72"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[User Id:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="580" y="33" width="58" height="10" forecolor="#000000" uuid="d5316ebc-902a-415d-980e-e03755a11a27"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Database:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="639" y="44" width="113" height="11" forecolor="#000000" uuid="cdf6ad8a-60e6-46a8-b472-4864cc6c89b4"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[RSLTCore01]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="580" y="44" width="58" height="10" forecolor="#000000" uuid="17f01177-431c-4e0f-81b8-bf47668739ac"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Report Id:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="640" y="23" width="112" height="11" forecolor="#000000" uuid="2d025cd6-d55f-4979-a22d-1f3c9468c025"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_userid}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="640" y="33" width="111" height="11" forecolor="#000000" uuid="fc3c7da1-4a84-42a4-b664-fa03fa68caf8"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DB_NAME}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" evaluationTime="Report" isBlankWhenNull="true">
+				<reportElement x="671" y="1" width="81" height="11" forecolor="#000000" uuid="ec82fcf2-1941-4914-a13f-228001c9de98"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="660" y="1" width="11" height="10" forecolor="#000000" uuid="686c35e9-37af-4711-9f67-52d37b4376c0"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[of]]></text>
+			</staticText>
+		</band>
+	</pageHeader>
+	<detail>
+		<band height="40" splitType="Stretch">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="8c1775e2-0bc5-4883-82a3-238f24308823"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_Admin_01" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="20" splitType="Stretch">
+			<printWhenExpression><![CDATA[!"N".equals($P{p_comments_ind})]]></printWhenExpression>
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="20" isRemoveLineWhenBlank="true" uuid="6be2b37c-cc20-4111-be8e-0b4d2aaeaf1a"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_Opening_Comments" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="bc557cc0-4a1b-4429-b887-3e0e1dff7254"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_FORHTH" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="20" splitType="Stretch">
+			<printWhenExpression><![CDATA[!"N".equals($P{p_comments_ind})]]></printWhenExpression>
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="20" isRemoveLineWhenBlank="true" uuid="f5ab0c8d-fa6c-42da-9095-61c87e2cdb8b"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_SMS_Comments" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="e3d5dbe3-2005-4bf6-8463-ef5465bfbd32"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_Mltenr" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="79d06dcc-0721-4d54-a427-7f0469883326"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_SP_SUM" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="fb247a32-c353-4c33-a471-5c2310e61158"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_FORHTH_02" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="2" y="0" width="750" height="40" isRemoveLineWhenBlank="true" uuid="f7d49895-3c7a-4bc0-99a3-7bc044e0563a"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_FORHTH_03" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="20" splitType="Stretch">
+			<printWhenExpression><![CDATA[!"N".equals($P{p_comments_ind})]]></printWhenExpression>
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="20" isRemoveLineWhenBlank="true" uuid="bca0f475-e88d-4372-9f96-a1afd072f3a2"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_SSU_Comments" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="20">
+			<printWhenExpression><![CDATA[!"N".equals($P{p_map_image_ind})]]></printWhenExpression>
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="20" isRemoveLineWhenBlank="true" uuid="965c72ab-fa76-484f-b8fc-35c6706f4c2e"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="P_MAP_RENDERER">
+					<subreportParameterExpression><![CDATA[$P{P_MAP_RENDERER}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_Site_Plan_MapImg" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="ce8db0de-cbac-4a31-a01b-0be591574340"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_FORHTH_04" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="33f11b97-0b8d-4dea-81a8-6c5728ae41ff"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_FORHTH_05" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="20">
+			<printWhenExpression><![CDATA[!("N".equals($P{p_atu_details}) || $F{ATU_COUNT} == null || $F{ATU_COUNT}.compareTo("1") < 0)]]></printWhenExpression>
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="20" isRemoveLineWhenBlank="true" uuid="2fdc464f-c873-4d8d-adec-325555eccba2"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_ATU_Details" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="20">
+			<printWhenExpression><![CDATA[!"N".equals($P{p_comments_ind})]]></printWhenExpression>
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="20" isRemoveLineWhenBlank="true" uuid="175907c6-40a3-47d3-8a13-2c34efdee482"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_ATU_Comments" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="20">
+			<printWhenExpression><![CDATA[!"N".equals($P{p_map_image_ind})]]></printWhenExpression>
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="20" isRemoveLineWhenBlank="true" uuid="10edd860-2bb2-45ba-81b4-f6c0bd3fc016"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="P_MAP_RENDERER">
+					<subreportParameterExpression><![CDATA[$P{P_MAP_RENDERER}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_ATU_MapImg" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="6168448e-a1f8-4b30-a065-83c41220b4d1"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_FORHTH_07" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="f40bca54-c35e-4346-be63-c75e86e50a95"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_FORHTH_08" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="20">
+			<printWhenExpression><![CDATA[!"N".equals($P{p_map_image_ind})]]></printWhenExpression>
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="20" isRemoveLineWhenBlank="true" uuid="73c3d9b7-d040-4159-b172-e368add44922"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<subreportParameter name="P_MAP_RENDERER">
+					<subreportParameterExpression><![CDATA[$P{P_MAP_RENDERER}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_Forest_Cover_MapImg" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="81d8455e-25d4-4282-99f2-503c67bf4262"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_Mltenr_01" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+		<band height="40">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="40" isRemoveLineWhenBlank="true" uuid="44be3761-6366-49ef-b113-b8b0bbb76f68"/>
+				<subreportParameter name="p_opening_id">
+					<subreportParameterExpression><![CDATA[$F{OPENING_ID}]]></subreportParameterExpression>
+				</subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "Opening_Summary_Attach" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+	</detail>
+	<lastPageFooter>
+		<band height="22">
+			<staticText>
+				<reportElement x="0" y="0" width="752" height="20" isRemoveLineWhenBlank="true" uuid="e4c93867-fcca-4864-a610-9abfececdf79">
+					<printWhenExpression><![CDATA[$V{PAGE_NUMBER}.intValue() > 1]]></printWhenExpression>
+				</reportElement>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[End of Report]]></text>
+			</staticText>
+		</band>
+	</lastPageFooter>
+</jasperReport>

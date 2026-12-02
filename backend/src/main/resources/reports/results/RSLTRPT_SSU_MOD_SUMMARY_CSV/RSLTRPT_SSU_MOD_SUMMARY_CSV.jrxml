@@ -1,0 +1,482 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Port of JCRS /JCRS/RESULTS/Reports/RSLTRPT_SSU_MOD_SUMMARY_CSV.rpt (RSLTExtract12, CSV), docs/legacy/screens.md "R Reports and printables"
+  (docs/reports.md). The legacy query called RSLTRPT_SSU_MOD_SUMMARY_M
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02630__RSLTRPT_SSU_MOD_SUMMARY_M.sql), which built this SELECT as a
+  string with the prompt values pasted in ('13NULL13' / '-13' sentinels for "all"); here every value is
+  bound and the comma lists are $X{IN} on the pm_* collections. Kept as legacy: org units filter on the
+  regions/districts they roll up to; PARAM_ORG_UNIT_NAME is 'All' or the ';' list of the selected effective
+  org unit codes; OPEN_CATEGORY_CODE is the prompt text ('All' when none or '*') and OPENING_STATUS_CODE is
+  '_' (the layout prints the prompts); licence and cutting permit are upper-cased; client number '*' or
+  '[null]' means all; rows ordered by
+  opening and AMEND_EVENT_TIMESTAMP descending (event id descending breaks ties).
+  Legacy bugs fixed: the opening status filter compared OPEN_CATEGORY_CODE with the selected statuses, so
+  any status selection returned no rows; it now filters OPENING_STATUS_CODE. The To event date is inclusive
+  (legacy compared ENTRY_TIMESTAMP with midnight of that day, leaving its events out).
+  CURRENT_SERVER is SYS_CONTEXT('USERENV','CON_NAME'); p_userid is the engine's P_USER_ID. No licensee
+  scoping: the legacy procedure did not scope by user either. Layout and labels unchanged.
+  Legacy bugs fixed in this unit: it had no Event Code input control (P_AUDIT_ACTION_CODE was always null,
+  all events); report.json now prompts it as the PDF does, and the P_EVENT_CODE column (legacy: the opening status
+  selection) shows it. Include Comments (P_RATIONALE_YN) was prompted but
+  ignored; with Y the extra last column RATIONALE carries the comments the PDF's rationale subreport prints
+  (RSLTRPT_SSU_MOD_SUMMARY_RLE), for each event row: 'SU: comment' joined with ' | ', newest first.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RSLTSU01-Stocking Standards Unit Modifications Summary Report (CSV)" language="java" pageWidth="1940" pageHeight="612" orientation="Landscape" columnWidth="1900" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="da3621ba-b6f9-4c4f-bc34-f00052de019b">
+	<property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+	<property name="com.jaspersoft.studio.report.description" value="Main jrxml"/>
+	<property name="com.jaspersoft.studio.unit." value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageHeight" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.topMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.bottomMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.leftMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.rightMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnSpacing" value="pixel"/>
+	<style name="CSVHeader" forecolor="#000000" backcolor="#FFFFFF" rotation="Left" fontName="DejaVu Sans" fontSize="7" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+	<style name="CSVDetail" forecolor="#000000" backcolor="#FFFFFF" isBlankWhenNull="true" fontName="DejaVu Sans" fontSize="7" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_org_unit_no" class="java.lang.String"/>
+	<parameter name="p_client_number" class="java.lang.String"/>
+	<parameter name="p_client_locn" class="java.lang.String"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<parameter name="P_OPEN_CATEGORY" class="java.lang.String"/>
+	<parameter name="P_STATUS" class="java.lang.String"/>
+	<parameter name="P_LICENCE" class="java.lang.String"/>
+	<parameter name="P_CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<parameter name="P_AUDIT_ACTION_CODE" class="java.lang.String"/>
+	<parameter name="P_EVENT_FROM" class="java.lang.String"/>
+	<parameter name="P_EVENT_TO" class="java.lang.String"/>
+	<parameter name="P_RATIONALE_YN" class="java.lang.String"/>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RSLTRPT_SSU_MOD_SUMMARY.rpt"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_opening_status" class="java.util.Collection"/>
+	<parameter name="pm_open_category" class="java.util.Collection"/>
+	<parameter name="pm_org_unit" class="java.util.Collection"/>
+	<parameter name="pm_org_unit_string" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_org_unit} == null ? "" : $P{pm_org_unit}.toString().substring(1,$P{pm_org_unit}.toString().length()-1)]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_opening_status_string" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_opening_status} == null ? "" : $P{pm_opening_status}.toString().substring(1,$P{pm_opening_status}.toString().length()-1)]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_open_category_string" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_open_category} == null ? "" : $P{pm_open_category}.toString().substring(1,$P{pm_open_category}.toString().length()-1)]]></defaultValueExpression>
+	</parameter>
+	<queryString language="sql">
+		<![CDATA[SELECT SYS_CONTEXT('USERENV', 'CON_NAME') AS db_name,
+       $P{P_USER_ID} AS logon_userid,
+       vot.org_unit_name,
+       CASE
+         WHEN TRIM($P{pm_org_unit_string}) IS NULL OR $P{pm_org_unit_string} = '-1' THEN 'All'
+         ELSE (SELECT LISTAGG(o.org_unit_code, ';') WITHIN GROUP (ORDER BY o.org_unit_no)
+                 FROM the.org_unit o
+                WHERE SYSDATE BETWEEN o.effective_date AND o.expiry_date
+                  AND $X{IN, TO_CHAR(o.org_unit_no), pm_org_unit})
+       END AS param_org_unit_name,
+       vot.client_name,
+       vot.client_number,
+       vot.client_locn_code,
+       vot.licensee_opening_id,
+       vot.opening,
+       vot.opening_id,
+       CASE
+         WHEN TRIM($P{pm_open_category_string}) IS NULL OR $P{pm_open_category_string} = '*' THEN 'All'
+         ELSE $P{pm_open_category_string}
+       END AS open_category_code,
+       '_' AS opening_status_code,
+       vot.forest_file_id,
+       vot.cutting_permit_id,
+       vot.timber_mark,
+       vot.cut_block_id,
+       seh.stocking_event_history_id,
+       seh.opening_amendment_id,
+       seh.opening_amendment_number,
+       seh.entry_timestamp,
+       seh.results_audit_action_code,
+       rac.description,
+       (SELECT COUNT(ssua.stocking_standard_unit_id) FROM the.stocking_standard_unit_archive ssua
+         WHERE ssua.stocking_event_history_id = seh.stocking_event_history_id) AS num_sus,
+       (SELECT SUM(ssua.net_area) FROM the.stocking_standard_unit_archive ssua
+         WHERE ssua.stocking_event_history_id = seh.stocking_event_history_id) AS total_nar,
+       seh.results_submission_id,
+       seh.submitted_userid,
+       oah.app_ent_by_userid,
+       oah.approve_date,
+       CASE
+         WHEN UPPER(TRIM($P{P_RATIONALE_YN})) = 'Y' THEN
+           (SELECT LISTAGG(ssua.standards_unit_id || ': ' || ssua.amendment_rationale_comment, ' | ' ON OVERFLOW TRUNCATE)
+                     WITHIN GROUP (ORDER BY ssua.update_timestamp DESC, ssua.standards_unit_id)
+              FROM the.stocking_standard_unit_archive ssua
+             WHERE ssua.opening_id = seh.opening_id
+               AND ssua.stocking_event_history_id = seh.stocking_event_history_id
+               AND ssua.amendment_rationale_comment IS NOT NULL)
+       END AS rationale
+  FROM the.v_opening_tenure vot
+  JOIN the.org_unit org ON vot.admin_district_no = org.org_unit_no
+  JOIN the.stocking_event_history seh ON seh.opening_id = vot.opening_id
+  JOIN the.results_audit_action_code rac ON seh.results_audit_action_code = rac.results_audit_action_code
+  LEFT JOIN the.opening_amendment_history oah
+    ON seh.opening_amendment_number = oah.opening_amendment_number AND seh.opening_id = oah.opening_id
+ WHERE (TRIM($P{pm_org_unit_string}) IS NULL OR $P{pm_org_unit_string} = '-1'
+        OR vot.admin_district_no IN (SELECT f.org_unit_no FROM the.org_unit f WHERE $X{IN, TO_CHAR(f.rollup_region_no), pm_org_unit})
+        OR vot.admin_district_no IN (SELECT f.org_unit_no FROM the.org_unit f WHERE $X{IN, TO_CHAR(f.rollup_dist_no), pm_org_unit}))
+   AND (TRIM($P{p_client_number}) IS NULL OR $P{p_client_number} IN ('*', '[null]')
+        OR vot.client_number = $P{p_client_number})
+   AND (TRIM($P{p_client_locn}) IS NULL OR vot.client_locn_code = $P{p_client_locn})
+   AND (TRIM($P{p_opening_id}) IS NULL OR vot.opening_id = TO_NUMBER($P{p_opening_id}))
+   AND (TRIM($P{pm_open_category_string}) IS NULL OR $P{pm_open_category_string} = '*'
+        OR $X{IN, vot.open_category_code, pm_open_category})
+   AND (TRIM($P{pm_opening_status_string}) IS NULL OR $P{pm_opening_status_string} = '*'
+        OR $X{IN, vot.opening_status_code, pm_opening_status})
+   AND (TRIM($P{P_LICENCE}) IS NULL OR vot.forest_file_id = UPPER($P{P_LICENCE}))
+   AND (TRIM($P{P_CUTTING_PERMIT_ID}) IS NULL OR vot.cutting_permit_id = UPPER($P{P_CUTTING_PERMIT_ID}))
+   AND (TRIM($P{P_AUDIT_ACTION_CODE}) IS NULL OR TRIM($P{P_AUDIT_ACTION_CODE}) = '*'
+        OR seh.results_audit_action_code = TRIM($P{P_AUDIT_ACTION_CODE}))
+   AND seh.entry_timestamp >= NVL(TO_DATE(TRIM($P{P_EVENT_FROM}), 'YYYY-MM-DD'), DATE '0001-01-01')
+   AND seh.entry_timestamp < NVL(TO_DATE(TRIM($P{P_EVENT_TO}), 'YYYY-MM-DD') + 1, DATE '9999-12-31')
+ ORDER BY vot.opening_id, seh.amend_event_timestamp DESC, seh.stocking_event_history_id DESC]]>
+	</queryString>
+	<field name="DB_NAME" class="java.lang.String"/>
+	<field name="LOGON_USERID" class="java.lang.String"/>
+	<field name="ORG_UNIT_NAME" class="java.lang.String"/>
+	<field name="CLIENT_NAME" class="java.lang.String"/>
+	<field name="CLIENT_NUMBER" class="java.lang.String"/>
+	<field name="CLIENT_LOCN_CODE" class="java.lang.String"/>
+	<field name="LICENSEE_OPENING_ID" class="java.lang.String"/>
+	<field name="OPENING" class="java.lang.String"/>
+	<field name="OPENING_ID" class="java.math.BigDecimal"/>
+	<field name="OPEN_CATEGORY_CODE" class="java.lang.String"/>
+	<field name="OPENING_STATUS_CODE" class="java.lang.String"/>
+	<field name="FOREST_FILE_ID" class="java.lang.String"/>
+	<field name="CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<field name="TIMBER_MARK" class="java.lang.String"/>
+	<field name="CUT_BLOCK_ID" class="java.lang.String"/>
+	<field name="STOCKING_EVENT_HISTORY_ID" class="java.math.BigDecimal"/>
+	<field name="OPENING_AMENDMENT_ID" class="java.math.BigDecimal"/>
+	<field name="OPENING_AMENDMENT_NUMBER" class="java.math.BigDecimal"/>
+	<field name="ENTRY_TIMESTAMP" class="java.sql.Timestamp"/>
+	<field name="RESULTS_AUDIT_ACTION_CODE" class="java.lang.String"/>
+	<field name="DESCRIPTION" class="java.lang.String"/>
+	<field name="NUM_SUS" class="java.math.BigDecimal"/>
+	<field name="TOTAL_NAR" class="java.math.BigDecimal"/>
+	<field name="RESULTS_SUBMISSION_ID" class="java.math.BigDecimal"/>
+	<field name="SUBMITTED_USERID" class="java.lang.String"/>
+	<field name="APP_ENT_BY_USERID" class="java.lang.String"/>
+	<field name="APPROVE_DATE" class="java.sql.Timestamp"/>
+	<field name="RATIONALE" class="java.lang.String"/>
+	<title>
+		<band height="200">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			<staticText>
+				<reportElement style="CSVHeader" x="1750" y="0" width="50" height="200" uuid="304c31c0-c226-42f2-87f8-08e0c53a62a4"/>
+				<text><![CDATA[DB_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1800" y="0" width="50" height="200" uuid="71654cb9-6efa-4005-93d2-098e9b7d4c2c"/>
+				<text><![CDATA[LOGON_USERID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="0" y="0" width="50" height="200" uuid="11283ab8-412d-45eb-ad87-5c23205e231c"/>
+				<text><![CDATA[ORG_UNIT_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="50" y="0" width="50" height="200" uuid="2352586a-a697-4814-896e-7c477a1307f2"/>
+				<text><![CDATA[CLIENT_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="100" y="0" width="50" height="200" uuid="1e797e21-abb8-4371-bf2e-f77ccfcd888b"/>
+				<text><![CDATA[CLIENT_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="150" y="0" width="50" height="200" uuid="307e37b3-c499-4f16-9f05-11d90b5acb18"/>
+				<text><![CDATA[CLIENT_LOCN_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="200" y="0" width="50" height="200" uuid="d96211c0-59f4-4a04-8479-aa4a8876dc55"/>
+				<text><![CDATA[LICENSEE_OPENING_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="250" y="0" width="50" height="200" uuid="6f3a37ef-eb37-4fbb-946b-113c04b6dec5"/>
+				<text><![CDATA[OPENING]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="300" y="0" width="50" height="200" uuid="4c68ac4d-31cb-49ad-9c45-3ea34dae6535"/>
+				<text><![CDATA[OPENING_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="350" y="0" width="50" height="200" uuid="52cf3a48-1c5a-44dc-a085-68b05c11cb37"/>
+				<text><![CDATA[OPEN_CATEGORY_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="400" y="0" width="50" height="200" uuid="9eb1c9f9-012b-4a60-b0f3-149ad20138f5"/>
+				<text><![CDATA[OPENING_STATUS_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="450" y="0" width="50" height="200" uuid="061afc9d-04d7-43f9-aeae-8ef8914a22b0"/>
+				<text><![CDATA[FOREST_FILE_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="500" y="0" width="50" height="200" uuid="2c6fbf65-b3c2-47f7-bba4-f1d0be5e6303"/>
+				<text><![CDATA[CUTTING_PERMIT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="550" y="0" width="50" height="200" uuid="d266e6dd-0c84-4857-bfc9-296635fcfd2b"/>
+				<text><![CDATA[TIMBER_MARK]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="600" y="0" width="50" height="200" uuid="2e174ea2-98bf-4c18-8353-15854388af64"/>
+				<text><![CDATA[CUT_BLOCK_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="650" y="0" width="50" height="200" uuid="76438004-20b7-40ac-b1d4-88fb2f646ca0"/>
+				<text><![CDATA[STOCKING_EVENT_HISTORY_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="700" y="0" width="50" height="200" uuid="60ac0586-e239-40c1-8e33-1c95e0bd2cb2"/>
+				<text><![CDATA[OPENING_AMENDMENT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="750" y="0" width="50" height="200" uuid="82f55ced-6d18-4430-b8cb-68b50ebe7c87"/>
+				<text><![CDATA[OPENING_AMENDMENT_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="800" y="0" width="50" height="200" uuid="dfb7ae95-40cb-40ec-ae95-4804f5cf7e49"/>
+				<text><![CDATA[ENTRY_TIMESTAMP]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="850" y="0" width="50" height="200" uuid="09fb0ef8-79ff-45fb-9a4c-df4cf2a39e91"/>
+				<text><![CDATA[RESULTS_AUDIT_ACTION_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="900" y="0" width="50" height="200" uuid="590371e8-0798-4b30-ae26-9fd26edc33ad"/>
+				<text><![CDATA[DESCRIPTION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="950" y="0" width="50" height="200" uuid="cbeef69d-02eb-4735-a3ff-05bfbaaa393f"/>
+				<text><![CDATA[NUM_SUS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1000" y="0" width="50" height="200" uuid="9df800a8-64ef-4832-9479-5c03336de4e0"/>
+				<text><![CDATA[TOTAL_NAR]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1050" y="0" width="50" height="200" uuid="b4f12ab9-feba-41c7-b8e8-f6cf27a1b5f2"/>
+				<text><![CDATA[RESULTS_SUBMISSION_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1100" y="0" width="50" height="200" uuid="baf04f52-ccb2-46b4-a538-a67e704f49e3"/>
+				<text><![CDATA[SUBMITTED_USERID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1150" y="0" width="50" height="200" uuid="107b59d1-f2f4-448e-80a0-af812318ab9e"/>
+				<text><![CDATA[APP_ENT_BY_USERID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1200" y="0" width="50" height="200" uuid="674cf57b-2c0c-4287-a38e-4c135fb8802c"/>
+				<text><![CDATA[APPROVE_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1350" y="0" width="50" height="200" uuid="765d432f-6562-4083-a2fd-e56d47215f1a"/>
+				<text><![CDATA[P_CLIENT_LOCATION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1700" y="0" width="50" height="200" uuid="6c6026bf-0699-41dc-ab6a-539250ae3665"/>
+				<text><![CDATA[P_EVENT_DATE_TO]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1650" y="0" width="50" height="200" uuid="3e1fa9a4-dcfc-4fa5-a5ad-864d849ad5dc"/>
+				<text><![CDATA[P_EVENT_DATE_FROM]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1600" y="0" width="50" height="200" uuid="a65b87fe-a9c0-4ad0-b450-ff83a94cd837"/>
+				<text><![CDATA[P_EVENT_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1550" y="0" width="50" height="200" uuid="8ba8cde5-08c7-4ebf-904a-5f1ff5a351ab"/>
+				<text><![CDATA[P_CUTTING_PERMIT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1500" y="0" width="50" height="200" uuid="a7f5eeca-a0c6-4590-a247-4bd09e9b4626"/>
+				<text><![CDATA[P_LICENCE_NO]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1450" y="0" width="50" height="200" uuid="93539c04-0345-4ec6-80c6-8673d09d70ce"/>
+				<text><![CDATA[P_OPENING_CATEGORY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1400" y="0" width="50" height="200" uuid="2fd5ab10-dbfc-4604-8601-517428ce650b"/>
+				<text><![CDATA[P_OPENING_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1300" y="0" width="50" height="200" uuid="20978f59-95a7-4e62-81ad-037e80ad00d4"/>
+				<text><![CDATA[P_CLIENT_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1250" y="0" width="50" height="200" uuid="1d6c865e-b517-4a58-93dc-b34cca23835c"/>
+				<text><![CDATA[P_ORG_UNIT_NO]]></text>
+			</staticText>
+			<staticText>
+				<reportElement style="CSVHeader" x="1850" y="0" width="50" height="200" uuid="6b0d3f4e-2c1a-4f6e-9d7b-0a6e5c3b8f01"/>
+				<text><![CDATA[RATIONALE]]></text>
+			</staticText>
+		</band>
+	</title>
+	<detail>
+		<band height="10">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			<textField>
+				<reportElement style="CSVDetail" x="0" y="0" width="50" height="10" uuid="48fd9300-388e-4ac2-89e4-13fed5967bc8"/>
+				<textFieldExpression><![CDATA[$F{ORG_UNIT_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="50" y="0" width="50" height="10" uuid="818648c2-6363-4c3c-a5f5-545ceee82b8a"/>
+				<textFieldExpression><![CDATA[$F{CLIENT_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="100" y="0" width="50" height="10" uuid="d168c57c-4007-4b41-8ae3-636537aa79f8"/>
+				<textFieldExpression><![CDATA[$F{CLIENT_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="150" y="0" width="50" height="10" uuid="81ec50e3-8e02-44f6-8e51-f765a773dbfa"/>
+				<textFieldExpression><![CDATA[$F{CLIENT_LOCN_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="200" y="0" width="50" height="10" uuid="c3568246-6ceb-456a-8183-1b19a1f4bff4"/>
+				<textFieldExpression><![CDATA[$F{LICENSEE_OPENING_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="250" y="0" width="50" height="10" uuid="409f1ba8-8564-4be4-9574-531b747de247"/>
+				<textFieldExpression><![CDATA[$F{OPENING}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="300" y="0" width="50" height="10" uuid="38793acf-cb5b-437a-8134-d79958fd3906"/>
+				<textFieldExpression><![CDATA[$F{OPENING_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="350" y="0" width="50" height="10" uuid="e1c170df-fffa-4ae9-a300-462eab5e43eb"/>
+				<textFieldExpression><![CDATA[$F{OPEN_CATEGORY_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="400" y="0" width="50" height="10" uuid="b2f869ef-9c74-4e47-bd33-f0e7f0277c08"/>
+				<textFieldExpression><![CDATA[$F{OPENING_STATUS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="450" y="0" width="50" height="10" uuid="1c445dba-9b24-471c-a6fa-3984607600ee"/>
+				<textFieldExpression><![CDATA[$F{FOREST_FILE_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="500" y="0" width="50" height="10" uuid="c9539283-1a43-4d1b-927f-78ac0d6e7e95"/>
+				<textFieldExpression><![CDATA[$F{CUTTING_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="550" y="0" width="50" height="10" uuid="e1969a65-7ef5-48c2-a4a9-fd48ec468d5e"/>
+				<textFieldExpression><![CDATA[$F{TIMBER_MARK}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="600" y="0" width="50" height="10" uuid="d2e440a3-82d9-4a1c-866b-99587af21b6c"/>
+				<textFieldExpression><![CDATA[$F{CUT_BLOCK_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="650" y="0" width="50" height="10" uuid="7f9f2015-bff0-4544-ada9-12bdcb832614"/>
+				<textFieldExpression><![CDATA[$F{STOCKING_EVENT_HISTORY_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="700" y="0" width="50" height="10" uuid="a1e52f26-19fd-46ee-bf26-cf27a005dfe5"/>
+				<textFieldExpression><![CDATA[$F{OPENING_AMENDMENT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="750" y="0" width="50" height="10" uuid="a5176a63-f588-4d5c-9ea4-50ea5905ddeb"/>
+				<textFieldExpression><![CDATA[$F{OPENING_AMENDMENT_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="800" y="0" width="50" height="10" uuid="09df4546-2993-43b3-899d-594479a51a00"/>
+				<textFieldExpression><![CDATA[$F{ENTRY_TIMESTAMP}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="850" y="0" width="50" height="10" uuid="b1eab8bc-d991-478f-9b1e-a6f06b4cd852"/>
+				<textFieldExpression><![CDATA[$F{RESULTS_AUDIT_ACTION_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="900" y="0" width="50" height="10" uuid="caa75528-401e-4b8d-ae5f-7fec42cd8486"/>
+				<textFieldExpression><![CDATA[$F{DESCRIPTION}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="950" y="0" width="50" height="10" uuid="f027ab72-59d2-43c3-90c1-6aefcbdbc0a4"/>
+				<textFieldExpression><![CDATA[$F{NUM_SUS}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1000" y="0" width="50" height="10" uuid="362d6135-d39e-4754-9d4b-7486215e7328"/>
+				<textFieldExpression><![CDATA[$F{TOTAL_NAR}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1050" y="0" width="50" height="10" uuid="a0d6abf9-f4d9-4d8f-834a-e5922e8da59d"/>
+				<textFieldExpression><![CDATA[$F{RESULTS_SUBMISSION_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1100" y="0" width="50" height="10" uuid="49bd1f3e-342b-4eef-aa23-38991ca3e83c"/>
+				<textFieldExpression><![CDATA[$F{SUBMITTED_USERID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1150" y="0" width="50" height="10" uuid="8f661565-cfad-4285-88f3-d34b483a6dce"/>
+				<textFieldExpression><![CDATA[$F{APP_ENT_BY_USERID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1200" y="0" width="50" height="10" uuid="b9bc4732-5bdd-48e1-b888-5ba799f7663b"/>
+				<textFieldExpression><![CDATA[$F{APPROVE_DATE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1700" y="0" width="50" height="10" uuid="09ab8bdd-e277-43b9-92a2-c98990dba00d"/>
+				<textFieldExpression><![CDATA[$P{P_EVENT_TO}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1650" y="0" width="50" height="10" uuid="bcdbd310-6182-4050-bdba-bb47e3cacb6c"/>
+				<textFieldExpression><![CDATA[$P{P_EVENT_FROM}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1600" y="0" width="50" height="10" uuid="2f6b2e5b-7a69-4948-94c9-8400c009cfa0"/>
+				<textFieldExpression><![CDATA[$P{P_AUDIT_ACTION_CODE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1550" y="0" width="50" height="10" uuid="7ebd420c-ca33-4028-8c6b-1511613b99f9"/>
+				<textFieldExpression><![CDATA[$P{P_CUTTING_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1500" y="0" width="50" height="10" uuid="83a88e16-92bf-4e1f-96a1-0d0d8f987dc1"/>
+				<textFieldExpression><![CDATA[$P{P_LICENCE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1450" y="0" width="50" height="10" uuid="b4544114-aa47-4693-8980-efddda1d2c19"/>
+				<textFieldExpression><![CDATA[""+$P{pm_open_category}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1400" y="0" width="50" height="10" uuid="19e0cd63-c6c0-413e-b216-fc6dc2337c1b"/>
+				<textFieldExpression><![CDATA[$P{p_opening_id}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1350" y="0" width="50" height="10" uuid="8df23453-b184-4cf2-8d20-b5c9daafd75c"/>
+				<textFieldExpression><![CDATA[$P{p_client_locn}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1300" y="0" width="50" height="10" uuid="c6849ca6-2393-4684-b3db-57ee912b7dff"/>
+				<textFieldExpression><![CDATA[$P{p_client_number}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1250" y="0" width="50" height="10" uuid="7b88f1f9-fac1-466f-8e45-cf307416db00"/>
+				<textFieldExpression><![CDATA[""+$P{pm_org_unit}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1750" y="0" width="50" height="10" uuid="adcab2e9-46e2-445a-9081-cb1252d5f40f"/>
+				<textFieldExpression><![CDATA[$F{DB_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1800" y="0" width="50" height="10" uuid="2dd6fee8-1d51-4383-9115-61b7b3bb71d7"/>
+				<textFieldExpression><![CDATA[$F{LOGON_USERID}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement style="CSVDetail" x="1850" y="0" width="50" height="10" uuid="6b0d3f4e-2c1a-4f6e-9d7b-0a6e5c3b8f02"/>
+				<textFieldExpression><![CDATA[$F{RATIONALE}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

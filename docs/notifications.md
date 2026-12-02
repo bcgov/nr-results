@@ -87,7 +87,6 @@ rolls back. Add the returned `UiMessage`s to the screen's messages in legacy ord
 | `hqFrpaDeleteEmail` (FRPA Deletion) | OPENING_ID, DISTRICT, DISTURBANCE_DESCRIPTION, LICENSEE, LICENSE, CUTTING-PERMIT, BLOCK | 108 Delete (`:885`) | the **district**, despite the name | RELIEF |
 | `resultsEmailTemplate` (Results Notification of Overdue Inbox Items) | DISTRICT_EMAIL, REGION_EMAIL, DISTRICT_NAME, OPENING_ITEMS, AMENDMENT_ITEMS, FRPA_ITEMS, STANDARD_REGIME_ITEMS | batch RESULTS_601 weekly (`batch/EmailByDistrict`) | district inbox, CC region inbox | wired, `batch.NotificationBatchJob` (docs/batch.md) |
 | `batchDistrictAmendSubmitEmail` (Opening Amendment Submission) | DISTRICT_NAME, SUBMITTED_AMENDMENTS | batch RESULTS_601 daily | district inbox, no CC | wired, `batch.NotificationBatchJob` (docs/batch.md) |
-| `xmlSubmissionOutcomeEmail` (RESULTS XML Submission Outcome) — **new** (ESF's template is unknown, Q9) | TO_RECIPIENT, SUBMISSION_ID, FILE_NAME, SUBMITTER, SUBMISSION_DATE, STATUS (`Accepted (ACC)` …), VALIDATION_ONLY, OUTCOME (the legacy status text, help tokens shown as `[n]`), LINK (`/submission/xml/<id>`) | ESF on ACC/PTL/REJ (NOTIFY_NOW), from the agent's status message (esf-submissions.md §3.4, §13) | the file's `esf:emailAddress`, else the uploader's token e-mail; via `ResultsMailer` (kill switch applies) | wired, `xml.XmlSubmissionMailer` |
 
 Legacy value notes for the remaining senders:
 

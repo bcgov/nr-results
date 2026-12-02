@@ -1,0 +1,103 @@
+{
+  "id": "opening_summary_4",
+  "title": "RLSTCore01-Opening Details_Report",
+  "group": "Core",
+  "formats": [
+    "PDF"
+  ],
+  "main": "opening_summary_4.jrxml",
+  "subreports": [
+    "Opening_Summary_ATU_Comments.jrxml",
+    "Opening_Summary_ATU_Details.jrxml",
+    "Opening_Summary_ATU_MapImg.jrxml",
+    "Opening_Summary_Admin_01.jrxml",
+    "Opening_Summary_Attach.jrxml",
+    "Opening_Summary_FORHTH.jrxml",
+    "Opening_Summary_FORHTH_02.jrxml",
+    "Opening_Summary_FORHTH_03.jrxml",
+    "Opening_Summary_FORHTH_04.jrxml",
+    "Opening_Summary_FORHTH_05.jrxml",
+    "Opening_Summary_FORHTH_07.jrxml",
+    "Opening_Summary_FORHTH_08.jrxml",
+    "Opening_Summary_Forest_Cover_MapImg.jrxml",
+    "Opening_Summary_Mltenr.jrxml",
+    "Opening_Summary_Mltenr_01.jrxml",
+    "Opening_Summary_Opening_Comments.jrxml",
+    "Opening_Summary_SMS_Comments.jrxml",
+    "Opening_Summary_SP_SUM.jrxml",
+    "Opening_Summary_SSU_Comments.jrxml",
+    "Opening_Summary_Site_Plan_MapImg.jrxml"
+  ],
+  "legacyLocation": "JCRS/RESULTS/Reports/opening_summary_4",
+  "prompts": [
+    {
+      "name": "p_opening_id",
+      "label": "Opening Id",
+      "type": "NUMBER"
+    },
+    {
+      "name": "p_from_date",
+      "label": "Changes from Date-From (YYYY-MM-DD)",
+      "type": "DATE"
+    },
+    {
+      "name": "p_to_date",
+      "label": "Changes from Date-To (YYYY-MM-DD)",
+      "type": "DATE"
+    },
+    {
+      "name": "p_comments_ind",
+      "label": "Include Comments Ind",
+      "type": "LIST",
+      "default": "N",
+      "options": {
+        "values": [
+          {
+            "value": "Y",
+            "label": "Yes"
+          },
+          {
+            "value": "N",
+            "label": "No"
+          }
+        ]
+      }
+    },
+    {
+      "name": "p_map_image_ind",
+      "label": "Include Map Image Ind",
+      "type": "LIST",
+      "default": "Y",
+      "options": {
+        "values": [
+          {
+            "value": "Y",
+            "label": "Yes"
+          },
+          {
+            "value": "N",
+            "label": "No"
+          }
+        ]
+      }
+    },
+    {
+      "name": "p_atu_details",
+      "label": "Include ATU Details Ind",
+      "type": "LIST",
+      "default": "N",
+      "options": {
+        "values": [
+          {
+            "value": "Y",
+            "label": "Yes"
+          },
+          {
+            "value": "N",
+            "label": "No"
+          }
+        ]
+      }
+    }
+  ]
+}

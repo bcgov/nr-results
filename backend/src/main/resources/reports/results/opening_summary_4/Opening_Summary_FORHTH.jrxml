@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4_files/Opening_Summary_FORHTH.jrxml (subreport of opening_summary_4,
+  RLSTCore01-Opening Details_Report), ported for the in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_MLSTNS_JR}
+  cursor is rewritten as plain SQL (nr-mof-db scripts/THE/PROCEDURES/V7.02523__RSLTRPT_OPENING_SUM_MLSTNS_JR.sql), helper functions inlined
+  (see the query comment). language groovy -> java; layout unchanged.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_FORHTH" language="java" pageWidth="612" pageHeight="792" columnWidth="555" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_MLSTNS_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02523__RSLTRPT_OPENING_SUM_MLSTNS_JR.sql) as plain SQL;
+   RSLTRPT_GET_STOCK_MS_CMMNT_IND (FUNCTIONS/V10.01601) inlined. The outer join to RESULTS_OPEN_CTGRY_MLSTNE_XRF on the
+   opening category only is kept (one row per matching rule, as legacy). Ordered by SU id, then DECLARE_TYPE (column 11). */
+SELECT RSCMX.RESULTS_CMPLNCE_DATE_RULE_ID AS RESULTS_CMPLNCE_DATE_RULE_ID,
+       SSU.STOCKING_STANDARD_UNIT_ID AS STOCKING_STANDARD_UNIT_ID,
+       SSU.STANDARDS_UNIT_ID AS STANDARDS_UNIT_ID,
+       SSU.NET_AREA AS NET_AREA,
+       SMS.DUE_EARLY_DATE AS DUE_EARLY_DATE,
+       SMS.EARLY_OFFSET_YEARS AS EARLY_OFFSET_YEARS,
+       DECODE(SMS.DUE_EARLY_DATE, NULL, TO_CHAR(SMS.EARLY_OFFSET_YEARS), TO_CHAR(SMS.DUE_EARLY_DATE, 'YYYY-MM')) AS DUE_EARLY_DATE_VALUE,
+       SMS.DUE_LATE_DATE AS DUE_LATE_DATE,
+       SMS.LATE_OFFSET_YEARS AS LATE_OFFSET_YEARS,
+       DECODE(SMS.DUE_LATE_DATE, NULL, TO_CHAR(SMS.LATE_OFFSET_YEARS), TO_CHAR(SMS.DUE_LATE_DATE, 'YYYY-MM')) AS DUE_LATE_DATE_VALUE,
+       DECODE(SMS.SILV_MILESTONE_TYPE_CODE, 'PH', 1, 'RG', 2, 'FG', 3, 'NR', 4) AS DECLARE_TYPE,
+       SMS.SILV_MILESTONE_TYPE_CODE AS SILV_MILESTONE_TYPE_CODE,
+       SMTC.DESCRIPTION AS SILV_MILESTONE_TYPE_DESC,
+       SMS.UPDATE_TIMESTAMP AS UPDATE_TIMESTAMP,
+       SMS.DECLARED_DATE AS DECLARED_DATE,
+       TO_CHAR(SMS.DECLARATION_SUBMITTED_DATE, 'YYYY-MM-DD') AS SUBMISSION_DATE,
+       SMS.DECLARED_USERID AS DECLARED_USERID,
+       NVL(SMS.DECLARE_IND, 'N') AS DECLARE_IND,
+       (SELECT CASE WHEN COUNT('1') > 0 THEN 'Y' ELSE 'N' END FROM THE.STOCKING_MILESTONE_CMT_LINK SCL
+        WHERE SCL.STOCKING_STANDARD_UNIT_ID = SMS.STOCKING_STANDARD_UNIT_ID
+        AND SCL.SILV_MILESTONE_TYPE_CODE = SMS.SILV_MILESTONE_TYPE_CODE) AS STOCKING_MILESTONE_COMMENT_IND
+FROM THE.OPENING OPN,
+     THE.RESULTS_OPEN_CTGRY_MLSTNE_XRF RSCMX,
+     THE.STOCKING_STANDARD_UNIT SSU,
+     THE.STOCKING_MILESTONE SMS,
+     THE.SILV_MILESTONE_TYPE_CODE SMTC
+WHERE SSU.OPENING_ID = TO_NUMBER($P{p_opening_id})
+AND OPN.OPEN_CATEGORY_CODE = RSCMX.OPEN_CATEGORY_CODE(+)
+AND OPN.OPENING_ID = SSU.OPENING_ID
+AND SSU.STOCKING_STANDARD_UNIT_ID = SMS.STOCKING_STANDARD_UNIT_ID
+AND SMS.SILV_MILESTONE_TYPE_CODE = SMTC.SILV_MILESTONE_TYPE_CODE(+)
+ORDER BY SSU.STANDARDS_UNIT_ID, 11]]>
+	</queryString>
+	<field name="RESULTS_CMPLNCE_DATE_RULE_ID" class="java.lang.String"/>
+	<field name="STOCKING_STANDARD_UNIT_ID" class="java.lang.String"/>
+	<field name="STANDARDS_UNIT_ID" class="java.lang.String"/>
+	<field name="NET_AREA" class="java.lang.String"/>
+	<field name="DUE_EARLY_DATE" class="java.lang.String"/>
+	<field name="EARLY_OFFSET_YEARS" class="java.lang.String"/>
+	<field name="DUE_EARLY_DATE_VALUE" class="java.lang.String"/>
+	<field name="DUE_LATE_DATE" class="java.lang.String"/>
+	<field name="LATE_OFFSET_YEARS" class="java.lang.String"/>
+	<field name="DUE_LATE_DATE_VALUE" class="java.lang.String"/>
+	<field name="DECLARE_TYPE" class="java.lang.String"/>
+	<field name="SILV_MILESTONE_TYPE_CODE" class="java.lang.String"/>
+	<field name="SILV_MILESTONE_TYPE_DESC" class="java.lang.String"/>
+	<field name="UPDATE_TIMESTAMP" class="java.lang.String"/>
+	<field name="DECLARED_DATE" class="java.util.Date"/>
+	<field name="SUBMISSION_DATE" class="java.lang.String"/>
+	<field name="DECLARED_USERID" class="java.lang.String"/>
+	<field name="DECLARE_IND" class="java.lang.String"/>
+	<field name="STOCKING_MILESTONE_COMMENT_IND" class="java.lang.String"/>
+	<pageHeader>
+		<band height="41">
+			<textField>
+				<reportElement uuid="62660a7b-dbec-493e-973a-da1676573b01" x="144" y="20" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{RESULTS_CMPLNCE_DATE_RULE_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="fab32e3e-6f97-47a5-b47c-25258b468cd5" x="0" y="20" width="144" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Compliance Date Indicator:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8de2cacf-8357-486a-93a0-7bb45fe6065e" x="0" y="0" width="144" height="20"/>
+				<textElement>
+					<font size="10" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Milestones]]></text>
+			</staticText>
+		</band>
+	</pageHeader>
+	<columnHeader>
+		<band height="20" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="7fb26583-dc2e-44d2-b8c3-7503f5f376a4" x="0" y="0" width="28" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[SU]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="bcddee87-d72c-4830-adbc-f9e1f4285c62" x="28" y="0" width="49" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[SU Area]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="777520c3-804d-40b0-95e7-3e43ff107e17" x="77" y="0" width="100" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Declaration Type]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="fc7cfa26-6dd2-4656-bbb0-d3d7abe8f54a" x="177" y="0" width="48" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Due Early]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="95643316-d12d-4470-a74c-6c694894a3fa" x="225" y="0" width="47" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Due Late]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="aae9537f-705e-4a5f-be7e-ebc8101e9a0a" x="272" y="0" width="56" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Declared Date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e28a95df-578f-450f-b523-48d2ff1438e1" x="474" y="0" width="43" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Comments]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a7a0bf05-717f-4da9-98b4-88cac986a036" x="328" y="0" width="75" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Declared User Id]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="4db22e4d-1c04-4cf6-86df-773b07ec3a9f" x="405" y="0" width="66" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Submission Date]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="21" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="433bc041-83d6-401a-aba8-8e22d104f5bf" x="0" y="0" width="28" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STANDARDS_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bd0d239c-4159-4412-a5fe-0b632945a7fa" x="28" y="0" width="49" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{NET_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="02e8cc9c-e7ed-426d-bda0-a9ea2a13bc17" x="77" y="0" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_MILESTONE_TYPE_DESC}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM" isBlankWhenNull="true">
+				<reportElement uuid="9709f883-9a86-4f01-b719-aeec4c5a5aa7" x="177" y="0" width="48" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DUE_EARLY_DATE_VALUE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement uuid="591b4e51-72e4-443e-942c-b473433d0d11" x="272" y="0" width="56" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DECLARED_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="0db22fd9-09de-4698-99b4-1a8de4a14c70" x="474" y="0" width="43" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STOCKING_MILESTONE_COMMENT_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="4625dcdd-6d5a-4685-b914-16b5a5630328" x="328" y="0" width="75" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DECLARED_USERID}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy/MM/dd" isBlankWhenNull="true">
+				<reportElement uuid="d1c1d32b-af64-4883-bb49-d4d9c736287f" x="405" y="0" width="66" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SUBMISSION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM" isBlankWhenNull="true">
+				<reportElement uuid="776fb4b5-1ded-4b74-b5b6-43c8cb11a4a2" x="225" y="0" width="47" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DUE_LATE_DATE_VALUE}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

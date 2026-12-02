@@ -1,73 +1,177 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
-import { env } from '@/env';
+import { ApiRuleFailure } from '@/lib/ruleErrors';
+import type { ReportSummary } from '@/services/reports';
+import { filenameFrom } from '@/services/reports';
 
-import { JCRS_REPORTS, jcrsFolderUrl } from './jcrsReports';
-import ReportsPage from './ReportsPage';
+import ReportsPage, { groupReports, initialValues } from './ReportsPage';
 
-describe('jcrsFolderUrl', () => {
-  it('appends the legacy folder to the configured JCRS URL', () => {
-    expect(jcrsFolderUrl('https://jcrs.example/flow.html?_flowId=repositoryFlow')).toBe(
-      'https://jcrs.example/flow.html?_flowId=repositoryFlow&folderUri=/JCRS/RESULTS/Reports',
-    );
-    expect(jcrsFolderUrl('https://jcrs.example/flow.html')).toBe(
-      'https://jcrs.example/flow.html?folderUri=/JCRS/RESULTS/Reports',
-    );
-    expect(jcrsFolderUrl('https://jcrs.example/x?a=1&')).toBe(
-      'https://jcrs.example/x?a=1&folderUri=/JCRS/RESULTS/Reports',
-    );
-  });
+const getReports = vi.fn();
+const getPromptOptions = vi.fn();
+const runReport = vi.fn();
+const download = vi.fn();
 
-  it('keeps a URL that already names a folder, and is empty when not configured', () => {
-    expect(jcrsFolderUrl('https://j/x?folderUri=/Other')).toBe('https://j/x?folderUri=/Other');
-    expect(jcrsFolderUrl(undefined)).toBe('');
-    expect(jcrsFolderUrl('  ')).toBe('');
-  });
+vi.mock('@/services/reports', async (orig) => ({
+  ...(await orig<object>()),
+  getReports: (...a: unknown[]) => getReports(...a),
+  getPromptOptions: (...a: unknown[]) => getPromptOptions(...a),
+  runReport: (...a: unknown[]) => runReport(...a),
+}));
+
+vi.mock('@/utils/download', () => ({
+  triggerBrowserDownload: (...a: unknown[]) => download(...a),
+}));
+
+const RDD: ReportSummary = {
+  id: 'RDD001',
+  title: 'RSLTExtract01 - CSV - Opening Report',
+  group: 'Extracts',
+  formats: ['CSV'],
+  prompts: [
+    { name: 'P_LICENCE', label: 'License Number', type: 'TEXT', multi: false, required: true },
+    { name: 'P_FROM', label: 'From Date', type: 'DATE', multi: false, required: false },
+    {
+      name: 'P_OP',
+      label: 'Site Index Operator',
+      type: 'OPERATOR',
+      multi: false,
+      required: false,
+      defaultValue: '>=',
+    },
+  ],
+};
+
+const PAS: ReportSummary = {
+  id: 'PAS',
+  title: 'RSLTCore03-% Permanent Access Structures - Summary Report',
+  group: 'Reports',
+  formats: ['PDF', 'CSV'],
+  prompts: [],
+};
+
+const renderPage = (path = '/reports') =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <ReportsPage />
+    </MemoryRouter>,
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  getPromptOptions.mockResolvedValue([
+    { value: '>', label: 'Greater Than' },
+    { value: '>=', label: 'Greater Than Or Equal' },
+  ]);
 });
 
 describe('ReportsPage', () => {
-  const original = env.VITE_JCRS_REPORTS_URL;
-  afterEach(() => {
-    env.VITE_JCRS_REPORTS_URL = original;
+  it('says so when no report is available', async () => {
+    getReports.mockResolvedValue([]);
+    renderPage();
+    expect(await screen.findByText('No reports available')).toBeInTheDocument();
   });
 
-  const renderPage = () =>
-    render(
-      <MemoryRouter>
-        <ReportsPage />
-      </MemoryRouter>,
-    );
-
-  it('links the JCRS reports folder in a new window', () => {
-    env.VITE_JCRS_REPORTS_URL = 'https://jcrs.example/flow.html?_flowId=repositoryFlow';
+  it('lists the catalog by group and opens a report from the list', async () => {
+    getReports.mockResolvedValue([RDD, PAS]);
     renderPage();
-    const link = screen.getByRole('link', { name: /open jcrs reports/i });
-    expect(link).toHaveAttribute(
-      'href',
-      'https://jcrs.example/flow.html?_flowId=repositoryFlow&folderUri=/JCRS/RESULTS/Reports',
-    );
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-  });
-
-  it('says so when JCRS is not configured', () => {
-    env.VITE_JCRS_REPORTS_URL = '';
-    renderPage();
-    expect(screen.queryByRole('link', { name: /open jcrs reports/i })).toBeNull();
+    expect(await screen.findByRole('heading', { name: 'Extracts' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Reports', level: 3 })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: RDD.title }));
+    expect(await screen.findByRole('heading', { name: RDD.title })).toBeInTheDocument();
+    expect(screen.getByLabelText('License Number *')).toBeInTheDocument();
+    await waitFor(() => expect(getPromptOptions).toHaveBeenCalledWith('RDD001', 'P_OP'));
     expect(
-      screen.getByText('JCRS reports are not configured for this environment.'),
+      await screen.findByRole('option', { name: 'Greater Than Or Equal' }),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText('Site Index Operator')).toHaveValue('>=');
   });
 
-  it('lists every JCRS report and the in-application printables', () => {
-    renderPage();
-    expect(JCRS_REPORTS).toHaveLength(31);
-    expect(JCRS_REPORTS.filter((r) => r.output === 'CSV')).toHaveLength(16);
-    for (const r of JCRS_REPORTS) expect(screen.getByText(r.name)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Find an opening' })).toHaveAttribute(
-      'href',
-      '/search/openings',
+  it('asks for required prompts before running', async () => {
+    getReports.mockResolvedValue([RDD]);
+    renderPage('/reports?report=RDD001');
+    await userEvent.click(await screen.findByRole('button', { name: 'Run report' }));
+    expect(screen.getByText('License Number is required.')).toBeInTheDocument();
+    expect(runReport).not.toHaveBeenCalled();
+  });
+
+  it('runs the report with its prompts and downloads the file', async () => {
+    getReports.mockResolvedValue([RDD]);
+    runReport.mockResolvedValue({ blob: new Blob(['a,b']), filename: 'RDD001.csv' });
+    renderPage('/reports?report=RDD001');
+    await userEvent.type(await screen.findByLabelText('License Number *'), 'A12345');
+    await userEvent.click(screen.getByRole('button', { name: 'Run report' }));
+    await waitFor(() =>
+      expect(runReport).toHaveBeenCalledWith('RDD001', 'CSV', {
+        P_LICENCE: 'A12345',
+        P_FROM: '',
+        P_OP: '>=',
+      }),
     );
+    expect(download).toHaveBeenCalledWith(expect.any(Blob), 'RDD001.csv');
+  });
+
+  it('shows the API prompt errors on their fields', async () => {
+    getReports.mockResolvedValue([RDD]);
+    runReport.mockRejectedValue(
+      new ApiRuleFailure(
+        'From Date must be a valid date in the format YYYY-MM-DD.',
+        [
+          {
+            key: 'sil.error.usr.date.format.general',
+            severity: 'ERROR',
+            field: 'P_FROM',
+            message: 'From Date must be a valid date in the format YYYY-MM-DD.',
+          },
+        ],
+        400,
+      ),
+    );
+    renderPage('/reports?report=RDD001');
+    await userEvent.type(await screen.findByLabelText('License Number *'), 'A1');
+    await userEvent.click(screen.getByRole('button', { name: 'Run report' }));
+    expect(
+      (await screen.findAllByText('From Date must be a valid date in the format YYYY-MM-DD.'))
+        .length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('offers the format choice when a report has more than one', async () => {
+    getReports.mockResolvedValue([PAS]);
+    renderPage('/reports?report=PAS');
+    expect(await screen.findByText('This report has no parameters.')).toBeInTheDocument();
+    expect(screen.getByLabelText('PDF')).toBeChecked();
+    expect(screen.getByLabelText('CSV')).not.toBeChecked();
+  });
+});
+
+describe('report helpers', () => {
+  it('starts each prompt at its legacy default', () => {
+    expect(
+      initialValues({
+        ...RDD,
+        prompts: [
+          {
+            name: 'A',
+            label: 'A',
+            type: 'LIST',
+            multi: true,
+            required: false,
+            defaultValue: '1, 2',
+          },
+          { name: 'B', label: 'B', type: 'TEXT', multi: false, required: false },
+        ],
+      }),
+    ).toEqual({ A: ['1', '2'], B: '' });
+  });
+
+  it('groups in catalog order', () => {
+    expect(groupReports([RDD, PAS]).map(([g]) => g)).toEqual(['Extracts', 'Reports']);
+  });
+
+  it('reads the download name from Content-Disposition', () => {
+    expect(filenameFrom('attachment; filename="RDD001.csv"', 'x')).toBe('RDD001.csv');
+    expect(filenameFrom(null, 'x.pdf')).toBe('x.pdf');
   });
 });

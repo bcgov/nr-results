@@ -1,6 +1,7 @@
 import { apiFetch } from '@/services/apiFetch';
 import { toRuleFailure } from '@/lib/ruleErrors';
 import type { TombstoneKeyCheck } from '@/services/openingTombstone';
+import { toDownload, type ReportDownload } from '@/services/reports';
 
 /** A confirmation legacy showed after a write (backend struct.v1.UiMessage). */
 export interface UiMessage {
@@ -151,9 +152,14 @@ export async function retireOpening(
   return (await res.json()) as OpeningInquiry;
 }
 
-/** The JCRS Opening Summary report URL, or null when the environment has none configured. */
-export async function getSummaryReportUrl(openingId: number): Promise<string | null> {
-  const res = await apiFetch(`${base(openingId)}/summary-report`);
-  if (!res.ok) throw await toRuleFailure(res, 'The summary report is not available.');
-  return ((await res.json()) as { url: string | null }).url;
+/** The report RESULTS301 "Opening Summary Report" runs (legacy JCRS opening_summary_4, docs/reports.md). */
+export const SUMMARY_REPORT_ID = 'opening_summary_4';
+
+/**
+ * The Opening Details (summary) report of the opening as PDF, run by the API with the prompts legacy
+ * put on the JCRS URL (opening id, admin district).
+ */
+export async function getSummaryReport(openingId: number): Promise<ReportDownload> {
+  const res = await apiFetch(`${base(openingId)}/summary-report`, { headers: { Accept: '*/*' } });
+  return toDownload(res, `${SUMMARY_REPORT_ID}.pdf`);
 }

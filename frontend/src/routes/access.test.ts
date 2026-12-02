@@ -9,8 +9,15 @@ describe('menu and route gating by legacy WebADE actions', () => {
     const menu = getMenuSections(canFrom(['RESULTS56OPENTENSRCHACTION']), noRoles);
     expect(menu.find((m) => m.id === 'search')?.items.map((c) => c.id)).toEqual(['opening-search']);
     expect(menu.find((m) => m.id === 'projects')).toBeUndefined();
-    // Reports was an ungated JCRS link in legacy.
-    expect(menu.find((m) => m.id === 'reports')).toBeDefined();
+    // Reports is for IDIR (ministry) users only: JCRS never scoped rows to a licensee's clients.
+    expect(menu.find((m) => m.id === 'reports')).toBeUndefined();
+    const idirMenu = getMenuSections(canFrom(['RESULTS56OPENTENSRCHACTION']), noRoles, true);
+    expect(idirMenu.find((m) => m.id === 'reports')).toBeDefined();
+  });
+
+  it('refuses the Reports page to licensees (BCeID) and allows it to IDIR users', () => {
+    expect(isPathAllowed('/reports', canFrom([]), noRoles, false)).toBe(false);
+    expect(isPathAllowed('/reports', canFrom([]), noRoles, true)).toBe(true);
   });
 
   it('opens the section holding the current page, on exact paths only (as nr-fta)', () => {
@@ -24,9 +31,25 @@ describe('menu and route gating by legacy WebADE actions', () => {
     expect(sectionIdForPath(menu, '/openings/42/inquiry')).toBeUndefined();
   });
 
-  it('XML submission needs the data-entry role (ESF had no WebADE action)', () => {
-    expect(isPathAllowed('/submission/xml', canFrom([]), noRoles)).toBe(false);
-    expect(isPathAllowed('/submission/xml', canFrom([]), (r) => r === 'RESULTS_UPDATE')).toBe(true);
+  it('XML Submission is a link to ESF, hidden when VITE_ESF_URL is not set', async () => {
+    const submissionIds = (sections: { id: string; items: { id: string }[] }[]) =>
+      sections.find((m) => m.id === 'data-submission')?.items.map((i) => i.id) ?? [];
+    expect(submissionIds(getMenuSections(canFrom([]), noRoles))).not.toContain('xml-submission');
+
+    vi.stubEnv('VITE_ESF_URL', 'https://esf.example/esf');
+    vi.resetModules();
+    try {
+      const routes = await import('./routePaths');
+      const menu = routes.getMenuSections(canFrom([]), noRoles);
+      const link = menu.flatMap((m) => m.items).find((i) => i.id === 'xml-submission');
+      // Legacy showed the link to everyone; ESF checks its own access.
+      expect(link).toEqual(expect.objectContaining({ href: 'https://esf.example/esf' }));
+      // Not an in-app screen: no route for it.
+      expect(routes.ALL_LEAVES.some((l) => l.id === 'xml-submission')).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
   it('guards opening tabs by the 301 entry action', () => {

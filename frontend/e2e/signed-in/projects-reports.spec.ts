@@ -16,7 +16,6 @@ test('RESULTS525 Maintain Project renders', async ({ page }) => {
 test('Reports page renders', async ({ page }) => {
   await enterOrSkip(page, '/reports', 'reports');
   await expect(heading(page, 'Reports')).toBeVisible();
-  await expect(heading(page, 'JCRS Reports')).toBeVisible();
-  await expect(heading(page, 'Printables in RESULTS')).toBeVisible();
+  await expect(heading(page, 'Available Reports')).toBeVisible();
   await expectNoErrors(page);
 });

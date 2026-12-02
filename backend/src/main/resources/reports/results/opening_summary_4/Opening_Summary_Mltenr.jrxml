@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 subreport Opening_Summary_Mltenr (opening_summary_4_files/Opening_Summary_Mltenr.jrxml.data), ported for the
+  in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_MLTENR_JR} cursor is rewritten as plain SQL
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02524__RSLTRPT_OPENING_SUM_MLTENR_JR.sql). Groovy -> Java expressions; cursor parameter and JasperServer properties removed.
+  Layout unchanged. p_opening_id (String) is bound and converted with TO_NUMBER, as the procedure's NUMBER parameter did.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_Mltenr" language="java" pageWidth="612" pageHeight="792" columnWidth="555" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_MLTENR_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02524__RSLTRPT_OPENING_SUM_MLTENR_JR.sql) as plain SQL. */
+SELECT CBOA.CUT_BLOCK_OPEN_ADMIN_ID AS CUT_BLOCK_OPEN_ADMIN_ID,
+	CBOA.FOREST_FILE_ID AS FOREST_FILE_ID,
+	CBOA.CUTTING_PERMIT_ID AS CUTTING_PERMIT_ID,
+	CBOA.CUT_BLOCK_ID AS CUT_BLOCK_ID,
+	CBOA.TIMBER_MARK AS TIMBER_MARK,
+	CBOA.PLANNED_GROSS_BLOCK_AREA AS PLANNED_GROSS_BLOCK_AREA,
+	CBOA.PLANNED_NET_BLOCK_AREA AS PLANNED_NET_BLOCK_AREA,
+	CBOA.DISTURBANCE_GROSS_AREA AS DISTURBANCE_GROSS_AREA,
+	CBOA.OPENING_PRIME_LICENCE_IND AS OPENING_PRIME_LICENCE_IND,
+	CB.BLOCK_STATUS_ST AS BLOCK_STATUS_ST,
+	DECODE(HVA.FOREST_FILE_ID, CBOA.FOREST_FILE_ID, NULL, HVA.FOREST_FILE_ID) AS BLK_FOREST_FILE_ID,
+	DECODE(HVA.FOREST_FILE_ID, CBOA.FOREST_FILE_ID, NULL, CBOA.CUT_BLOCK_ID) AS BLK_CUT_BLOCK_ID,
+	DECODE(HVA.CUTTING_PERMIT_ID, CBOA.CUTTING_PERMIT_ID, NULL, HVA.CUTTING_PERMIT_ID) AS BLK_CUT_PERMIT_ID,
+	CBOA.OPENING_GROSS_AREA AS OPENING_GROSS_AREA,
+	CBOA.OPENING_ID AS OPENING_ID,
+	CBOA.REVISION_COUNT AS REVISION_COUNT
+FROM THE.CUT_BLOCK_OPEN_ADMIN CBOA, THE.CUT_BLOCK CB, THE.HARVESTING_AUTHORITY HVA
+WHERE CBOA.OPENING_ID = TO_NUMBER($P{p_opening_id})
+AND CBOA.CB_SKEY = CB.CB_SKEY(+)
+AND CB.HVA_SKEY = HVA.HVA_SKEY(+)
+AND CBOA.FOREST_FILE_ID IS NOT NULL
+ORDER BY CBOA.FOREST_FILE_ID, CBOA.CUTTING_PERMIT_ID, CBOA.CUT_BLOCK_ID]]>
+	</queryString>
+	<field name="CUT_BLOCK_OPEN_ADMIN_ID" class="java.lang.String"/>
+	<field name="FOREST_FILE_ID" class="java.lang.String"/>
+	<field name="CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<field name="CUT_BLOCK_ID" class="java.lang.String"/>
+	<field name="TIMBER_MARK" class="java.lang.String"/>
+	<field name="PLANNED_GROSS_BLOCK_AREA" class="java.lang.String"/>
+	<field name="PLANNED_NET_BLOCK_AREA" class="java.lang.String"/>
+	<field name="DISTURBANCE_GROSS_AREA" class="java.lang.String"/>
+	<field name="OPENING_PRIME_LICENCE_IND" class="java.lang.String"/>
+	<field name="BLOCK_STATUS_ST" class="java.lang.String"/>
+	<field name="BLK_FOREST_FILE_ID" class="java.lang.String"/>
+	<field name="BLK_CUT_BLOCK_ID" class="java.lang.String"/>
+	<field name="BLK_CUT_PERMIT_ID" class="java.lang.String"/>
+	<field name="OPENING_GROSS_AREA" class="java.lang.String"/>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="REVISION_COUNT" class="java.lang.String"/>
+	<columnHeader>
+		<band height="46" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="c0240bfc-2241-40da-9ea0-d24b6ae36287" x="0" y="0" width="79" height="13"/>
+				<textElement verticalAlignment="Top">
+					<font size="10" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Multi-Tenure]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="ba01b451-9467-4a69-b54c-8d5b2bf302bf" x="0" y="15" width="53" height="31"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[License Number]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="41886d72-cf97-4166-a9d3-14e827124a2c" x="53" y="15" width="42" height="31"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Cutting Permit]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="eb2e2bb1-cd68-4df2-8b6a-bda89851ec5c" x="115" y="15" width="23" height="31"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Cut Block]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e3bae05d-3b17-4171-9151-8336112813fa" x="177" y="15" width="40" height="31"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Timber Mark]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="36863cd9-e9d2-497b-965c-49c88ee34641" x="234" y="15" width="35" height="31"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Planned Gross Area (ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="9af4e9e5-d536-435f-bae5-49d567545a85" x="285" y="15" width="32" height="31"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Planned Net Area (ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8100666a-feb9-4129-8f16-77111cc82b42" x="336" y="15" width="31" height="31"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Primary License]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="c360fd76-2164-4980-968c-a1b5f336f16a" x="370" y="15" width="49" height="31"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Status]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8e7c0506-918d-4401-8a5f-185323c351e3" x="425" y="15" width="36" height="31"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Managed By License]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="62cf33a1-5644-44f4-9061-4d6b64b7cdb4" x="489" y="15" width="39" height="31"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Managed By Cutting Permit]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="4f64bb68-30bc-4f7d-b835-beee9750f5f8" x="0" y="0" width="53" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FOREST_FILE_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a14e7123-5be9-409e-b2d4-b6da6fede4ea" x="53" y="0" width="59" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CUTTING_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="fc94cf4c-f674-4fbe-b2c4-b46392ce9b8b" x="115" y="0" width="59" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CUT_BLOCK_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c2c6b33c-627f-4f75-9779-5799cc6f0e70" x="177" y="0" width="53" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TIMBER_MARK}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="34d44d68-b2cd-47fa-981e-158e0fdb9374" x="234" y="0" width="35" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_GROSS_BLOCK_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="8f886ab4-98d4-4e93-8f71-b6a28958ca67" x="285" y="0" width="32" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_NET_BLOCK_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1f03af7d-a8c7-421c-987f-4d5a8e24d244" x="336" y="0" width="31" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_PRIME_LICENCE_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="901d8fff-e7e3-44cb-8fb3-56a94491fe3b" x="372" y="0" width="47" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{BLOCK_STATUS_ST}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5fa87ffb-1ae9-46fe-aa28-a021804907d2" x="425" y="0" width="59" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{BLK_FOREST_FILE_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="263274b6-410d-479f-85ca-754311f98ca1" x="489" y="0" width="59" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{BLK_CUT_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

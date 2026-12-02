@@ -2,8 +2,7 @@
 
 The shared core for every write to the forest cover tables (`FOREST_COVER`, `FOREST_COVER_LAYER`,
 `FOREST_COVER_LAYER_SPECIES`, `FOREST_COVER_NON_MAPPED_AREA`, `FORHEALTH_RSLT`, `FOREST_COVER_GEOMETRY` and the
-`*_ARCHIVE` / `*_ARC` history). RESULTS328 (forest cover edit) uses it now; the XML upload (phase 9) will use the
-same validator and processor. It ports legacy `ForestCoverStore.write` (nr-results `data/loader/ForestCoverStore.java`)
+`*_ARCHIVE` / `*_ARC` history). RESULTS328 (forest cover edit) uses it. It ports legacy `ForestCoverStore.write` (nr-results `data/loader/ForestCoverStore.java`)
 and the PL/SQL it drove, **without the temp tables**.
 
 Specs: [legacy/plsql-catalog.md](legacy/plsql-catalog.md) §2.7 "Forest cover" (incl. "Online forest cover save
@@ -77,7 +76,7 @@ public Screen save(long openingId, SaveRequest req, UserContext user) {
    232) → `VALIDATE_NONMAP_AREA` (202, 200, 201, 203, 130, 131) → `VALIDATE_LAYER` (polygons by number: 329, then per
    layer 301, 135, 129 / 332, 159, 132, 133, 136, 137, 138, 252, 145, 147, 265, 144, 264, 148, 266, 150, 322) →
    `VALIDATE_LAYER_SPECIES` (154, 156, 157, 160, 253, 254, 162, 163, then per layer 155, 161) →
-   `VALIDATE_FORHEALTH_RSLT` (164, 165, 166, 167, 168, 192) → `VALIDATE_MILESTONE` (ESF only; phase 9 TODO).
+   `VALIDATE_FORHEALTH_RSLT` (164, 165, 166, 167, 168, 192) → `VALIDATE_MILESTONE` (ESF only; not ported, ESF stays).
 3. **Process** (`FcProcessor`):
    - spatial-only submission: geometry only;
    - archive when the opening exists and `TRUNC(today) <> TRUNC(MAX(FOREST_COVER.update_timestamp))` (NULL → no
@@ -140,11 +139,11 @@ Admin only) and, in the service, `RESULTS_SYSTEM_ADMIN` (403 otherwise, as the 3
 
 SQL is unverified against Oracle (no database in phase 6).
 
-## 6. Phase 9 (XML upload) hooks
+## 6. XML submission branches (kept, unused)
 
-- `FcContext` carries the submission id, date, opening action / category / gross area and the submitted standards;
-  ESF events use `ES`.
-- Done in phase 9 (docs/xml-submission-activities.md): the XML accumulate entry point is
-  `xml.activity.XmlForestCoverAccumulator`; `GeometrySource.SUBMITTED` + `FcAccumulation.submittedGeometries` (WKT,
-  written by `FcProcessor.submittedGeometry`); `FcContext.submittedOpeningRow` (`sub_cur` row (1) with a NULL
-  category); `VALIDATE_MILESTONE` runs after `FcValidator.validate` in `xml.activity.XmlForestCoverMilestoneValidator`.
+The core keeps the non-online path legacy's `PROCESS_FOREST_COVER` had for XML submissions: `FcContext` carries the
+submission id, date, opening action / category / gross area and the submitted standards, and ESF events use `ES`;
+`GeometrySource.SUBMITTED` with `FcAccumulation.submittedGeometries` (written by `FcProcessor.submittedGeometry`);
+`FcContext.submittedOpeningRow`. They mirror the legacy PL/SQL ([legacy/esf-submissions.md](legacy/esf-submissions.md)
+§6, §9 C.7). The in-app XML upload that called them was removed (December 2026: ESF stays), so only the online path
+runs; XML submissions still go through ESF and the legacy packages.

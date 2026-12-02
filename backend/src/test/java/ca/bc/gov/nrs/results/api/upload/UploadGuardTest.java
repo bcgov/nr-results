@@ -47,11 +47,11 @@ class UploadGuardTest {
     var f = new MockMultipartFile("file", "x.doc", null, new byte[] {1});
     when(scanner.check(any(), anyString())).thenReturn(Optional.of(
         new VirusScanner.Rejection(VirusScanner.CODE_VIRUS_DETECTED, "virus")));
-    assertThatThrownBy(() -> guard.check(f, UploadPolicy.SUBMISSION))
+    assertThatThrownBy(() -> guard.check(f, UploadPolicy.FRPA_ATTACHMENT))
         .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(key(e)).isEqualTo("results.error.badFile"));
     when(scanner.check(any(), anyString())).thenReturn(Optional.of(
         new VirusScanner.Rejection(VirusScanner.CODE_SCAN_UNAVAILABLE, "down")));
-    assertThatThrownBy(() -> guard.check(f, UploadPolicy.SUBMISSION))
+    assertThatThrownBy(() -> guard.check(f, UploadPolicy.FRPA_ATTACHMENT))
         .isInstanceOfSatisfying(BusinessRuleException.class, e -> assertThat(key(e)).isEqualTo("results.error.scanUnavailable"));
   }
 

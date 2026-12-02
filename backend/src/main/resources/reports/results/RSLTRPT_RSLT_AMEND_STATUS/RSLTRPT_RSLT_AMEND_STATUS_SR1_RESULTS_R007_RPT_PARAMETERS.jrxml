@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Parameter subreport of RSLTRPT_RSLT_AMEND_STATUS (JCRS RSLTRPT_RSLT_AMEND_STATUS_SR1_RESULTS_R007_RPT_PARAMETERS.jrxml).
+  The legacy query called RSLTRPT_RSLT_AMEND_STAT_PRM_M
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02594__RSLTRPT_RSLT_AMEND_STAT_PRM_M.sql); its EXECUTE IMMEDIATE
+  LISTAGGs are $X{IN} on the pm_org_unit / pm_tso collections passed by the main report. Kept as legacy:
+  TSO_NAME is 'All' with the quotes when no TSO is selected; the PARAM_*_NAME columns are 'nope'.
+  The client name reads THE.V_CLIENT_PUBLIC (FOREST_CLIENT's public columns; the application user cannot
+  read FOREST_CLIENT). Not kept: the procedure failed (VARCHAR2(17)) when the selected opening categories
+  exceeded 17 characters; the list is shown in full. Layout unchanged.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RESULTS_R007_RPT_PARAMETERS" language="java" pageWidth="612" pageHeight="792" whenNoDataType="AllSectionsNoDetail" columnWidth="612" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" uuid="765df850-4235-441d-b737-35ce723cb680">
+	<property name="ireport.zoom" value="2.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<property name="com.jaspersoft.studio.report.description" value="RSLTRPT_RSLT_AMEND_STATUS_SR1_RESULTS_R007_RPT_PARAMETERS.jrxml"/>
+	<parameter name="pm_org_unit" class="java.util.Collection" isForPrompting="false"/>
+	<parameter name="pm_tso" class="java.util.Collection" isForPrompting="false"/>
+	<parameter name="P_APPROVED_IND" class="java.lang.String"/>
+	<parameter name="P_CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<parameter name="P_DISTRICT" class="java.lang.String"/>
+	<parameter name="P_TSO" class="java.lang.String"/>
+	<parameter name="P_CLIENT_NUMBER" class="java.lang.String"/>
+	<parameter name="P_CLIENT_LOCN" class="java.lang.String"/>
+	<parameter name="P_LICENCE" class="java.lang.String"/>
+	<parameter name="P_OPEN_CATEGORY" class="java.lang.String"/>
+	<parameter name="P_OPENING_ID" class="java.lang.String"/>
+	<parameter name="P_STATUS" class="java.lang.String"/>
+	<parameter name="P_SUBMITTED_FROM" class="java.lang.String"/>
+	<parameter name="P_SUBMITTED_TO" class="java.lang.String"/>
+	<parameter name="P_APPROVED_FROM" class="java.lang.String"/>
+	<parameter name="P_APPROVED_TO" class="java.lang.String"/>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RESULTS_R007_RPT_PARAMETERS"]]></defaultValueExpression>
+	</parameter>
+	<queryString language="sql">
+		<![CDATA[SELECT SYS_CONTEXT('USERENV', 'CON_NAME') AS db_name,
+       CASE
+         WHEN TRIM($P{P_DISTRICT}) IS NULL OR $P{P_DISTRICT} = '-1' THEN 'All'
+         ELSE (SELECT LISTAGG(org.org_unit_code, ';') WITHIN GROUP (ORDER BY org.org_unit_no)
+                 FROM the.org_unit org
+                WHERE SYSDATE BETWEEN org.effective_date AND org.expiry_date
+                  AND $X{IN, TO_CHAR(org.org_unit_no), pm_org_unit})
+       END AS org_unit,
+       CASE
+         WHEN TRIM($P{P_TSO}) IS NULL OR $P{P_TSO} = '*' THEN '''All'''
+         ELSE (SELECT LISTAGG(t.org_unit_code, ';') WITHIN GROUP (ORDER BY t.org_unit_no)
+                 FROM the.org_unit t
+                WHERE SYSDATE BETWEEN t.effective_date AND t.expiry_date
+                  AND $X{IN, t.org_unit_code, pm_tso})
+       END AS tso_name,
+       CASE
+         WHEN TRIM($P{P_OPEN_CATEGORY}) IS NULL OR $P{P_OPEN_CATEGORY} = '*' THEN 'All'
+         ELSE $P{P_OPEN_CATEGORY}
+       END AS open_cat,
+       'nope' AS param_district_name,
+       'nope' AS param_tso_name,
+       'nope' AS param_open_category_desc,
+       CASE
+         WHEN TRIM($P{P_STATUS}) IS NULL OR $P{P_STATUS} = '*' THEN 'All'
+         ELSE $P{P_STATUS}
+       END AS param_status_desc,
+       CASE
+         WHEN TRIM($P{P_CLIENT_NUMBER}) IS NOT NULL THEN
+           (SELECT SUBSTR(CASE
+                            WHEN TRIM(fc.legal_first_name) IS NULL AND TRIM(fc.legal_middle_name) IS NULL
+                              THEN fc.client_name
+                            WHEN TRIM(fc.legal_first_name) IS NOT NULL AND TRIM(fc.legal_middle_name) IS NULL
+                              THEN fc.client_name || ', ' || fc.legal_first_name
+                            WHEN TRIM(fc.legal_first_name) IS NOT NULL AND TRIM(fc.legal_middle_name) IS NOT NULL
+                              THEN fc.client_name || ', ' || fc.legal_first_name || ', ' || fc.legal_middle_name
+                          END, 0, 100)
+              FROM the.v_client_public fc
+             WHERE fc.client_number = $P{P_CLIENT_NUMBER})
+       END AS param_client_name_desc
+  FROM dual]]>
+	</queryString>
+	<field name="DB_NAME" class="java.lang.String"/>
+	<field name="ORG_UNIT" class="java.lang.String"/>
+	<field name="TSO_NAME" class="java.lang.String"/>
+	<field name="OPEN_CAT" class="java.lang.String"/>
+	<field name="PARAM_DISTRICT_NAME" class="java.lang.String"/>
+	<field name="PARAM_TSO_NAME" class="java.lang.String"/>
+	<field name="PARAM_OPEN_CATEGORY_DESC" class="java.lang.String"/>
+	<field name="PARAM_STATUS_DESC" class="java.lang.String"/>
+	<field name="PARAM_CLIENT_NAME_DESC" class="java.lang.String"/>
+	<variable name="CCF0_FRM_TSO" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If({RESULTSR007_RPT_PARAMETERS.TSO_NAME}="All")
+//then "All"
+//else {RESULTSR007_RPT_PARAMETERS.TSO_NAME} + " - " +  {RESULTSR007_RPT_PARAMETERS.PARAM_TSO_NAME}
+
+$F{TSO_NAME}!=null && $F{TSO_NAME}.equalsIgnoreCase( "All" )
+?   "All"
+:$F{TSO_NAME}]]></variableExpression>
+	</variable>
+	<variable name="CCF1_FRM_OPEN_CAT" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If({RESULTSR007_RPT_PARAMETERS.OPEN_CAT}="All")
+//then "All"
+//else {RESULTSR007_RPT_PARAMETERS.OPEN_CAT} + " - " +  {RESULTSR007_RPT_PARAMETERS.PARAM_TSO_NAME}
+
+$F{OPEN_CAT}!=null && $F{OPEN_CAT}.equalsIgnoreCase( "All" )
+?   "All"
+:$F{OPEN_CAT}]]></variableExpression>
+	</variable>
+	<variable name="CCF2_FRM_DISTRICT" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If({RESULTSR007_RPT_PARAMETERS.ORG_UNIT}="All")
+//then "All"
+//else {RESULTSR007_RPT_PARAMETERS.ORG_UNIT} + " - " +  {RESULTSR007_RPT_PARAMETERS.PARAM_DISTRICT_NAME}
+
+$F{ORG_UNIT}!=null && $F{ORG_UNIT}.equalsIgnoreCase( "All" )
+?   "All"
+:$F{ORG_UNIT}]]></variableExpression>
+	</variable>
+	<variable name="CCF3_FRM_CLIENT_NAME_LOC" class="java.lang.Boolean" resetType="None">
+		<variableExpression><![CDATA[//(isnull({?P_CLIENT_NUMBER})Or {?P_CLIENT_NUMBER}=""
+//Or {?P_CLIENT_NUMBER}="*")
+
+$P{P_CLIENT_NUMBER}==null || $P{P_CLIENT_NUMBER}.isEmpty() || $P{P_CLIENT_NUMBER}.equalsIgnoreCase( "*" )]]></variableExpression>
+	</variable>
+	<variable name="CCF5_FRM_APP_IND" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//if {?P_APPROVED_IND}= 'Y' then
+//'Yes'
+//else if{?P_APPROVED_IND}= 'N' then
+//'No'
+//else
+//'Both'
+
+$P{P_APPROVED_IND}!=null && $P{P_APPROVED_IND}.equalsIgnoreCase( "Y" )
+?   "Yes"
+:   $P{P_APPROVED_IND}!=null &&$P{P_APPROVED_IND}.equalsIgnoreCase( "N" )
+    ?   "No"
+    :   "Both"]]></variableExpression>
+	</variable>
+	<title>
+		<band height="76">
+			<line>
+				<reportElement x="2" y="75" width="496" height="1" uuid="7511be8a-2e50-4b58-b6cc-450669ecda0f"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement x="2" y="12" width="50" height="11" forecolor="#000000" uuid="0545fa18-b538-4159-8455-f21f336c3f30"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[District:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2" y="36" width="50" height="11" forecolor="#000000" uuid="4e1c3362-83fc-43ab-91e9-f65d02d8415c"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Client:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="163" y="12" width="78" height="11" forecolor="#000000" uuid="16770737-1b37-4f5b-8b36-9348a19c510e"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Opening ID:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="163" y="36" width="78" height="11" forecolor="#000000" uuid="25a30888-884b-4c85-b853-fa8ca9424282"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Licence No:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="163" y="48" width="78" height="11" forecolor="#000000" uuid="58db267c-7341-49bd-81ea-c8ae0e3c2f09"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Cutting Permit:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="310" y="12" width="134" height="11" forecolor="#000000" uuid="ca4b54e6-3e1a-4821-ba31-dd417636bf12"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Amendment Submitted Date (From):]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="163" y="24" width="78" height="11" forecolor="#000000" uuid="5a82ddde-dabf-40c2-869f-65831cdcbac6"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Opening Category:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="162" y="60" width="79" height="11" forecolor="#000000" uuid="f08895fc-26d9-418a-b3dc-b4692d9d8e47"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Status:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="310" y="36" width="134" height="11" forecolor="#000000" uuid="6f928946-c6d3-4da4-93eb-484494c3d268"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Amendment Approved Date (From):]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="310" y="60" width="134" height="11" forecolor="#000000" uuid="aa600480-ef22-4d14-a18e-48f755692a2e"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Approved Indicator:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2" y="2" width="119" height="11" forecolor="#000000" uuid="cd28eb06-aec5-4817-8c93-74a8aaf6d710"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="true" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Parameters:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2" y="24" width="50" height="11" forecolor="#000000" uuid="bfc83121-b8af-46ab-9a63-e96cdc135ea7"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[TSO:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="445" y="60" width="57" height="11" forecolor="#000000" uuid="d006783b-d3b7-4ac2-b853-c6fdc41ea6c9"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF5_FRM_APP_IND}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="241" y="48" width="58" height="11" forecolor="#000000" uuid="1dedb935-825f-4535-b927-13f7f9239f4f"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_CUTTING_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="241" y="60" width="67" height="11" forecolor="#000000" uuid="4211f19c-2e95-40ea-b32d-9e1db42d72b3"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PARAM_STATUS_DESC}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="241" y="12" width="68" height="11" forecolor="#000000" uuid="18ab406d-ae85-45e9-a84b-7683f64f377f"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_OPENING_ID}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="241" y="36" width="67" height="11" forecolor="#000000" uuid="ee4d59dd-0f92-4589-b9a1-cf89815ccbfa"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_LICENCE}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="445" y="36" width="57" height="11" forecolor="#000000" uuid="487575db-d96c-4193-aed9-852e4016faeb"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_APPROVED_FROM}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="445" y="12" width="57" height="11" forecolor="#000000" uuid="274d8256-d418-4592-b21b-889c5ea578c4"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_SUBMITTED_FROM}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="445" y="24" width="57" height="11" forecolor="#000000" uuid="257f1fa6-36a0-4dd9-ad06-6ee8a5e9efda"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_SUBMITTED_TO}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="445" y="48" width="57" height="11" forecolor="#000000" uuid="98b4c9bd-298f-485c-b6cf-a82645cefe2f"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_APPROVED_TO}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="51" y="36" width="108" height="11" forecolor="#000000" uuid="e47789b5-9513-4c52-b9e8-f73563f7ffc3">
+					<printWhenExpression><![CDATA[//@NOT [{@FRM_CLIENT_NAME_LOC}]@
+
+!$V{CCF3_FRM_CLIENT_NAME_LOC}]]></printWhenExpression>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($P{P_CLIENT_NUMBER}!=null ? $P{P_CLIENT_NUMBER} : "" )
++ " - " +
+($F{PARAM_CLIENT_NAME_DESC}!=null ? $F{PARAM_CLIENT_NAME_DESC} : "")]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="310" y="24" width="134" height="11" forecolor="#000000" uuid="72f8e62b-63b6-40e2-b477-e781301b115f"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Amendment Submitted Date (To):]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="310" y="48" width="134" height="11" forecolor="#000000" uuid="0b61231c-8e93-42d2-b312-8a70dcb35b50"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Amendment Approved Date (To):]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="51" y="12" width="108" height="11" forecolor="#000000" uuid="871480e3-3fa1-415a-bfff-e57d574583c1"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF2_FRM_DISTRICT}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="51" y="24" width="108" height="11" forecolor="#000000" uuid="f9e5b3f4-c18c-4fdc-8c22-704ee0a26dd5"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF0_FRM_TSO}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="241" y="24" width="67" height="11" forecolor="#000000" uuid="cb44fc28-6bbe-44ce-a1bf-8438badd2466"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF1_FRM_OPEN_CAT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="2" y="48" width="50" height="11" forecolor="#000000" uuid="91d49e04-9d96-4b47-a45a-afd71fbc0f7c"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Client Locn:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="51" y="48" width="108" height="11" forecolor="#000000" uuid="7be84c3b-1675-4199-94ec-0edde7ee05f7">
+					<printWhenExpression><![CDATA[//@NOT [{@FRM_CLIENT_NAME_LOC}]@
+
+!$V{CCF3_FRM_CLIENT_NAME_LOC}]]></printWhenExpression>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($P{P_CLIENT_LOCN}!=null ? $P{P_CLIENT_LOCN} : "" )]]></textFieldExpression>
+			</textField>
+		</band>
+	</title>
+</jasperReport>

@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 subreport Opening_Summary_FORHTH_05 (opening_summary_4_files/Opening_Summary_FORHTH_05.jrxml.data), ported for the
+  in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_ATUSUM_JR} cursor is rewritten as plain SQL (nr-mof-db
+  scripts/THE/PROCEDURES/V7.02508__RSLTRPT_OPENING_SUM_ATUSUM_JR.sql; inlined helpers are listed in the query comment). Groovy expressions converted to Java;
+  layout unchanged. Parameter: p_opening_id (String) from opening_summary_4.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_Admin_01" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="792" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_ATUSUM_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02508__RSLTRPT_OPENING_SUM_ATUSUM_JR.sql) as plain SQL.
+   Inlined: RESULTS_GET_COMMENT (FUNCTIONS/V10.01463), RSLTRPT_GET_ATU_MAP_IMAGE_IND (FUNCTIONS/V10.01545;
+   fixed, WP1 round 2: legacy said 'Y' only for MORE THAN ONE image; now 'Y' when the ATU has a map in the report's ATU
+   map section: an ACTIVITY_TU_MAP_IMAGE or an ACTIVITY_TREATMENT_GEOMETRY), RESULTS_SILVICULTURE_PROJECT.GET_PROJECT_ID / BUILD_PROJECT_ID
+   (PACKAGE_BODIES/V9.00878), SIL_DATE_CONVERSION.CONVERT_TO_CHAR(d, NULL, 'Y') = TO_CHAR(d, 'YYYY-MM-DD') (PACKAGE_BODIES/V9.01072). */
+SELECT op.opening_id AS opening_id, atu.results_ind AS results_ind
+     , atu.activity_treatment_unit_id AS atu_id
+     , atu.silv_base_code AS atu_silv_base_code
+     , DECODE(atu.results_ind, 'Y', atu.silv_technique_code, atu.plan_silv_technique_code) AS atu_silv_technique_code
+     , DECODE(atu.results_ind, 'Y', atu.silv_method_code, atu.plan_silv_method_code) AS silv_method_code
+     , DECODE(atu.results_ind
+            , 'Y', atu.silv_objective_code_1 || '  ' || atu.silv_objective_code_2 || '  ' || atu.silv_objective_code_3
+            , atu.plan_silv_objective_code_1 || '  ' || atu.plan_silv_objective_code_2 || '  ' || atu.plan_silv_objective_code_3) AS silv_objective_code
+     , DECODE(atu.results_ind, 'Y', atu.silv_fund_srce_code, atu.plan_silv_fund_srce_code) AS atu_silv_fund_srce_code
+     , DECODE(atu.results_ind, 'Y', atu.treatment_amount, atu.planned_treatment_amount) AS treatment_amount
+     , DECODE(atu.results_ind, 'Y', atu.atu_completion_date, atu.planned_date) AS atu_harvest_end_date
+     , atu.fia_project_id AS atu_fia_project_id
+     , (SELECT DECODE(COUNT(1), 0, 'N', 'Y') FROM THE.activity_tu_comment_link atcl, THE.silviculture_comment sc
+         WHERE atcl.activity_treatment_unit_id = atu.activity_treatment_unit_id
+           AND atcl.silviculture_comment_id = sc.silviculture_comment_id) AS atu_comment_ind
+     , (SELECT DECODE(COUNT(1), 0, 'N', 'Y') FROM THE.activity_tu_comment_link atcl, THE.silviculture_comment sc
+         WHERE atcl.activity_treatment_unit_id = atu.activity_treatment_unit_id
+           AND atcl.silviculture_comment_id = sc.silviculture_comment_id) AS atu_trial_comment_ind
+     , CASE WHEN EXISTS (SELECT 1 FROM THE.activity_tu_map_image atm WHERE atm.activity_treatment_unit_id = atu.activity_treatment_unit_id)
+              OR EXISTS (SELECT 1 FROM THE.activity_treatment_geometry atg WHERE atg.activity_treatment_unit_id = atu.activity_treatment_unit_id)
+            THEN 'Y' ELSE 'N' END AS atu_map_image_ind
+     , atu.activity_licensee_id AS atu_activity_licensee_id
+     , CASE WHEN spr.silv_base_code IS NOT NULL AND spr.fiscal_year IS NOT NULL AND spr_org.org_unit_code IS NOT NULL
+                 AND spr.project_sequence IS NOT NULL
+            THEN spr.silv_base_code || TO_CHAR(spr.fiscal_year) || spr_org.org_unit_code || spr.project_sequence END AS project_id
+     , DECODE(atu.results_ind, 'Y', atu.actual_treatment_cost, atu.planned_treatment_cost) AS treatment_cost
+  FROM THE.opening op
+     , THE.activity_treatment_unit atu
+     , THE.silviculture_project spr
+     , THE.org_unit spr_org
+ WHERE atu.opening_id = op.opening_id
+   AND op.opening_id = TO_NUMBER($P{p_opening_id})
+   AND atu.silv_base_code != 'DN'
+   AND atu.silviculture_project_id = spr.silviculture_project_id(+)
+   AND spr.org_unit_no = spr_org.org_unit_no(+)
+ ORDER BY DECODE(atu.results_ind, 'Y', TO_CHAR(atu.atu_completion_date, 'YYYY-MM-DD'), TO_CHAR(atu.planned_date, 'YYYY-MM-DD'))
+        , atu.activity_treatment_unit_id]]>
+	</queryString>
+	<field name="opening_id" class="java.lang.String"/>
+	<field name="results_ind" class="java.lang.String"/>
+	<field name="atu_id" class="java.lang.String"/>
+	<field name="atu_silv_base_code" class="java.lang.String"/>
+	<field name="atu_silv_technique_code" class="java.lang.String"/>
+	<field name="silv_method_code" class="java.lang.String"/>
+	<field name="silv_objective_code" class="java.lang.String"/>
+	<field name="atu_silv_fund_srce_code" class="java.lang.String"/>
+	<field name="treatment_amount" class="java.lang.String"/>
+	<field name="atu_harvest_end_date" class="java.lang.String"/>
+	<field name="atu_fia_project_id" class="java.lang.String"/>
+	<field name="atu_comment_ind" class="java.lang.String"/>
+	<field name="atu_trial_comment_ind" class="java.lang.String"/>
+	<field name="atu_map_image_ind" class="java.lang.String"/>
+	<field name="atu_activity_licensee_id" class="java.lang.String"/>
+	<field name="project_id" class="java.lang.String"/>
+	<field name="treatment_cost" class="java.lang.String"/>
+	<columnHeader>
+		<band height="66" splitType="Stretch">
+			<textField>
+				<reportElement uuid="7da86755-e5d8-4671-a482-476b36630b6b" x="140" y="21" width="105" height="21"/>
+				<textElement>
+					<font size="8" isBold="false" isUnderline="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_trial_comment_ind}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d84af03e-f251-491e-8d32-77afb8834f6e" x="0" y="21" width="70" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Silviculture:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="3ca83a88-cf28-45c5-98bc-9abae71cca19" x="70" y="21" width="70" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Trial Comment:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="01415088-a34c-4b90-8ad5-3cc273f22946" x="0" y="0" width="83" height="21"/>
+				<textElement>
+					<font size="10" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[ATU Summary]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="61d7f2bb-0f29-4c96-ba07-55323a4782ae" x="0" y="45" width="18" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Rslt]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e7d2d5c6-529b-4852-ab22-88ca6bf3148f" x="21" y="45" width="46" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[ATU]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="fda814ca-37bd-4aa3-83a0-30c09972a523" x="70" y="45" width="27" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Base]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="3eaaa359-bac3-49f2-8c16-9b8d78ea7f2e" x="100" y="45" width="49" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Technique]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="5afd4913-fec5-422b-83d2-22401ba978a9" x="152" y="45" width="35" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Method]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="60ebd034-b680-43e1-b1f2-d49a56e0c088" x="190" y="45" width="81" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Objectives]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="bb7c757b-d574-45e8-81ea-931b704193ff" x="274" y="45" width="49" height="21"/>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[End
+Date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="bb2b4be8-46d4-412f-9421-38e70ddcb245" x="326" y="45" width="37" height="21"/>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Area]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a8f472d5-3864-425c-ad74-1e54152c1e7a" x="366" y="45" width="32" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Fund]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e005ade4-2697-45ce-91fb-39d68876323d" x="401" y="45" width="59" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Inter
+Agency No]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e2e8ad88-6323-495f-b610-73ddc18d9ec5" x="463" y="45" width="19" height="21"/>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Cmt]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a08d2a33-2fdd-4dbc-978a-ec7a59ce805e" x="485" y="45" width="20" height="21"/>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Map]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="920131a9-4558-46d0-978b-45edd2d464c1" x="508" y="45" width="111" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Licensee]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="7568a970-5d58-447a-9c2a-8f19eb20a0a4" x="622" y="45" width="48" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Project Id]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="c9745866-ecf0-441a-a3bc-cf5e9819604f" x="673" y="45" width="61" height="21"/>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Cost]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d64ed282-0547-420f-b7eb-ea03d1feadb3" x="0" y="0" width="18" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{results_ind}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="88951fde-066c-4639-b923-dac388026216" x="70" y="0" width="27" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_silv_base_code}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c9dc0d87-8acc-480d-ae81-bd4279756d62" x="100" y="0" width="49" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_silv_technique_code}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="aea2af70-6a4e-4168-b0d1-05c24e0e6c4f" x="152" y="0" width="35" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{silv_method_code}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="94b366d3-17b7-486f-8d7f-bb4913831570" x="190" y="0" width="81" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{silv_objective_code}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e1401807-d15d-45a1-a6df-be527d6c8be6" x="274" y="0" width="49" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_harvest_end_date}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="4fdeb5eb-9469-48ca-be2f-6aa329e9cf06" x="21" y="0" width="46" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_id}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="2809cc9b-1029-443d-871f-10f6384a8e10" x="326" y="0" width="37" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{treatment_amount}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="cac1d7e3-e813-4e18-9566-237153802ee3" x="366" y="0" width="32" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_silv_fund_srce_code}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="984956bd-873c-4696-9893-fcdb8ed2013d" x="401" y="0" width="59" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_fia_project_id}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3417af50-b760-419b-9a1a-830ca8239638" x="463" y="0" width="19" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_comment_ind}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="06884288-310b-499c-8dd8-5070df7edd67" x="485" y="0" width="20" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_map_image_ind}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="7896c738-49ad-4baa-9167-eb1b753ccbcd" x="508" y="0" width="111" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_activity_licensee_id}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="46d1df78-339b-4f9f-9d66-5e7bccd7c603" x="673" y="0" width="61" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{atu_fia_project_id}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="37e08856-88c4-4af3-bd22-b012441c6977" x="622" y="0" width="48" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{project_id}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

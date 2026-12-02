@@ -1,5 +1,5 @@
 import { isOpeningPathAllowed, matchOpeningPath } from './openingTabs';
-import { ALL_LEAVES } from './routePaths';
+import { ALL_LEAVES, leafAllowed } from './routePaths';
 
 /**
  * Route guard. A page is allowed when the user may perform the legacy WebADE
@@ -59,6 +59,7 @@ export function isPathAllowed(
   pathname: string,
   can: (action: string) => boolean,
   hasRole: (role: string) => boolean,
+  isIdir = false,
 ): boolean {
   if (matchOpeningPath(pathname)) return isOpeningPathAllowed(pathname, can);
   // RESULTS205 reached from RESULTS501 (/standards/:regimeId/review) keeps its own entry action.
@@ -74,7 +75,7 @@ export function isPathAllowed(
   if (page) return can(page.action);
   const leaf = ALL_LEAVES.find((l) => pathname === l.path || pathname.startsWith(`${l.path}/`));
   if (leaf) {
-    return (!leaf.action || can(leaf.action)) && (!leaf.minRole || hasRole(leaf.minRole));
+    return leafAllowed(leaf, can, hasRole, isIdir);
   }
   return true;
 }

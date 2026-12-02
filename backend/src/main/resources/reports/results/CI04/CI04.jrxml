@@ -1,0 +1,920 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/CI04 (RSLTCore02-Changes in the Not Satisfactorily Restocked (NSR) on Crown Land), ported for
+  the in-process engine (docs/reports.md, WP5). The {call RSLTRPT_NSR_JR_M} cursor is rewritten as plain SQL
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02481__RSLTRPT_NSR_JR_M.sql): same UNPIVOT/PIVOT, labels and ordering; the
+  legacy filter bugs listed in the query comment are fixed (Geo District column, '*' client, duplicated rows). The comma strings the procedure split ('a, b' -> 'a','b') are $X{IN} lists; its "all" sentinels
+  (no selection, or only "-All-" = -1 / "*") are the *_all parameters below.
+  DB_NAME: the procedure read (SELECT name FROM v$database), which needs a grant on V$DATABASE that the application's
+  database user does not have (ORA-00942 on TEST). It is SYS_CONTEXT('USERENV','CON_NAME') here, the value every other
+  RESULTS report prints as its database name (THE.CURRENT_SERVER); no grant needed.
+  LoggedInUser -> P_USER_ID; repo: paths -> SUBREPORT_DIR / IMAGE_DIR. Layout unchanged.
+-->
+<jasperReport language="java" xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="CI04-Changes in the Not Satisfactorily Restocked (NSR) Crown Land Report" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="752" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="1250fe70-f932-42e7-b1a4-f3866180f275">
+	<property name="ireport.zoom" value="1.5"/>
+	<property name="ireport.x" value="352"/>
+	<property name="ireport.y" value="0"/>
+	<property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+	<property name="com.jaspersoft.studio.report.unit.description" value="Provides a comparison of changes in NSR on Crown Land over pre-specified start and end period by responsibility"/>
+	<property name="com.jaspersoft.studio.report.description" value="Main jrxml"/>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_userid" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{P_USER_ID}]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["CI04"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_category" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_report_name" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["CI04-Changes in the Not Satisfactorily Restocked (NSR) Crown Land Report"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_bcts_org_unit_multi" class="java.util.Collection"/>
+	<parameter name="p_client_number" class="java.lang.String"/>
+	<parameter name="p_license_number" class="java.lang.String"/>
+	<parameter name="p_land_status_from_date" class="java.util.Date"/>
+	<parameter name="p_land_status_to_date" class="java.util.Date"/>
+	<parameter name="pm_org_unit" class="java.util.Collection">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_org_unit_string" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_org_unit}.toString().substring(1,$P{pm_org_unit}.toString().length()-1)]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_district_string" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_district}.toString().substring(1,$P{pm_district}.toString().length()-1)]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_management_unit_string" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_management_unit}.toString().substring(1,$P{pm_management_unit}.toString().length()-1)]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_district" class="java.util.Collection">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_management_unit" class="java.util.Collection">
+		<defaultValueExpression><![CDATA[]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_bcts_org_unit_string" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{p_bcts_org_unit_multi}.toString().substring(1,$P{p_bcts_org_unit_multi}.toString().length()-1)]]></defaultValueExpression>
+	</parameter>
+	<parameter name="SUBREPORT_DIR" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="SUBREPORT_EXT" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="IMAGE_DIR" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="pm_org_unit_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_org_unit} == null || $P{pm_org_unit}.isEmpty() || ($P{pm_org_unit}.size() == 1 && "-1".equals(String.valueOf($P{pm_org_unit}.iterator().next()))) ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_district_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_district} == null || $P{pm_district}.isEmpty() || ($P{pm_district}.size() == 1 && "-1".equals(String.valueOf($P{pm_district}.iterator().next()))) ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_bcts_org_unit_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{p_bcts_org_unit_multi} == null || $P{p_bcts_org_unit_multi}.isEmpty() || ($P{p_bcts_org_unit_multi}.size() == 1 && "-1".equals(String.valueOf($P{p_bcts_org_unit_multi}.iterator().next()))) ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_management_unit_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_management_unit} == null || $P{pm_management_unit}.isEmpty() || ($P{pm_management_unit}.size() == 1 && "*".equals(String.valueOf($P{pm_management_unit}.iterator().next()))) ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_NSR_JR_M (nr-mof-db scripts/THE/PROCEDURES/V7.02481__RSLTRPT_NSR_JR_M.sql) as plain SQL.
+   Header labels: 'All', else the active org unit codes of the selection joined with ';' (the procedure's
+   EXECUTE IMMEDIATE ... LISTAGG). MANAGEMENT_UNIT is the literal 'use prompt' (the layout prints the prompt).
+   Legacy bugs fixed (docs/reports.md "WP5 notes"):
+   - the Geo District prompt filtered op.org_unit_no; it filters op.geo_district_no;
+   - a Client Number of '*' (the procedure's own "all" sentinel, computed but never used) matched nothing; it is all;
+   - the client lookup joined CUT_BLOCK_CLIENT 'R'/'O' and FOREST_FILE_CLIENT 'A' into the opening rows, so a block or
+     file with two such clients counted its NSR area twice; the same test (COALESCE of R, O, A) is now an EXISTS;
+   - LEFT JOIN org_unit oub ON pfu.bcts_org_unit = ou.org_unit_no (never referenced oub, so a match would have
+     multiplied every row by the size of ORG_UNIT) joins on oub.org_unit_no.
+   FOREST_CLIENT is read through THE.V_CLIENT_PUBLIC (same rows and columns; the application user has no grant on
+   FOREST_CLIENT). */
+SELECT RESPONSIBILITY
+     , ORG_UNIT_NAME
+     , NVL("'MINISTRY'", 0) AS MINISTRY
+     , NVL("'MINTEN'", 0) AS MINTEN
+     , NVL("'BCTS'", 0) AS BCTS
+     , NVL("'MAJOR'", 0) AS MAJOR
+     , SYS_CONTEXT('USERENV', 'CON_NAME') AS DB_NAME
+     , CASE WHEN $P{pm_org_unit_all} = 'Y' THEN 'All'
+            ELSE (SELECT LISTAGG(org.org_unit_code, ';') WITHIN GROUP (ORDER BY org.org_unit_no)
+                    FROM org_unit org
+                   WHERE SYSDATE BETWEEN org.effective_date AND org.expiry_date
+                     AND $X{IN, org.org_unit_no, pm_org_unit}) END AS ORG_UNIT
+     , CASE WHEN $P{pm_district_all} = 'Y' THEN 'All'
+            ELSE (SELECT LISTAGG(org.org_unit_code, ';') WITHIN GROUP (ORDER BY org.org_unit_no)
+                    FROM org_unit org
+                   WHERE SYSDATE BETWEEN org.effective_date AND org.expiry_date
+                     AND $X{IN, org.org_unit_no, pm_district}) END AS DISTRICT
+     , CASE WHEN $P{p_bcts_org_unit_all} = 'Y' THEN 'All'
+            ELSE (SELECT LISTAGG(org.org_unit_code, ';') WITHIN GROUP (ORDER BY org.org_unit_no)
+                    FROM org_unit org
+                   WHERE SYSDATE BETWEEN org.effective_date AND org.expiry_date
+                     AND $X{IN, org.org_unit_no, p_bcts_org_unit_multi}) END AS BCTS_ORG_UNIT
+     , 'use prompt' AS MANAGEMENT_UNIT
+  FROM (
+    SELECT *
+      FROM (
+        SELECT nsr_category
+             , org_unit_name
+             , SUM(opening_nsr) AS opening_nsr
+             , SUM(addition) AS addition
+             , ABS(SUM(reduction)) AS reduction
+             , SUM(closing_nsr) AS closing_nsr
+             , SUM(net_nsr_change) AS net_nsr_change
+          FROM (
+            SELECT 'BCTS' AS nsr_category, NULL AS org_unit_name, 0 AS opening_nsr, 0 AS addition, 0 AS reduction, 0 AS closing_nsr, 0 AS net_nsr_change FROM DUAL UNION ALL
+            SELECT 'MAJOR', NULL, 0, 0, 0, 0, 0 FROM DUAL UNION ALL
+            SELECT 'MINISTRY', NULL, 0, 0, 0, 0, 0 FROM DUAL UNION ALL
+            SELECT 'MINTEN', NULL, 0, 0, 0, 0, 0 FROM DUAL
+            UNION ALL
+            SELECT vw.nsr_category
+                 , vw.org_unit_name
+                 , SUM(vw.opening_nsr) AS opening_nsr
+                 , SUM(CASE WHEN vw.nsr_difference > 0 THEN vw.nsr_difference ELSE 0 END) AS addition
+                 , SUM(CASE WHEN vw.nsr_difference < 0 THEN vw.nsr_difference ELSE 0 END) AS reduction
+                 , SUM(vw.closing_nsr) AS closing_nsr
+                 , SUM(vw.closing_nsr) - SUM(vw.opening_nsr) AS net_nsr_change
+              FROM (
+                SELECT nsr.opening_id
+                     , CASE nsr.open_category_code
+                            WHEN 'BLCF'    THEN 'MAJOR'
+                            WHEN 'BLFS'    THEN 'MINISTRY'
+                            WHEN 'BLML'    THEN 'MINISTRY'
+                            WHEN 'BLWL'    THEN 'MAJOR'
+                            WHEN 'CONT'    THEN 'MINISTRY'
+                            WHEN 'EXCLU'   THEN 'MINISTRY'
+                            WHEN 'FFTFLTC' THEN 'MINISTRY'
+                            WHEN 'FFTITSL' THEN 'MINISTRY'
+                            WHEN 'FG'      THEN 'MINISTRY'
+                            WHEN 'FTCF'    THEN 'MAJOR'
+                            WHEN 'FTFSM'   THEN 'MINTEN'
+                            WHEN 'FTLEVY'  THEN 'MINTEN'
+                            WHEN 'FTML'    THEN 'MAJOR'
+                            WHEN 'FTMSL'   THEN 'MINISTRY'
+                            WHEN 'FTNOLVY' THEN 'MINISTRY'
+                            WHEN 'FTPI'    THEN 'MAJOR'
+                            WHEN 'FTSBF'   THEN 'BCTS'
+                            WHEN 'FTWL'    THEN 'MAJOR'
+                            WHEN 'NDAML'   THEN 'MAJOR'
+                            WHEN 'NDCF'    THEN 'MAJOR'
+                            WHEN 'NDFS'    THEN 'MINISTRY'
+                            WHEN 'NDVML'   THEN 'MINISTRY'
+                            WHEN 'NDWL'    THEN 'MAJOR'
+                            WHEN 'NREQ'    THEN 'MINISTRY'
+                            WHEN 'P87'     THEN 'MINISTRY'
+                            WHEN 'SMPCF'   THEN 'MAJOR'
+                            WHEN 'SMPEX'   THEN 'MINISTRY'
+                            WHEN 'SMPFS'   THEN 'MINISTRY'
+                            WHEN 'SMPML'   THEN 'MAJOR'
+                            WHEN 'SMPWL'   THEN 'MAJOR'
+                            WHEN 'SPEX'    THEN 'MINISTRY'
+                            WHEN 'UHCF'    THEN 'MAJOR'
+                            WHEN 'UHFS'    THEN 'MINISTRY'
+                            WHEN 'UHML'    THEN 'MAJOR'
+                            WHEN 'UHRV'    THEN 'MINISTRY'
+                            WHEN 'UHWL'    THEN 'MAJOR'
+                            WHEN 'UNKN'    THEN 'MINISTRY'
+                            ELSE 'UNKNOWN'
+                       END AS nsr_category
+                     , nsr.org_unit_name
+                     , NVL(nsr.opening_nsr, 0) opening_nsr
+                     , NVL(nsr.closing_nsr, 0) closing_nsr
+                     , NVL(nsr.closing_nsr, 0) - NVL(nsr.opening_nsr, 0) AS nsr_difference
+                  FROM (SELECT o.opening_id
+                             , o.open_category_code
+                             , o.org_unit_name
+                             , (SELECT nsr_npl_area + nsr_nat_area + nsr_pl_area
+                                  FROM opening_land_status ols
+                                 WHERE opening_id = o.opening_id
+                                   AND opening_land_status_date = (SELECT MAX(opening_land_status_date)
+                                                                     FROM opening_land_status
+                                                                    WHERE opening_id = o.opening_id
+                                                                      AND opening_land_status_date <= TRUNC($P{p_land_status_from_date}))) AS opening_nsr
+                             , (SELECT nsr_npl_area + nsr_nat_area + nsr_pl_area
+                                  FROM opening_land_status ols
+                                 WHERE opening_id = o.opening_id
+                                   AND opening_land_status_date = (SELECT MAX(opening_land_status_date)
+                                                                     FROM opening_land_status
+                                                                    WHERE opening_id = o.opening_id
+                                                                      AND opening_land_status_date <= TRUNC($P{p_land_status_to_date}))) AS closing_nsr
+                          FROM (SELECT op.opening_id
+                                     , op.open_category_code
+                                     , op.org_unit_no
+                                     , op.geo_district_no
+                                     , oub.org_unit_code bcts_code
+                                     , pfu.mgmt_unit_id
+                                     , cboa.forest_file_id
+                                     , oup.org_unit_name
+                                  FROM opening op
+                                       JOIN cut_block_open_admin cboa
+                                          ON op.opening_id = cboa.opening_id
+                                         AND cboa.opening_prime_licence_ind = 'Y'
+                                       JOIN org_unit oup ON op.org_unit_no = oup.org_unit_no
+                                       JOIN org_unit ou
+                                          ON op.geo_district_no = ou.org_unit_no
+                                       LEFT OUTER JOIN prov_forest_use pfu
+                                          ON cboa.forest_file_id = pfu.forest_file_id
+                                       LEFT OUTER JOIN org_unit oub
+                                          ON pfu.bcts_org_unit = oub.org_unit_no
+                                       LEFT OUTER JOIN forest_mgmt_unit mu
+                                          ON pfu.mgmt_unit_id = mu.mgmt_unit_id
+                                         AND pfu.mgmt_unit_type = mu.mgmt_unit_type_code
+                                 WHERE ((op.org_unit_no IN (SELECT orgfilter.org_unit_no FROM org_unit orgfilter WHERE $X{IN, rollup_region_no, pm_org_unit}))
+                                        OR $P{pm_org_unit_all} = 'Y'
+                                        OR $X{IN, op.org_unit_no, pm_org_unit})
+                                   AND ($X{IN, op.geo_district_no, pm_district}
+                                        OR (op.geo_district_no IN (SELECT orgfilter.org_unit_no FROM org_unit orgfilter WHERE $X{IN, rollup_region_no, pm_district}))
+                                        OR $P{pm_district_all} = 'Y')
+                                   AND ($P{p_bcts_org_unit_all} = 'Y' OR $X{IN, pfu.bcts_org_unit, p_bcts_org_unit_multi})
+                                   AND (TRIM($P{p_client_number}) IS NULL OR $P{p_client_number} = '*'
+                                        OR (EXISTS (SELECT 1 FROM the.v_client_public fc WHERE fc.client_number = $P{p_client_number})
+                                            AND (EXISTS (SELECT 1 FROM cut_block_client r
+                                                          WHERE r.cb_skey = cboa.cb_skey AND r.cut_block_client_type_code = 'R'
+                                                            AND r.client_number = $P{p_client_number})
+                                                 OR (NOT EXISTS (SELECT 1 FROM cut_block_client r
+                                                                  WHERE r.cb_skey = cboa.cb_skey AND r.cut_block_client_type_code = 'R'
+                                                                    AND r.client_number IS NOT NULL)
+                                                     AND EXISTS (SELECT 1 FROM cut_block_client o
+                                                                  WHERE o.cb_skey = cboa.cb_skey AND o.cut_block_client_type_code = 'O'
+                                                                    AND o.client_number = $P{p_client_number}))
+                                                 OR (NOT EXISTS (SELECT 1 FROM cut_block_client ro
+                                                                  WHERE ro.cb_skey = cboa.cb_skey AND ro.cut_block_client_type_code IN ('R', 'O')
+                                                                    AND ro.client_number IS NOT NULL)
+                                                     AND EXISTS (SELECT 1 FROM forest_file_client a
+                                                                  WHERE a.forest_file_id = cboa.forest_file_id
+                                                                    AND a.forest_file_client_type_code = 'A'
+                                                                    AND a.client_number = $P{p_client_number})))))
+                                   AND ($P{p_license_number} IS NULL OR pfu.forest_file_id LIKE $P{p_license_number})
+                                   AND ($X{IN, CASE WHEN pfu.mgmt_unit_id IS NULL THEN 'NULL' ELSE pfu.mgmt_unit_id END || '-' || pfu.mgmt_unit_type, pm_management_unit}
+                                        OR $P{pm_management_unit_all} = 'Y')
+                                   AND op.opening_status_code NOT IN ('RMD', 'RET')
+                               ) o
+                       ) nsr
+                   ) vw
+             GROUP BY vw.nsr_category, vw.org_unit_name
+          ) vw2
+         GROUP BY nsr_category, org_unit_name
+      ) vw_for_unpivot
+    UNPIVOT
+    (
+        cell_value
+        FOR responsibility IN (opening_nsr,
+                               addition,
+                               reduction,
+                               closing_nsr,
+                               net_nsr_change)
+    )
+  ) vw_for_pivot
+  PIVOT
+  (
+      SUM(cell_value)
+      FOR nsr_category IN ('MINISTRY', 'MINTEN', 'BCTS', 'MAJOR')
+  )
+ WHERE org_unit_name IS NOT NULL
+ ORDER BY org_unit_name,
+          (CASE responsibility
+           WHEN 'OPENING_NSR' THEN 1
+           WHEN 'ADDITION' THEN 2
+           WHEN 'REDUCTION' THEN 3
+           WHEN 'CLOSING_NSR' THEN 4
+           WHEN 'NET_NSR_CHANGE' THEN 5
+           ELSE 6
+           END)]]>
+	</queryString>
+	<field name="RESPONSIBILITY" class="java.lang.String"/>
+	<field name="MINISTRY" class="java.lang.Double"/>
+	<field name="MAJOR" class="java.lang.Double"/>
+	<field name="MINTEN" class="java.lang.Double"/>
+	<field name="BCTS" class="java.lang.Double"/>
+	<field name="DB_NAME" class="java.lang.String"/>
+	<field name="ORG_UNIT" class="java.lang.String">
+		<fieldDescription><![CDATA[]]></fieldDescription>
+	</field>
+	<field name="DISTRICT" class="java.lang.String"/>
+	<field name="BCTS_ORG_UNIT" class="java.lang.String"/>
+	<field name="MANAGEMENT_UNIT" class="java.lang.String"/>
+	<field name="ORG_UNIT_NAME" class="java.lang.String"/>
+	<variable name="v_Responsibility" class="java.lang.String">
+		<variableExpression><![CDATA[( $F{RESPONSIBILITY}.equals("OPENING_NSR") ? "Total NSR as of "+new SimpleDateFormat("yyyy-MM-dd").format($P{p_land_status_from_date}) :
+( $F{RESPONSIBILITY}.equals("ADDITION") ? "Additions" :
+( $F{RESPONSIBILITY}.equals("REDUCTION") ? "Reductions" :
+( $F{RESPONSIBILITY}.equals("CLOSING_NSR") ? "Total NSR as of "+new SimpleDateFormat("yyyy-MM-dd").format($P{p_land_status_to_date}) :
+( $F{RESPONSIBILITY}.equals("NET_NSR_CHANGE") ? "Net Changes in NSR" : ""
+)
+)
+)
+)
+)]]></variableExpression>
+	</variable>
+	<variable name="v_Total" class="java.lang.Double">
+		<variableExpression><![CDATA[$F{MINISTRY} + $F{MAJOR} + $F{MINTEN} + $F{BCTS}]]></variableExpression>
+		<initialValueExpression><![CDATA[0]]></initialValueExpression>
+	</variable>
+	<variable name="v_footnote1" class="java.lang.String">
+		<variableExpression><![CDATA["(1) Includes accomplishments for all openings except for retired openings.  Ministry annual reporting is based on data in Ministry’s information system as of "+new SimpleDateFormat("yyyy-MM-dd").format(new Date())+"."+'\n'+"Where data entry is incomplete or delayed, numbers reported may under estimate actual accomplishments."]]></variableExpression>
+	</variable>
+	<variable name="PageNumber" class="java.lang.Integer" resetType="None">
+		<variableExpression><![CDATA[$V{PAGE_NUMBER}]]></variableExpression>
+	</variable>
+	<variable name="MINISTRY1" class="java.lang.Double" resetType="Group" resetGroup="ORG_UNIT_NAME" calculation="Sum">
+		<variableExpression><![CDATA[$F{MINISTRY}]]></variableExpression>
+	</variable>
+	<variable name="MINTEN1" class="java.lang.Double" resetType="Group" resetGroup="ORG_UNIT_NAME" calculation="Sum">
+		<variableExpression><![CDATA[$F{MINTEN}]]></variableExpression>
+	</variable>
+	<variable name="BCTS1" class="java.lang.Double" resetType="Group" resetGroup="ORG_UNIT_NAME" calculation="Sum">
+		<variableExpression><![CDATA[$F{BCTS}]]></variableExpression>
+	</variable>
+	<variable name="MAJOR1" class="java.lang.Double" resetType="Group" resetGroup="ORG_UNIT_NAME" calculation="Sum">
+		<variableExpression><![CDATA[$F{MAJOR}]]></variableExpression>
+	</variable>
+	<variable name="v_Total_1" class="java.lang.Double">
+		<variableExpression><![CDATA[$V{MINISTRY1} + $V{MAJOR1} + $V{MINTEN1} + $V{BCTS1}]]></variableExpression>
+		<initialValueExpression><![CDATA[0]]></initialValueExpression>
+	</variable>
+	<group name="ORG_UNIT_NAME">
+		<groupExpression><![CDATA[$F{ORG_UNIT_NAME}]]></groupExpression>
+		<groupHeader>
+			<band height="50">
+				<staticText>
+					<reportElement x="0" y="24" width="175" height="22" uuid="a3d4d007-46d0-4f24-878a-6ac4be426484"/>
+					<box>
+						<bottomPen lineWidth="1.0"/>
+					</box>
+					<textElement verticalAlignment="Bottom">
+						<font size="8" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Responsibility]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="188" y="24" width="99" height="22" uuid="77a8ad56-0153-4c2a-8f6b-9141e12a7655"/>
+					<box>
+						<bottomPen lineWidth="1.0"/>
+					</box>
+					<textElement textAlignment="Right" verticalAlignment="Bottom" markup="styled">
+						<font size="8" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Ministry Non- Tenured]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="306" y="24" width="95" height="22" uuid="9992b691-a204-4b6b-b470-ad6b4b77eb72"/>
+					<box>
+						<bottomPen lineWidth="1.0"/>
+					</box>
+					<textElement textAlignment="Right" verticalAlignment="Bottom">
+						<font size="8" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Ministry Tenured]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="418" y="24" width="99" height="22" uuid="445e762c-11a8-4c60-a880-48bb3f9be93b"/>
+					<box>
+						<bottomPen lineWidth="1.0"/>
+					</box>
+					<textElement textAlignment="Right" verticalAlignment="Bottom">
+						<font size="8" isBold="true"/>
+					</textElement>
+					<text><![CDATA[BCTS]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="530" y="24" width="100" height="22" uuid="0b6bd3d8-b2af-4bfa-a864-6453551cceba"/>
+					<box>
+						<bottomPen lineWidth="1.0"/>
+					</box>
+					<textElement textAlignment="Right" verticalAlignment="Bottom">
+						<font size="8" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Major Licensee]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="287" y="34" width="15" height="11" uuid="d35a2f8c-0908-4a20-85c9-ff83b480ee67"/>
+					<textElement verticalAlignment="Top" markup="styled">
+						<font size="5" isBold="true"/>
+					</textElement>
+					<text><![CDATA[2]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="402" y="34" width="15" height="11" uuid="4ef7ae22-d61f-4fee-b9da-71f5f3b4c422"/>
+					<textElement verticalAlignment="Top" markup="styled">
+						<font size="5" isBold="true"/>
+					</textElement>
+					<text><![CDATA[3]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="631" y="34" width="15" height="11" uuid="c739b8c4-d189-4d25-994a-0dd2448240a4"/>
+					<textElement verticalAlignment="Top" markup="styled">
+						<font size="5" isBold="true"/>
+					</textElement>
+					<text><![CDATA[4]]></text>
+				</staticText>
+				<staticText>
+					<reportElement x="650" y="24" width="100" height="22" uuid="b693be0d-2cf6-406c-9482-b1d2e2b93bd1"/>
+					<box>
+						<bottomPen lineWidth="1.0"/>
+					</box>
+					<textElement textAlignment="Right" verticalAlignment="Bottom">
+						<font size="8" isBold="true"/>
+					</textElement>
+					<text><![CDATA[Total]]></text>
+				</staticText>
+				<textField>
+					<reportElement x="50" y="3" width="630" height="21" uuid="c3f8613c-14ef-45c5-bfb4-22496f9c8eec"/>
+					<textElement>
+						<font isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{ORG_UNIT_NAME}]]></textFieldExpression>
+				</textField>
+				<staticText>
+					<reportElement x="1" y="3" width="49" height="21" uuid="a5a622b6-2f4c-4fff-a5c6-c13580d8025f"/>
+					<textElement>
+						<font isBold="true"/>
+					</textElement>
+					<text><![CDATA[Org Unit:]]></text>
+				</staticText>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="32">
+				<staticText>
+					<reportElement x="0" y="5" width="89" height="20" uuid="d056c405-fd96-4eb8-832d-341914db16dd">
+						<property name="com.jaspersoft.studio.unit.height" value="px"/>
+					</reportElement>
+					<textElement>
+						<font isBold="true"/>
+					</textElement>
+					<text><![CDATA[Total:]]></text>
+				</staticText>
+				<textField pattern="#,##0;(-#,##0)">
+					<reportElement x="188" y="5" width="100" height="20" uuid="9849fa08-82b3-4c3f-bad7-3bc140683663">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement textAlignment="Right">
+						<font isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{MINISTRY1}]]></textFieldExpression>
+				</textField>
+				<textField pattern="#,##0;(-#,##0)">
+					<reportElement x="302" y="5" width="100" height="20" uuid="af8dc215-4d9b-448b-b55b-b78cc07b9dfc">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement textAlignment="Right">
+						<font isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{MINTEN1}]]></textFieldExpression>
+				</textField>
+				<textField pattern="#,##0;(-#,##0)">
+					<reportElement x="418" y="5" width="100" height="20" uuid="a0a1452e-e13c-4670-89e5-4415e1818b4e">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement textAlignment="Right">
+						<font isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{BCTS1}]]></textFieldExpression>
+				</textField>
+				<textField pattern="#,##0;(-#,##0)">
+					<reportElement x="530" y="5" width="98" height="20" uuid="506c5046-5ed4-45c4-826c-04393f0e03c1">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement textAlignment="Right">
+						<font isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{MAJOR1}]]></textFieldExpression>
+				</textField>
+				<textField pattern="#,##0;(-#,##0)">
+					<reportElement x="650" y="5" width="100" height="20" uuid="515b0282-db85-40c5-8635-0d1f66a25ce7">
+						<property name="com.jaspersoft.studio.unit.y" value="px"/>
+					</reportElement>
+					<textElement textAlignment="Right">
+						<font isBold="true"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{v_Total_1}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupFooter>
+	</group>
+	<pageHeader>
+		<band height="191">
+			<line>
+				<reportElement x="0" y="72" width="756" height="1" uuid="ae8a53ac-e19e-4553-8c72-3a3a99c56db4"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement x="281" y="24" width="207" height="37" forecolor="#000000" uuid="ca737aa5-41af-4af0-adec-0ddb20c1a9e5"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="12" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[]]></text>
+			</staticText>
+			<image>
+				<reportElement x="8" y="5" width="136" height="67" uuid="53d697e0-5511-4853-b3c2-2582bc572e18"/>
+				<imageExpression><![CDATA[$P{IMAGE_DIR} + "BC_Govt_Logo.png"]]></imageExpression>
+			</image>
+			<subreport>
+				<reportElement x="0" y="0" width="756" height="19" uuid="2f6561ca-43b9-410c-886d-8042a1c58821"/>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "RSLTRPT_HEADER_landscape" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+			<staticText>
+				<reportElement x="281" y="24" width="207" height="37" forecolor="#000000" uuid="fab7b60c-a399-499c-b568-f30cfb06c239"/>
+				<textElement textAlignment="Center">
+					<font fontName="Arial" size="12" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Changes in the Not Satisfactorily Restocked (NSR) on Crown Land]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="580" y="1" width="58" height="10" forecolor="#000000" uuid="42c2307e-ce50-4e36-8169-a8763bc59432"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Page:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="640" y="1" width="20" height="11" forecolor="#000000" uuid="48d1329f-e69e-4772-8ad6-b1ffaa5b74e2"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="580" y="12" width="58" height="10" forecolor="#000000" uuid="1c4fc184-0f18-4435-9667-04495244e393"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Date Printed:]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="640" y="12" width="112" height="11" forecolor="#000000" uuid="213f4b17-de94-484c-b0fa-41cee2d6f802"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="580" y="23" width="58" height="10" forecolor="#000000" uuid="eb62fc50-ca6d-47b7-af44-7f71c788a86a"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[User Id:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="580" y="33" width="58" height="10" forecolor="#000000" uuid="b6f38e8f-2800-4107-9545-32405ee1236c"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Database:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="639" y="44" width="113" height="11" forecolor="#000000" uuid="0916f630-d1a3-455f-af67-2220b530acd0"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[RACAM04]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="580" y="44" width="58" height="10" forecolor="#000000" uuid="21646ac1-4c49-4841-85a2-9cded09068d3"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Report Id:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="421" y="39" width="59" height="10" forecolor="#000000" uuid="00508185-af53-4af8-8dd4-c81925d490ca">
+					<property name="com.jaspersoft.studio.unit.x" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="5" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[1]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="640" y="23" width="112" height="11" forecolor="#000000" uuid="5c40f2f7-19c8-4d30-bcd8-4b71794ad78a"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_userid}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="640" y="33" width="111" height="11" forecolor="#000000" uuid="30ecb2a1-5786-4b3c-a044-80ccaf9fe581"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DB_NAME}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" evaluationTime="Report" isBlankWhenNull="true">
+				<reportElement x="671" y="1" width="81" height="11" forecolor="#000000" uuid="83c3a5a5-66e5-4de4-bf06-dda4d05997c5"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="660" y="1" width="11" height="10" forecolor="#000000" uuid="39a45c83-97d8-471f-9f1f-925d24bb2270"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[of]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="80" width="149" height="15" uuid="649eb2ce-37a4-4d9d-8687-ba7898189e60">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Report Parameters]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="100" width="78" height="20" uuid="da0110dd-5d48-4f6b-88e3-eee0116ac577"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Org Unit:]]></text>
+			</staticText>
+			<textField pattern="">
+				<reportElement x="78" y="100" width="244" height="20" uuid="fcb82553-f32e-4e8e-b458-464c1bfeeace"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ORG_UNIT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="0" y="120" width="78" height="20" uuid="a7bd088f-b705-4938-9fef-50742e63e970"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Geo Org Unit:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="78" y="120" width="244" height="20" uuid="ed7185a4-d2cc-43eb-9e3a-4109238c7468"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DISTRICT}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="78" y="140" width="244" height="20" uuid="ed90d652-682b-4ad4-8d8e-08c2be5ad0ff"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{BCTS_ORG_UNIT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="0" y="140" width="78" height="20" uuid="cb553004-0e0a-49a2-9cf3-184e20a6fcd8"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[BCTS Org Unit:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="160" width="78" height="20" uuid="0624e4c6-6458-477b-953d-6c0851bfa177"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Management Unit:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="78" y="160" width="244" height="20" uuid="e19a42c4-8152-41cc-9c32-b388b4775f79"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{pm_management_unit_string}!=null && $P{pm_management_unit_string}.equalsIgnoreCase( "All" )
+?   "All"
+:   ($P{pm_management_unit_string}!=null ? $P{pm_management_unit_string} : "All")]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="413" y="100" width="97" height="20" uuid="90e72b68-737f-445a-9703-fda5818ea895"/>
+				<textElement verticalAlignment="Top">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_client_number}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="413" y="120" width="97" height="20" uuid="3383e3ba-f48a-4cf8-9d03-dc85d958c4bd"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_license_number}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="335" y="120" width="78" height="20" uuid="98b937ec-73c1-46c4-b2da-5cfedff41270"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[License:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="335" y="100" width="78" height="20" uuid="53b202c6-43f8-4800-bc92-a26dea2f4e38"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Client Number:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="518" y="100" width="109" height="20" uuid="7706cea1-16f2-41e4-931a-55ad3c46db49"/>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Land Status Date (From):]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="518" y="120" width="109" height="20" uuid="a82865ab-91dd-41ac-acd3-6b6bc7b42dee"/>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Land Status Date (To):]]></text>
+			</staticText>
+			<textField pattern="yyyy-MM-dd">
+				<reportElement x="629" y="120" width="115" height="20" uuid="333c6ffc-f42d-4e75-b2b5-d48a38dc6ea3"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_land_status_to_date}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="false">
+				<reportElement x="629" y="100" width="115" height="20" uuid="15d62a10-818a-41bb-86e3-94fd348e4350"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{p_land_status_from_date}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+	<columnHeader>
+		<band height="26">
+			<printWhenExpression><![CDATA[new Boolean(false)]]></printWhenExpression>
+			<staticText>
+				<reportElement x="0" y="0" width="175" height="22" uuid="4c0500eb-1e8a-4c7e-bb5a-7b45422ca481"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Responsibility]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="188" y="0" width="99" height="22" uuid="3c6726e4-fc2b-46fe-adc0-526d726220a3"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom" markup="styled">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Ministry Non- Tenured]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="306" y="0" width="95" height="22" uuid="c1142b71-5342-4ba6-a30d-22c0188a441d"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Ministry Tenured]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="418" y="0" width="99" height="22" uuid="e7e28abe-3200-4cf8-a388-a1ae8f23b8f8"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[BCTS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="530" y="0" width="100" height="22" uuid="adb66d3e-1387-4263-b2ff-81f5bb4461ec"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Major Licensee]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="287" y="10" width="15" height="11" uuid="34104dfa-8d85-4487-b270-6d6d025d6863"/>
+				<textElement verticalAlignment="Top" markup="styled">
+					<font size="5" isBold="true"/>
+				</textElement>
+				<text><![CDATA[2]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="402" y="10" width="15" height="11" uuid="27af02be-d369-4c74-a250-aafe2e65e59a"/>
+				<textElement verticalAlignment="Top" markup="styled">
+					<font size="5" isBold="true"/>
+				</textElement>
+				<text><![CDATA[3]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="631" y="10" width="15" height="11" uuid="834a681f-9707-4d6b-9d63-7a235cbf381c"/>
+				<textElement verticalAlignment="Top" markup="styled">
+					<font size="5" isBold="true"/>
+				</textElement>
+				<text><![CDATA[4]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="650" y="0" width="100" height="22" uuid="86d7c61b-8ae6-42fb-91b4-bf6e2603087f"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Total]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="20">
+			<textField pattern="#,##0;(-#,##0)">
+				<reportElement x="188" y="0" width="100" height="20" uuid="3a0670bb-16b1-4946-9687-062f5b35d826"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MINISTRY}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0;(-#,##0)">
+				<reportElement x="302" y="0" width="100" height="20" uuid="3c19b32f-d3e3-475a-b4a7-dccaec27c6be"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MINTEN}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0;(-#,##0)">
+				<reportElement x="418" y="0" width="100" height="20" uuid="7933ad8e-d733-4b42-a3a5-f7341d46749d"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{BCTS}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0;(-#,##0)">
+				<reportElement x="530" y="0" width="100" height="20" uuid="2a608ef1-da87-4906-b8d0-8ce36b2a32f6"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAJOR}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="0" y="0" width="175" height="20" uuid="ff68d67e-5095-4868-a702-dab32d0f75cf"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{v_Responsibility}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0;(-#,##0)">
+				<reportElement x="650" y="0" width="100" height="20" uuid="c8426812-fada-4def-9d2a-a88d04a0ae05"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{v_Total}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+	<lastPageFooter>
+		<band height="110">
+			<staticText>
+				<reportElement x="317" y="96" width="123" height="14" uuid="25f62676-bcc7-458d-8b51-8ce30ef97bc0"/>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[End of Report]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="0" width="47" height="11" uuid="e6ef6fcd-cbd2-4475-a37b-777b6062b27c"/>
+				<textElement textAlignment="Center" verticalAlignment="Top">
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Footnotes:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="47" y="20" width="700" height="22" uuid="5c400108-f5a3-4210-ba16-f962ebb3fe1d"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="false"/>
+				</textElement>
+				<text><![CDATA[(2) Includes areas that are disturbed through fire and pests, or harvested, where there is no reforestation obligation.  These areas are prioritized and managed subject to
+government funding.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="47" y="42" width="700" height="22" uuid="a9df9fe8-f08b-46cc-bdcc-f48c81d24123"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="false"/>
+				</textElement>
+				<text><![CDATA[(3) Includes areas that are tenured with a legal reforestation obligation that is managed by the Ministry.  Categories include areas managed under the Forest Stand Management
+(non-replaceable forest licences) and  Ministry-administered Forestry Licence to Cut.]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="47" y="64" width="700" height="33" uuid="89750f47-f2be-4522-8221-4d2eadb20a59"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="false"/>
+				</textElement>
+				<text><![CDATA[(4) Includes areas that are tenured and managed by major licensees, woodlot licensees or community forestry agreements.  Basic silviculture is funded by the tenure holder.
+Licensees have approximately six to seven years to achieve a satisfactorily re-stocked status  through natural regeneration, or about three to four years through planting,
+as specified in the associated stocking standards.]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="47" y="0" width="700" height="22" uuid="be6aa539-6304-4e1b-a971-5b9441f45024"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{v_footnote1}]]></textFieldExpression>
+			</textField>
+		</band>
+	</lastPageFooter>
+</jasperReport>

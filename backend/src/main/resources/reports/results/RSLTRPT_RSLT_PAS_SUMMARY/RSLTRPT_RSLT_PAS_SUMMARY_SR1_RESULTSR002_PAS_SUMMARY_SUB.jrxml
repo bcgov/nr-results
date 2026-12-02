@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/RSLTRPT_RSLT_PAS_SUMMARY.rpt (RSLTCore03-% Permanent Access Structures - Summary Report), ported
+  for the in-process engine (docs/reports.md, WP1). The {call RSLTRPT_RSLT_PAS_SUMMARY} cursor is rewritten as plain SQL
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02604__RSLTRPT_RSLT_PAS_SUMMARY.sql); the main report and its subreport run the
+  same query, as legacy. LoggedInUser -> P_USER_ID, repo: paths -> SUBREPORT_DIR / IMAGE_DIR. Layout unchanged.
+  The procedure had no ORDER BY (the layout sorts by DISTURB_YEAR / ROLLUP_REGION_CODE); the SQL orders by both.
+-->
+<jasperReport language="java" xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RESULTSR002_PAS_SUMMARY_SUB" pageWidth="612" pageHeight="792" whenNoDataType="AllSectionsNoDetail" columnWidth="612" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" uuid="024d9de3-3c77-45a8-840a-77951d4fccbf">
+	<property name="ireport.zoom" value="1.5"/>
+	<property name="ireport.x" value="108"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="P_PAS" class="java.math.BigDecimal"/>
+	<parameter name="P_DISTURB_START_FROM" class="java.lang.String"/>
+	<parameter name="P_USER_ID" class="java.lang.String"/>
+	<parameter name="P_DISTURB_START_TO" class="java.lang.String"/>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RESULTSR002_PAS_SUMMARY_SUB"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="SUBREPORT_DIR" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="SUBREPORT_EXT" class="java.lang.String" isForPrompting="false"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_RSLT_PAS_SUMMARY (nr-mof-db scripts/THE/PROCEDURES/V7.02604__RSLTRPT_RSLT_PAS_SUMMARY.sql) as plain SQL.
+   CURRENT_SERVER = SYS_CONTEXT('USERENV','CON_NAME'). Dates are the legacy YYYY-MM-DD strings. */
+SELECT
+	$P{P_DISTURB_START_FROM} PARAM_DISTURB_START_FROM,
+	$P{P_DISTURB_START_TO} PARAM_DISTURB_START_TO,
+	TO_CHAR(SYSDATE, 'YYYY-MM-DD') DATE_PRINTED,
+	SYS_CONTEXT('USERENV', 'CON_NAME') AS DB_NAME,
+	$P{P_USER_ID} USER_ID,
+	'RESULTSR002' REPORT_ID,
+	DISTURB_YEAR,
+	ROLLUP_REGION_CODE,
+	UPDATE_TIMESTAMP,
+	ROUND(NP_UNN_AREA, 0) NP_UNN_AREA,
+	ROUND(NP_OTHER_AREA, 0) NP_OTHER_AREA,
+	ROUND(NSR_TOTAL_AREA, 0) NSR_TOTAL_AREA,
+	ROUND(SR_TOTAL_AREA, 0) SR_TOTAL_AREA,
+	ROUND(MAT_AREA, 0) MAT_AREA,
+	ROUND(GROSS_AREA, 0) GROSS_AREA,
+	ROUND(DECODE(ROUND(GROSS_AREA, 0), 0, 0, ((ROUND(NP_UNN_AREA, 0) / ROUND(GROSS_AREA, 0)) * 100)), 1) PAS_PERCENT
+FROM (
+	SELECT
+		DISTURB_YEAR,
+		ROLLUP_REGION_CODE,
+		TO_CHAR(MAX(UPDATE_TIMESTAMP), 'YYYY-MM-DD') UPDATE_TIMESTAMP,
+		SUM(NP_UNN_AREA) NP_UNN_AREA,
+		SUM(NP_OTHER_AREA) NP_OTHER_AREA,
+		SUM(NSR_TOTAL_AREA) NSR_TOTAL_AREA,
+		SUM(SR_TOTAL_AREA) SR_TOTAL_AREA,
+		SUM(MAT_AREA) MAT_AREA,
+		SUM(GROSS_AREA) GROSS_AREA
+	FROM (
+		SELECT
+			-- Disturbance start fiscal year: 2004 is 2003-04-01 to 2004-03-31
+			DECODE(TO_CHAR(CBOA.DISTURBANCE_START_DATE, 'MM'), '01', TO_CHAR(CBOA.DISTURBANCE_START_DATE, 'YYYY'),
+			DECODE(TO_CHAR(CBOA.DISTURBANCE_START_DATE, 'MM'), '02', TO_CHAR(CBOA.DISTURBANCE_START_DATE, 'YYYY'),
+			DECODE(TO_CHAR(CBOA.DISTURBANCE_START_DATE, 'MM'), '03', TO_CHAR(CBOA.DISTURBANCE_START_DATE, 'YYYY'),
+			TO_CHAR(TO_NUMBER(TO_CHAR(CBOA.DISTURBANCE_START_DATE, 'YYYY')) + 1)))) DISTURB_YEAR,
+			ORG.ROLLUP_REGION_CODE,
+			OLS.NP_UNN_AREA,
+			OLS.UPDATE_TIMESTAMP,
+			(OLS.NP_NAT_AREA + OLS.NP_FOR_AREA) NP_OTHER_AREA,
+			(OLS.NSR_NPL_AREA + OLS.NSR_NAT_AREA + OLS.NSR_PL_AREA) NSR_TOTAL_AREA,
+			(OLS.SR_ART_AREA + OLS.SR_NAT_AREA) SR_TOTAL_AREA,
+			OLS.MAT_AREA,
+			(OLS.NP_UNN_AREA + OLS.NP_NAT_AREA + OLS.NP_FOR_AREA + OLS.NSR_NPL_AREA + OLS.NSR_NAT_AREA + OLS.NSR_PL_AREA + OLS.SR_ART_AREA + OLS.SR_NAT_AREA + OLS.MAT_AREA) GROSS_AREA
+		FROM THE.OPENING_LAND_STATUS OLS, THE.CUT_BLOCK_OPEN_ADMIN CBOA, THE.OPENING OPEN, THE.ORG_UNIT ORG
+		WHERE CBOA.OPENING_ID = OLS.OPENING_ID
+		AND CBOA.OPENING_PRIME_LICENCE_IND = 'Y'
+		AND OLS.OPENING_ID = OPEN.OPENING_ID
+		AND OPEN.ADMIN_DISTRICT_NO = ORG.ORG_UNIT_NO
+		AND ($P{P_DISTURB_START_FROM} IS NULL OR CBOA.DISTURBANCE_START_DATE >= TO_DATE($P{P_DISTURB_START_FROM}, 'YYYY-MM-DD'))
+		AND ($P{P_DISTURB_START_TO} IS NULL OR CBOA.DISTURBANCE_START_DATE <= TO_DATE($P{P_DISTURB_START_TO}, 'YYYY-MM-DD'))
+		AND OLS.OPENING_LAND_STATUS_DATE = (SELECT MAX(OLS2.OPENING_LAND_STATUS_DATE) FROM THE.OPENING_LAND_STATUS OLS2 WHERE OLS2.OPENING_ID = OLS.OPENING_ID)
+	)
+	GROUP BY DISTURB_YEAR, ROLLUP_REGION_CODE
+)
+ORDER BY DISTURB_YEAR, ROLLUP_REGION_CODE]]>
+	</queryString>
+	<field name="PARAM_DISTURB_START_FROM" class="java.lang.String"/>
+	<field name="PARAM_DISTURB_START_TO" class="java.lang.String"/>
+	<field name="DATE_PRINTED" class="java.lang.String"/>
+	<field name="DB_NAME" class="java.lang.String"/>
+	<field name="USER_ID" class="java.lang.String"/>
+	<field name="REPORT_ID" class="java.lang.String"/>
+	<field name="DISTURB_YEAR" class="java.lang.String"/>
+	<field name="ROLLUP_REGION_CODE" class="java.lang.String"/>
+	<field name="UPDATE_TIMESTAMP" class="java.lang.String"/>
+	<field name="NP_UNN_AREA" class="java.math.BigDecimal"/>
+	<field name="NP_OTHER_AREA" class="java.math.BigDecimal"/>
+	<field name="NSR_TOTAL_AREA" class="java.math.BigDecimal"/>
+	<field name="SR_TOTAL_AREA" class="java.math.BigDecimal"/>
+	<field name="MAT_AREA" class="java.math.BigDecimal"/>
+	<field name="GROSS_AREA" class="java.math.BigDecimal"/>
+	<field name="PAS_PERCENT" class="java.math.BigDecimal"/>
+	<sortField name="ROLLUP_REGION_CODE"/>
+	<variable name="TOT_NP_UNN_AREA" class="java.lang.Double" resetType="Group" resetGroup="Group 0" calculation="Sum">
+		<variableExpression><![CDATA[$F{NP_UNN_AREA}]]></variableExpression>
+	</variable>
+	<variable name="TOT_GROSS_AREA" class="java.lang.Double" resetType="Group" resetGroup="Group 0" calculation="Sum">
+		<variableExpression><![CDATA[$F{GROSS_AREA}]]></variableExpression>
+	</variable>
+	<variable name="ALL_TOTAL_GROSS_AREA" class="java.lang.Double" calculation="Sum">
+		<variableExpression><![CDATA[$F{GROSS_AREA}]]></variableExpression>
+	</variable>
+	<variable name="ALL_TOTAL_NP_UNN_AREA" class="java.lang.Double" calculation="Sum">
+		<variableExpression><![CDATA[$F{NP_UNN_AREA}]]></variableExpression>
+	</variable>
+	<variable name="CCF0_FRM_PAS" class="java.lang.Double" resetType="None">
+		<variableExpression><![CDATA[//if {#TOT_GROSS_AREA}=0 then 0 else (({#TOT_NP_UNN_AREA} / {#TOT_GROSS_AREA})*100)
+
+$V{TOT_GROSS_AREA}==null || $V{TOT_NP_UNN_AREA}==null ||
+$V{TOT_GROSS_AREA} == 0 || $V{TOT_NP_UNN_AREA} ==0
+?   0
+:   ($V{TOT_NP_UNN_AREA} / $V{TOT_GROSS_AREA}) *100]]></variableExpression>
+	</variable>
+	<variable name="CCF1_FRM_START_DATE" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//if IsNull({?P_DISTURB_START_FROM}) Or {?P_DISTURB_START_FROM}="" then(
+//"1900-01-01"
+//Else
+//{?P_DISTURB_START_FROM}
+
+$P{P_DISTURB_START_FROM}==null || $P{P_DISTURB_START_FROM}.isEmpty()
+?   "1900-01-01"
+:   $P{P_DISTURB_START_FROM}]]></variableExpression>
+	</variable>
+	<variable name="CCF2_FRM_END_DATE" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//if IsNull({?P_DISTURB_START_TO}) Or {?P_DISTURB_START_TO}="" then(
+//"2050-12-31"
+//Else
+//{?P_DISTURB_START_TO}
+
+
+$P{P_DISTURB_START_TO}==null || $P{P_DISTURB_START_TO}.isEmpty()
+?   "2050-12-31"
+:   $P{P_DISTURB_START_TO}]]></variableExpression>
+	</variable>
+	<variable name="CCF3_FRM_TOTAL_PAS" class="java.lang.Double" resetType="None">
+		<variableExpression><![CDATA[//if {#ALL_TOTAL_GROSS_AREA}=0 then
+//0 else
+//(({#ALL_TOTAL_NP_UNN_AREA} / {#ALL_TOTAL_GROSS_AREA})*100)
+
+$V{ALL_TOTAL_GROSS_AREA}==null || $V{ALL_TOTAL_NP_UNN_AREA} ==null ||
+$V{ALL_TOTAL_NP_UNN_AREA} == 0 || $V{ALL_TOTAL_GROSS_AREA} ==0
+?   0
+:   ($V{ALL_TOTAL_NP_UNN_AREA} / $V{ALL_TOTAL_GROSS_AREA}) *100]]></variableExpression>
+	</variable>
+	<group name="Group 0">
+		<groupExpression><![CDATA[$F{ROLLUP_REGION_CODE}]]></groupExpression>
+		<groupHeader>
+			<band height="11" splitType="Prevent">
+				<printWhenExpression><![CDATA[false]]></printWhenExpression>
+				<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+					<reportElement uuid="d9212fcf-996a-4ccc-8574-d2e2b42476ea" x="380" y="0" width="99" height="11" forecolor="#000000"/>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="true" isStrikeThrough="false"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{ROLLUP_REGION_CODE}]]></textFieldExpression>
+				</textField>
+			</band>
+		</groupHeader>
+		<groupFooter>
+			<band height="13" splitType="Prevent">
+				<line>
+					<reportElement uuid="0529d83d-5eae-48e6-8fca-1c7353d6358c" x="464" y="0" width="1" height="13"/>
+					<graphicElement>
+						<pen lineWidth="1.0" lineStyle="Solid"/>
+					</graphicElement>
+				</line>
+				<line>
+					<reportElement uuid="dfad919b-e858-4f51-9a75-d92767078034" x="465" y="0" width="55" height="1"/>
+					<graphicElement>
+						<pen lineWidth="1.0" lineStyle="Solid"/>
+					</graphicElement>
+				</line>
+				<line>
+					<reportElement uuid="374fc99a-3208-4939-955c-8f292dd3d627" x="519" y="0" width="1" height="13"/>
+					<graphicElement>
+						<pen lineWidth="1.0" lineStyle="Solid"/>
+					</graphicElement>
+				</line>
+				<line>
+					<reportElement uuid="4c255493-50b9-4f75-979e-e70151cdddd5" x="491" y="0" width="1" height="13"/>
+					<graphicElement>
+						<pen lineWidth="1.0" lineStyle="Solid"/>
+					</graphicElement>
+				</line>
+				<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+					<reportElement uuid="5b7cfbb7-db8a-4274-afe9-4bfd10fd24c9" x="467" y="2" width="23" height="11" forecolor="#000000"/>
+					<textElement>
+						<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$F{ROLLUP_REGION_CODE}]]></textFieldExpression>
+				</textField>
+				<textField isStretchWithOverflow="true" pattern="#,##0.0;-#,##0.0" isBlankWhenNull="true">
+					<reportElement uuid="b518635f-86e5-431d-93db-27e0631582a4" x="494" y="2" width="23" height="11" forecolor="#000000"/>
+					<textElement textAlignment="Right">
+						<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+					</textElement>
+					<textFieldExpression><![CDATA[$V{CCF0_FRM_PAS}]]></textFieldExpression>
+				</textField>
+			</band>
+			<band height="1" splitType="Prevent">
+				<line>
+					<reportElement uuid="397cc1a8-3418-4e78-9544-e0e2c9dd2a85" x="464" y="0" width="55" height="1"/>
+					<graphicElement>
+						<pen lineWidth="1.0" lineStyle="Solid"/>
+					</graphicElement>
+				</line>
+			</band>
+		</groupFooter>
+	</group>
+	<title>
+		<band height="18">
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="2e6e219e-7605-4adc-8341-5af5f4c5c59c" x="12" y="3" width="507" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA["Average from " +
+( $V{CCF1_FRM_START_DATE} == null || $V{CCF1_FRM_START_DATE}.isEmpty() ? "" : $V{CCF1_FRM_START_DATE} ) +
+"  to " +
+( $V{CCF2_FRM_END_DATE} == null || $V{CCF2_FRM_END_DATE}.isEmpty() ? "" : $V{CCF2_FRM_END_DATE} ) +
+" (as specified by user in parameters)"]]></textFieldExpression>
+			</textField>
+		</band>
+	</title>
+	<detail>
+		<band splitType="Prevent">
+			<printWhenExpression><![CDATA[false]]></printWhenExpression>
+		</band>
+	</detail>
+	<summary>
+		<band height="12">
+			<line>
+				<reportElement uuid="9b2543aa-3452-47ec-b4e8-d5b11cc492ca" x="464" y="11" width="55" height="1"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<staticText>
+				<reportElement uuid="6fcee353-c908-4493-a7de-9c7b5aa55aa0" x="467" y="0" width="15" height="11" forecolor="#000000">
+					<printWhenExpression><![CDATA[]]></printWhenExpression>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[BC]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" pattern="#,##0.0;-#,##0.0" isBlankWhenNull="true">
+				<reportElement uuid="fff7d967-f137-4a54-9569-766fbb21832d" x="494" y="0" width="23" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Right">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF3_FRM_TOTAL_PAS}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement uuid="4c255493-50b9-4f75-979e-e70151cdddd5" x="491" y="-1" width="1" height="13"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement uuid="0529d83d-5eae-48e6-8fca-1c7353d6358c" x="464" y="-1" width="1" height="13"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<line>
+				<reportElement uuid="374fc99a-3208-4939-955c-8f292dd3d627" x="519" y="-1" width="1" height="13"/>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+		</band>
+	</summary>
+</jasperReport>

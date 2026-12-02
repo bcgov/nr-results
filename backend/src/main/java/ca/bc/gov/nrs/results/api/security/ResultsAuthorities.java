@@ -18,6 +18,14 @@ public final class ResultsAuthorities {
   /** Any main RESULTS role (VIEW_ONLY and above). */
   public static final String ANY_MAIN_ROLE = "hasRole('RESULTS_VIEW_ONLY')";
 
+  /**
+   * The Reports page (catalog, prompt lists, runs): any main role, IDIR (ministry) users only. Legacy JCRS
+   * reports did not scope rows to a licensee's clients, so licensees are refused here (user decision,
+   * docs/reports.md "Security"); they keep RESULTS301's Opening Summary Report, which checks the opening.
+   */
+  public static final String MINISTRY_REPORTS =
+      ANY_MAIN_ROLE + " and T(ca.bc.gov.nrs.results.api.util.RequestUtil).isIdirUser()";
+
   /** Reporting screens and report downloads. */
   public static final String REPORTING = "hasRole('RESULTS_REPORTING')";
 

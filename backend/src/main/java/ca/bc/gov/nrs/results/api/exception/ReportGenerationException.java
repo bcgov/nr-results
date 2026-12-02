@@ -2,9 +2,8 @@ package ca.bc.gov.nrs.results.api.exception;
 
 /**
  * Thrown when JasperReports fails to compile, fill, or export a
- * report. The {@link FspReportController} exception handler maps this
- * to HTTP 502 — the downstream "service" being Jasper itself rather
- * than something user-correctable.
+ * report. {@link RestExceptionHandler} maps this to HTTP 500 with a
+ * generic message; the cause is logged.
  */
 public class ReportGenerationException extends RuntimeException {
   public ReportGenerationException(String message) {

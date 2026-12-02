@@ -1,0 +1,589 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 subreport Opening_Summary_FORHTH_08 (opening_summary_4_files/Opening_Summary_FORHTH_08.jrxml.data), ported for the
+  in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_FORCOV_JR} cursor is rewritten as plain SQL (nr-mof-db
+  scripts/THE/PROCEDURES/V7.02520__RSLTRPT_OPENING_SUM_FORCOV_JR.sql; inlined helpers are listed in the query comment). Groovy expressions converted to Java;
+  layout unchanged. Parameter: p_opening_id (String) from opening_summary_4.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_FORHTH_08" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="792" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="3.0"/>
+	<property name="ireport.x" value="740"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_FORCOV_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02520__RSLTRPT_OPENING_SUM_FORCOV_JR.sql) as plain SQL.
+   Inlined (FUNCTIONS/): RSLTRPT_GET_FCL_SPECS_AVG_AGE (V10.01556) and _AVG_HGHT (V10.01557): first species by
+   TREE_SPECIES_PCT DESC (nulls first, as Oracle sorts), SPECIES_ORDER; RSLTRPT_GET_FOR_COVR_SPEC_DATA (V10.01566):
+   "CODE(PCT%) " / "CODE " concatenated by SPECIES_ORDER; RSLTRPT_GET_FORST_COVR_SPECIES (V10.01565) and
+   RSLTRPT_GET_FC_TREESPECIES_PCT (V10.01562): NULL unless exactly one row of that species order;
+   RSLTRPT_GET_STOCK_COMMENT_IND (V10.01600). The procedure's three outer joins to FOREST_COVER_LAYER_SPECIES
+   (FCLS1..3) selected no column; under the UNION they cannot change the result and are left out. */
+SELECT fc.opening_id AS opening_id
+     , fc.stocking_standard_unit_id AS stocking_standard_unit_id
+     , ssu.standards_unit_id AS fc_su_id
+     , fc.forest_cover_id AS forest_cover_id
+     , ssu.standards_unit_id AS standards_unit_id
+     , TO_CHAR(NULL) non_mapped_area_id
+     , fc.silv_polygon_no AS fc_polygon_no
+     , fc.silv_polygon_area AS fc_polygon_area
+     , DECODE(fcl.forest_cover_layer_code, NULL, NULL, fcl.forest_cover_layer_code) layer_no
+     , fc.silv_polygon_net_area AS fc_polygon_net_area
+     , fcl.forest_cover_layer_code AS fc_for_cover_layer_cd
+     , fc.stocking_class_code AS fc_stocking_class_cd
+     , fc.stocking_status_code AS fc_stocking_status_cd
+     , fc.stocking_type_code AS fc_stocking_type_cd
+     , fc.silv_reserve_code AS fc_reserve_type_cd
+     , fc.silv_reserve_objective_code AS silv_reserve_objective_code
+     , fc.reference_year AS fc_ref_year
+     , TO_CHAR(fc.reentry_year) AS reentry_year
+     , fc.tree_cover_pattern_code AS tree_cover_pattern_code
+     , fc.site_class_code AS fc_site_class_code
+     , fc.site_index_source_code AS fc_site_index_srce_cd
+     , fc.site_index AS fc_site_index
+     , fcl.stocking_status_code AS fcl_stocking_status_code
+     , fcl.stocking_type_code AS fcl_stocking_type_code
+     , fcl.basal_area AS fc_basal_area
+     , fcl.crown_closure_pct AS fc_crown_closure_pct
+     , fcl.total_stems_per_ha AS fc_total_stems_per_ha
+     , fcl.well_spaced_stems_per_ha AS fc_ws_stems_per_ha
+     , fcl.total_well_spaced_stems_per_ha AS fc_tws_per_ha
+     , fcl.free_growing_stems_per_ha AS fc_fg_stems_per_ha
+     , (SELECT MAX(s.avg_age) KEEP (DENSE_RANK FIRST ORDER BY s.tree_species_pct DESC, s.species_order)
+          FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id) AS fc_avg_age
+     , (SELECT MAX(s.avg_height) KEEP (DENSE_RANK FIRST ORDER BY s.tree_species_pct DESC, s.species_order)
+          FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id) AS fc_avg_height
+     , (SELECT LISTAGG(CASE WHEN s.tree_species_pct IS NOT NULL
+                            THEN s.tree_species_code || '(' || TRIM(TO_CHAR(s.tree_species_pct)) || '%) '
+                            ELSE s.tree_species_code || ' ' END, '') WITHIN GROUP (ORDER BY s.species_order)
+          FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id) AS fc_species_code
+     , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(s.tree_species_code) END FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id AND s.species_order = 1) AS tree_species_code1
+     , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(s.tree_species_pct) END FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id AND s.species_order = 1) AS tree_species_pct1
+     , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(s.tree_species_code) END FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id AND s.species_order = 2) AS tree_species_code2
+     , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(s.tree_species_pct) END FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id AND s.species_order = 2) AS tree_species_pct2
+     , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(s.tree_species_code) END FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id AND s.species_order = 3) AS tree_species_code3
+     , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(s.tree_species_pct) END FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id AND s.species_order = 3) AS tree_species_pct3
+     , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(s.tree_species_code) END FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id AND s.species_order = 4) AS tree_species_code4
+     , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(s.tree_species_pct) END FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id AND s.species_order = 4) AS tree_species_pct4
+     , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(s.tree_species_code) END FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id AND s.species_order = 5) AS tree_species_code5
+     , (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(s.tree_species_pct) END FROM THE.forest_cover_layer_species s
+         WHERE s.forest_cover_id = fc.forest_cover_id AND s.forest_cover_layer_id = fcl.forest_cover_layer_id AND s.species_order = 5) AS tree_species_pct5
+     , ssu.net_area AS fc_treatable_area
+     , fc.update_timestamp AS update_timestamp
+     , (SELECT CASE WHEN COUNT('1') > 0 THEN 'Y' ELSE 'N' END FROM THE.stocking_comment_link scl
+         WHERE scl.stocking_standard_unit_id = fc.stocking_standard_unit_id) AS stocking_comment_ind
+  FROM THE.forest_cover fc
+     , THE.stocking_standard_unit ssu
+     , THE.forest_cover_layer fcl
+ WHERE fc.opening_id = TO_NUMBER($P{p_opening_id})
+   AND ssu.stocking_standard_unit_id(+) = fc.stocking_standard_unit_id
+   AND fc.forest_cover_id = fcl.forest_cover_id(+)
+UNION
+SELECT fc.forest_cover_id AS opening_id
+     , TO_NUMBER(NULL), TO_CHAR(NULL), TO_NUMBER(NULL), TO_CHAR(NULL)
+     , fcn.non_mapped_area_id
+     , fc.silv_polygon_no
+     , fcn.non_mapped_area
+     , TO_CHAR(NULL)
+     , TO_NUMBER(NULL)
+     , TO_CHAR(NULL)
+     , fcn.stocking_status_code
+     , fcn.stocking_status_code
+     , fcn.stocking_type_code
+     , TO_CHAR(NULL), TO_CHAR(NULL)
+     , TO_NUMBER(NULL), TO_CHAR(NULL), TO_CHAR(NULL), TO_CHAR(NULL), TO_CHAR(NULL)
+     , TO_NUMBER(NULL)
+     , TO_CHAR(NULL), TO_CHAR(NULL)
+     , TO_NUMBER(NULL), TO_NUMBER(NULL), TO_NUMBER(NULL), TO_NUMBER(NULL), TO_NUMBER(NULL), TO_NUMBER(NULL)
+     , TO_NUMBER(NULL), TO_NUMBER(NULL)
+     , TO_CHAR(NULL)
+     , TO_CHAR(NULL), TO_NUMBER(NULL), TO_CHAR(NULL), TO_NUMBER(NULL), TO_CHAR(NULL), TO_NUMBER(NULL)
+     , TO_CHAR(NULL), TO_NUMBER(NULL), TO_CHAR(NULL), TO_NUMBER(NULL)
+     , TO_NUMBER(NULL)
+     , TO_DATE(NULL)
+     , TO_CHAR(NULL)
+  FROM THE.forest_cover fc, THE.forest_cover_non_mapped_area fcn
+ WHERE fc.opening_id = TO_NUMBER($P{p_opening_id})
+   AND fc.forest_cover_id = fcn.forest_cover_id
+ ORDER BY 7, 9, 2]]>
+	</queryString>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="STOCKING_STANDARD_UNIT_ID" class="java.lang.String"/>
+	<field name="FC_SU_ID" class="java.lang.String"/>
+	<field name="FOREST_COVER_ID" class="java.lang.String"/>
+	<field name="STANDARDS_UNIT_ID" class="java.lang.String"/>
+	<field name="NON_MAPPED_AREA_ID" class="java.lang.String"/>
+	<field name="FC_POLYGON_NO" class="java.lang.String"/>
+	<field name="FC_POLYGON_AREA" class="java.lang.String"/>
+	<field name="LAYER_NO" class="java.lang.String"/>
+	<field name="FC_POLYGON_NET_AREA" class="java.lang.String"/>
+	<field name="FC_FOR_COVER_LAYER_CD" class="java.lang.String"/>
+	<field name="FC_STOCKING_CLASS_CD" class="java.lang.String"/>
+	<field name="FC_STOCKING_STATUS_CD" class="java.lang.String"/>
+	<field name="FC_STOCKING_TYPE_CD" class="java.lang.String"/>
+	<field name="FC_RESERVE_TYPE_CD" class="java.lang.String"/>
+	<field name="SILV_RESERVE_OBJECTIVE_CODE" class="java.lang.String"/>
+	<field name="FC_REF_YEAR" class="java.lang.String"/>
+	<field name="REENTRY_YEAR" class="java.lang.String"/>
+	<field name="TREE_COVER_PATTERN_CODE" class="java.lang.String"/>
+	<field name="FC_SITE_CLASS_CODE" class="java.lang.String"/>
+	<field name="FC_SITE_INDEX_SRCE_CD" class="java.lang.String"/>
+	<field name="FC_SITE_INDEX" class="java.lang.String"/>
+	<field name="FCL_STOCKING_STATUS_CODE" class="java.lang.String"/>
+	<field name="FCL_STOCKING_TYPE_CODE" class="java.lang.String"/>
+	<field name="FC_BASAL_AREA" class="java.lang.String"/>
+	<field name="FC_CROWN_CLOSURE_PCT" class="java.lang.String"/>
+	<field name="FC_TOTAL_STEMS_PER_HA" class="java.lang.String"/>
+	<field name="FC_WS_STEMS_PER_HA" class="java.lang.String"/>
+	<field name="FC_TWS_PER_HA" class="java.lang.String"/>
+	<field name="FC_FG_STEMS_PER_HA" class="java.lang.String"/>
+	<field name="FC_AVG_AGE" class="java.lang.String"/>
+	<field name="FC_AVG_HEIGHT" class="java.lang.String"/>
+	<field name="FC_SPECIES_CODE" class="java.lang.String"/>
+	<field name="TREE_SPECIES_CODE1" class="java.lang.String"/>
+	<field name="TREE_SPECIES_PCT1" class="java.lang.String"/>
+	<field name="TREE_SPECIES_CODE2" class="java.lang.String"/>
+	<field name="TREE_SPECIES_PCT2" class="java.lang.String"/>
+	<field name="TREE_SPECIES_CODE3" class="java.lang.String"/>
+	<field name="TREE_SPECIES_PCT3" class="java.lang.String"/>
+	<field name="TREE_SPECIES_CODE4" class="java.lang.String"/>
+	<field name="TREE_SPECIES_PCT4" class="java.lang.String"/>
+	<field name="TREE_SPECIES_CODE5" class="java.lang.String"/>
+	<field name="TREE_SPECIES_PCT5" class="java.lang.String"/>
+	<field name="FC_TREATABLE_AREA" class="java.lang.String"/>
+	<field name="UPDATE_TIMESTAMP" class="java.lang.String"/>
+	<field name="STOCKING_COMMENT_IND" class="java.lang.String"/>
+	<columnHeader>
+		<band height="43" splitType="Stretch">
+			<staticText>
+				<reportElement x="0" y="1" width="100" height="20" uuid="4b089732-1327-499c-9660-1d0c294428f0"/>
+				<textElement>
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Forest Cover]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="21" width="16" height="21" uuid="3d77b415-4486-49fe-9df0-4847c1b41d29"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[SU]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="19" y="21" width="28" height="21" uuid="78978f5e-6025-4367-ae24-d82876fb0d5f"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Poly
+ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="69" y="21" width="53" height="21" uuid="d063fdd6-48be-4f4c-94bb-6b695f673a10"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[For
+ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="125" y="21" width="24" height="21" uuid="5c8c4873-223e-4bf2-8784-e6b283a6710f"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[NMA
+ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="152" y="21" width="11" height="21" uuid="9b990815-bf40-457a-ac23-927cfd7c4e1c"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[L
+Y]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="166" y="31" width="36" height="11" uuid="ac9d4472-9bb1-44a6-9460-af273deeb324"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Gross]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="205" y="31" width="37" height="11" uuid="95954cc1-e613-451e-ab75-c99c78d8ed74"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Net]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="245" y="31" width="16" height="11" uuid="7d1472ac-b9c7-4a0a-9693-723554f5804b"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Sts]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="264" y="31" width="19" height="11" uuid="23b9b1bf-862b-4339-a21b-08ce7d6d74c3"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Typ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="286" y="21" width="26" height="21" uuid="badeade6-5927-4273-864f-b29eaafccf3f"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Ref
+Yr]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="315" y="21" width="67" height="21" uuid="03cf1a0c-86b7-490a-a408-0237922b8b44"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Species
+(code:%)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="383" y="21" width="18" height="21" uuid="b3d5fb26-217c-45e8-962c-ee1e8c70552d"/>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[TCP]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="404" y="21" width="22" height="21" uuid="5b60da0d-c8e2-4d8d-bef0-4ea0043df91a"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Avg
+Age]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="429" y="21" width="21" height="21" uuid="08acbf8a-578d-4cbb-9d7c-7eec512f1837"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Avg
+Hght]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="453" y="21" width="33" height="21" uuid="3a75cca1-0611-4d34-88c7-3558fedc7f4a"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Total]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="489" y="21" width="31" height="21" uuid="e4965f18-4d40-4db5-84e9-8a35956be21c"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[TWS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="523" y="21" width="25" height="21" uuid="16a42cda-c31f-450f-b6e8-b16569dd42c7"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[WS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="551" y="21" width="23" height="21" uuid="bb6fa504-52bc-4c96-ab7c-0a31453be357"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[FG]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="577" y="21" width="17" height="21" uuid="f9df3376-9b60-45fe-97ea-316cd4c79aa7"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[%
+CC]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="597" y="21" width="12" height="21" uuid="112b8ba3-e7da-48f8-9470-fe876b07a1bf"/>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[S
+C]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="612" y="21" width="20" height="21" uuid="882ca86a-0edb-4254-9895-f04e0efd849d"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Site
+Indx]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="635" y="21" width="25" height="21" uuid="059eb04e-c36b-4dfc-b0ad-b38d6b2806ef"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Basal
+Area]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="663" y="31" width="20" height="11" uuid="16680e59-80c5-422f-b9d7-a77e603d1dd3"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Obj]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="686" y="31" width="17" height="11" uuid="510d46fa-7918-4f72-ace8-75186e34655a"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Typ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="706" y="21" width="17" height="20" uuid="4cfd13b7-1f6c-4050-9601-ee7f27fc47d2"/>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Cmt]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="726" y="21" width="39" height="21" uuid="70a9409b-3ed7-41e0-a1fe-e7792a6cdd6d"/>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Re-entry
+Year]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="166" y="18" width="76" height="11" uuid="4618f5d9-7ab1-45d5-9bce-f5000f544cdb"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Polygon Area]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="245" y="18" width="38" height="11" uuid="cff986fb-351d-423b-8c2e-66a6bf43c488"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Stock]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="663" y="20" width="38" height="11" uuid="5829fc7a-4f37-4138-8180-0de0501e4809"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Rsrv]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement x="0" y="0" width="16" height="20" uuid="15d8bb73-0087-4466-83bb-22fc5488803b"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STANDARDS_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="19" y="0" width="45" height="20" uuid="cda75204-af80-41e4-a9fb-631cb2b3f49a"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_POLYGON_NO}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="69" y="0" width="53" height="20" uuid="560e98a7-369b-4a4b-a306-6e22816bea54"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FOREST_COVER_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="125" y="0" width="24" height="20" uuid="541a3d74-401f-4d60-b0eb-898de7ca7759"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{NON_MAPPED_AREA_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="152" y="0" width="11" height="20" uuid="a692699a-a43b-4d74-b4c3-d67ded2e527d"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_FOR_COVER_LAYER_CD}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="166" y="0" width="36" height="20" uuid="f404a614-0096-4d85-9e87-6287b1f4ff13"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_POLYGON_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="205" y="0" width="37" height="20" uuid="dfe255d9-9d2f-4ff6-ba63-bbd96b707d08"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_POLYGON_NET_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="245" y="0" width="19" height="20" uuid="05b875d4-c267-4709-a0ff-87e005cd9002"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_STOCKING_STATUS_CD}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="264" y="0" width="19" height="20" uuid="50f6003a-65a0-4e2c-8ce9-07c570c1be5f"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_STOCKING_TYPE_CD}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="286" y="0" width="26" height="20" uuid="66d28728-7d38-45de-b50a-f1cfcfe7de05"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_REF_YEAR}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement positionType="Float" stretchType="ContainerHeight" x="315" y="0" width="67" height="20" uuid="8ad9db2b-50f5-42b3-b862-d39e30f128c0"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_SPECIES_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="383" y="0" width="18" height="20" uuid="8ba79128-18f6-4583-a25a-a87414d26937"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TREE_COVER_PATTERN_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="404" y="0" width="22" height="20" uuid="49541ba6-c1fc-42fc-ada2-e75cd47428f8"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_AVG_AGE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="429" y="0" width="21" height="20" uuid="e69adcda-90f4-42a4-b0df-a18a0def2c79"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_AVG_HEIGHT}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0" isBlankWhenNull="true">
+				<reportElement x="453" y="0" width="33" height="20" uuid="fe522f01-d224-4b8e-b110-8b8e0a72fe89"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_TOTAL_STEMS_PER_HA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0" isBlankWhenNull="true">
+				<reportElement x="489" y="0" width="31" height="20" uuid="9fd2a051-2545-4aff-9478-adc1db47fb5d"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_TWS_PER_HA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0" isBlankWhenNull="true">
+				<reportElement x="523" y="0" width="25" height="20" uuid="24395db2-408a-4cba-b868-f0ebf23d9b5f"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_WS_STEMS_PER_HA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0" isBlankWhenNull="true">
+				<reportElement x="551" y="0" width="23" height="20" uuid="55292600-7b2d-4f43-acc4-c1c0009cd6ce"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_FG_STEMS_PER_HA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="577" y="0" width="17" height="20" uuid="13483f2b-2a4e-44ad-8217-f84ecbd8d3db"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_CROWN_CLOSURE_PCT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="597" y="0" width="12" height="20" uuid="e4c03426-753e-4bce-af55-96e73a2cdc16"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_SITE_INDEX_SRCE_CD}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="612" y="0" width="20" height="20" uuid="f0e86fca-b95a-46e7-baf7-5cc3ab41ba66"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_SITE_INDEX}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="635" y="0" width="25" height="20" uuid="c02bb336-1d17-4770-94ef-8c788fb75be9"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_BASAL_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="663" y="0" width="20" height="20" uuid="1fa4b416-d6ba-42bc-9c60-7151bbe132ab"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_RESERVE_OBJECTIVE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="683" y="0" width="17" height="20" uuid="e0ea9079-fa2e-4cda-a09e-05169e29bb6e"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FC_RESERVE_TYPE_CD}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="706" y="0" width="17" height="20" uuid="9aac4886-7020-4d95-a14e-8523858cb7ea"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STOCKING_COMMENT_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="726" y="0" width="39" height="20" uuid="60a62da6-f152-462c-a322-036e237b20ad"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{REENTRY_YEAR}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

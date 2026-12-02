@@ -50,9 +50,10 @@ parameters:
     value: ""
   - name: VITE_ACCESS_REQUEST_EMAIL
     value: ""
-  - name: VITE_JCRS_REPORTS_URL
-    value: ""
   - name: VITE_FSPTS_URL
+    value: ""
+  # ESF, behind Data Submission > XML Submission (legacy xml-url); empty hides the link.
+  - name: VITE_ESF_URL
     value: ""
   # RESULTS335/336/337/342 live maps: basemap tile URL template (empty = the public BC Gov
   # web mercator tile cache) and the legacy MapView link (empty hides it).
@@ -140,10 +141,10 @@ objects:
                   value: ${VITE_SUPPORT_EMAIL}
                 - name: VITE_ACCESS_REQUEST_EMAIL
                   value: ${VITE_ACCESS_REQUEST_EMAIL}
-                - name: VITE_JCRS_REPORTS_URL
-                  value: ${VITE_JCRS_REPORTS_URL}
                 - name: VITE_FSPTS_URL
                   value: ${VITE_FSPTS_URL}
+                - name: VITE_ESF_URL
+                  value: ${VITE_ESF_URL}
                 - name: VITE_BASEMAP_URL
                   value: ${VITE_BASEMAP_URL}
                 - name: VITE_MAPVIEW_URL

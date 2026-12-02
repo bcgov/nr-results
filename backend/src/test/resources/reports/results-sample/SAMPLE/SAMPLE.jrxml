@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Test fixture: exercises every engine contract piece (prompts of each type, $X{IN} on a Collection,
+     a whitelisted $P!{} operator, the _shared header, a report subreport, IMAGE_DIR and the identity
+     parameters). H2 SQL (SYSTEM_RANGE), so it fills in unit tests. -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="SAMPLE" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="752" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0001">
+	<parameter name="SUBREPORT_DIR" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="SUBREPORT_EXT" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="IMAGE_DIR" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="P_USER_CLIENTS" class="java.util.Collection" isForPrompting="false"/>
+	<parameter name="P_IS_MINISTRY" class="java.lang.Boolean" isForPrompting="false"/>
+	<parameter name="P_TITLE" class="java.lang.String"/>
+	<parameter name="P_ROWS" class="java.util.List" nestedType="java.lang.Integer"/>
+	<parameter name="P_OP" class="java.lang.String"/>
+	<parameter name="P_MIN" class="java.lang.Integer"/>
+	<parameter name="P_AS_OF" class="java.util.Date"/>
+	<parameter name="P_COMMENTS" class="java.lang.String"/>
+	<parameter name="P_FLAG" class="java.lang.Boolean"/>
+	<queryString language="sql">
+		<![CDATA[SELECT X AS ROW_NO FROM SYSTEM_RANGE(1, 5) WHERE $X{IN, X, P_ROWS} AND X $P!{P_OP} $P{P_MIN} ORDER BY X]]>
+	</queryString>
+	<field name="ROW_NO" class="java.lang.Long"/>
+	<title>
+		<band height="70">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="16" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0002"/>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "RSLTRPT_HEADER_landscape" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+			<image>
+				<reportElement x="0" y="18" width="96" height="30" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0003"/>
+				<imageExpression><![CDATA[$P{IMAGE_DIR} + "BC_Govt_Logo.png"]]></imageExpression>
+			</image>
+			<textField>
+				<reportElement x="100" y="18" width="652" height="15" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0004"/>
+				<textElement><font fontName="Arial" size="10" isBold="true"/></textElement>
+				<textFieldExpression><![CDATA[$P{P_TITLE} + " for " + $P{P_USER_ID} + ($P{P_IS_MINISTRY} ? " (ministry)" : " " + $P{P_USER_CLIENTS})]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="100" y="34" width="652" height="15" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0005"/>
+				<textElement><font fontName="Arial" size="9"/></textElement>
+				<textFieldExpression><![CDATA["Comments " + $P{P_COMMENTS} + ", flag " + $P{P_FLAG} + ", as of " + ($P{P_AS_OF} == null ? "-" : new java.text.SimpleDateFormat("yyyy-MM-dd").format($P{P_AS_OF}))]]></textFieldExpression>
+			</textField>
+			<subreport>
+				<reportElement x="0" y="52" width="752" height="16" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0006"/>
+				<subreportParameter name="P_TITLE"><subreportParameterExpression><![CDATA[$P{P_TITLE}]]></subreportParameterExpression></subreportParameter>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "SAMPLE_SUB" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+		</band>
+	</title>
+	<columnHeader>
+		<band height="15">
+			<staticText>
+				<reportElement x="0" y="0" width="100" height="15" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0007"/>
+				<textElement><font fontName="DejaVu Sans" size="9" isBold="true"/></textElement>
+				<text><![CDATA[ROW_NO]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="15">
+			<textField>
+				<reportElement x="0" y="0" width="100" height="15" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0008"/>
+				<textElement><font fontName="DejaVu Sans" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{ROW_NO}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>
