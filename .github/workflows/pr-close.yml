@@ -22,5 +22,12 @@ jobs:
       oc_token: ${{ secrets.oc_token }}
     with:
       cleanup: label
+      # The shared cleanup deletes `-l app=<repo>-<PR>` by default, but our templates
+      # label each half on its own (app=<NAME>-backend-<ZONE>, app=<NAME>-frontend-<ZONE>,
+      # backend/openshift.deploy.yml, frontend/openshift.*.yml), so the default matched
+      # nothing and the job still passed ("Not found"). Name both labels.
+      cleanup_name: >-
+        ${{ github.event.repository.name }}-backend-${{ github.event.number }}
+        ${{ github.event.repository.name }}-frontend-${{ github.event.number }}
       packages: backend frontend
 
