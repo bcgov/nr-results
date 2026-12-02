@@ -28,13 +28,23 @@ const getOpeningInquiry = vi.fn();
 const saveOpeningInquiry = vi.fn();
 const retireOpening = vi.fn();
 const getCommentSummary = vi.fn();
+const getSummaryReport = vi.fn();
+const hasReport = vi.fn();
 
 vi.mock('@/services/openingInquiry', async (orig) => ({
   ...(await orig<typeof InquiryModule>()),
   getOpeningInquiry: (...a: unknown[]) => getOpeningInquiry(...a),
   saveOpeningInquiry: (...a: unknown[]) => saveOpeningInquiry(...a),
   retireOpening: (...a: unknown[]) => retireOpening(...a),
+  getSummaryReport: (...a: unknown[]) => getSummaryReport(...a),
 }));
+
+vi.mock('@/services/reports', async (orig) => ({
+  ...(await orig<object>()),
+  hasReport: (...a: unknown[]) => hasReport(...a),
+}));
+
+vi.mock('@/utils/download', () => ({ triggerBrowserDownload: vi.fn() }));
 
 vi.mock('@/pages/opening/comments/commentsApi', async (orig) => ({
   ...(await orig<object>()),
@@ -225,6 +235,7 @@ const btn = (name: string) => within(screenRoot()).getByRole('button', { name })
 beforeEach(() => {
   vi.clearAllMocks();
   getOpeningInquiry.mockResolvedValue(DATA);
+  hasReport.mockResolvedValue(false);
 });
 
 describe('RESULTS301 Opening Inquiry', () => {
@@ -350,6 +361,35 @@ describe('301 button rules', () => {
     expect(statusEnabled({ ...T, narArea: '0.1' }, me('RESULTS_SYSTEM_ADMIN'))).toBe(false);
     expect(statusEnabled({ ...T, openingStatusCode: 'AMD' }, me('RESULTS_SYSTEM_ADMIN'))).toBe(
       false,
+    );
+  });
+  it('hides Opening Summary Report until the report is in the catalog', async () => {
+    renderTab();
+    expect(await screen.findByDisplayValue('LIC')).toBeInTheDocument();
+    expect(hasReport).toHaveBeenCalledWith('opening_summary_4');
+    expect(
+      within(screenRoot()).queryByRole('button', { name: 'Opening Summary Report' }),
+    ).toBeNull();
+  });
+
+  it('runs the Opening Summary Report in the API and downloads it', async () => {
+    hasReport.mockResolvedValue(true);
+    getSummaryReport.mockResolvedValue({
+      blob: new Blob(['%PDF']),
+      filename: 'opening_summary_4.pdf',
+    });
+    const { triggerBrowserDownload } = await import('@/utils/download');
+    renderTab();
+    expect(await screen.findByDisplayValue('LIC')).toBeInTheDocument();
+    await userEvent.click(
+      await within(screenRoot()).findByRole('button', { name: 'Opening Summary Report' }),
+    );
+    expect(getSummaryReport).toHaveBeenCalledWith(42);
+    await waitFor(() =>
+      expect(triggerBrowserDownload).toHaveBeenCalledWith(
+        expect.any(Blob),
+        'opening_summary_4.pdf',
+      ),
     );
   });
 });

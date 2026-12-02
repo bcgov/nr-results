@@ -1,0 +1,1510 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/RDD003 (RSLTExtract03 - CSV - Disturbance Report), ported for the in-process engine (docs/reports.md, WP2).
+  The {call SQRL_RSLT_RPT_PKG_M.RSLTRPT_RDD003_JR} cursor is rewritten as plain SQL: nr-mof-db
+  scripts/THE/PACKAGE_BODIES/V9.01162__SQRL_RSLT_RPT_PKG_M.sql lines 1079-1464. The comma-string
+  parameters (pm_*_string) and the sqrl_*_hub_func_pkg list splitters are replaced by $X{IN} on the
+  Collection prompts; the opening filter is the shared one described in docs/reports.md "WP2 notes".
+  LoggedInUser -> P_USER_ID. Layout, fields and labels unchanged.
+-->
+<!-- Created with Jaspersoft Studio version 6.19.0.final using JasperReports Library version 6.4.3  -->
+<jasperReport language="java" xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RDD003-RESULTS Disturbance Report" pageWidth="12100" pageHeight="1000000" orientation="Landscape" columnWidth="12060" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="1250fe70-f932-42e7-b1a4-f3866180f275">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="3606"/>
+	<property name="ireport.y" value="0"/>
+	<property name="net.sf.jasperreports.print.keep.full.text" value="true"/>
+	<property name="com.jaspersoft.studio.report.unit.description">
+		<![CDATA[Provides all reported disturbances including silvicultural system, disturbance start & end dates, disturbance code and disturbance areas with generalized BEC based on the largest standards unit.]]>
+	</property>
+	<property name="com.jaspersoft.studio.report.description" value="Main jrxml"/>
+	<property name="com.jaspersoft.studio.unit." value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageHeight" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.pageWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.topMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.bottomMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.leftMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.rightMargin" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnWidth" value="pixel"/>
+	<property name="com.jaspersoft.studio.unit.columnSpacing" value="pixel"/>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_user_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{P_USER_ID}]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RDD003"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_report_category" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="p_report_name" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RESULTS Disturbance Report"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_org_unit" class="java.util.Collection"/>
+	<parameter name="pm_org_unit_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_org_unit} == null || $P{pm_org_unit}.isEmpty() || $P{pm_org_unit}.contains("*") || $P{pm_org_unit}.contains("-1") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_district" class="java.util.Collection"/>
+	<parameter name="pm_district_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_district} == null || $P{pm_district}.isEmpty() || $P{pm_district}.contains("*") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_open_category" class="java.util.Collection"/>
+	<parameter name="pm_open_category_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_open_category} == null || $P{pm_open_category}.isEmpty() || $P{pm_open_category}.contains("*") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_opening_status" class="java.util.Collection"/>
+	<parameter name="pm_opening_status_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_opening_status} == null || $P{pm_opening_status}.isEmpty() || $P{pm_opening_status}.contains("*") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_management_unit" class="java.util.Collection"/>
+	<parameter name="pm_management_unit_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_management_unit} == null || $P{pm_management_unit}.isEmpty() || $P{pm_management_unit}.contains("*") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_tsb_ind" class="java.lang.String"/>
+	<parameter name="p_license_number" class="java.lang.String"/>
+	<parameter name="p_client_number" class="java.lang.String"/>
+	<parameter name="pm_file_type" class="java.util.Collection"/>
+	<parameter name="pm_file_type_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_file_type} == null || $P{pm_file_type}.isEmpty() || $P{pm_file_type}.contains("*") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_zone" class="java.util.Collection"/>
+	<parameter name="pm_zone_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_zone} == null || $P{pm_zone}.isEmpty() || $P{pm_zone}.contains("*") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_subzone" class="java.util.Collection"/>
+	<parameter name="pm_subzone_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_subzone} == null || $P{pm_subzone}.isEmpty() || $P{pm_subzone}.contains("*") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_variant" class="java.util.Collection"/>
+	<parameter name="pm_variant_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_variant} == null || $P{pm_variant}.isEmpty() || $P{pm_variant}.contains("*") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_silvicultural_system" class="java.util.Collection"/>
+	<parameter name="pm_silvicultural_system_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_silvicultural_system} == null || $P{pm_silvicultural_system}.isEmpty() || $P{pm_silvicultural_system}.contains("*") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="p_disturbance_start_from_date" class="java.util.Date"/>
+	<parameter name="p_disturbance_start_to_date" class="java.util.Date"/>
+	<parameter name="p_disturbance_end_from_date" class="java.util.Date"/>
+	<parameter name="p_disturbance_end_to_date" class="java.util.Date"/>
+	<parameter name="pm_disturbance" class="java.util.Collection"/>
+	<parameter name="pm_disturbance_all" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA[$P{pm_disturbance} == null || $P{pm_disturbance}.isEmpty() || $P{pm_disturbance}.contains("*") ? "Y" : "N"]]></defaultValueExpression>
+	</parameter>
+	<queryString language="sql">
+		<![CDATA[/* SQRL_RSLT_RPT_PKG_M.RSLTRPT_RDD003_JR (V9.01162__SQRL_RSLT_RPT_PKG_M.sql 1079-1464) as plain SQL.
+   Both ratp.opening_id/map_label and rop.opening_id/map_label are selected, as legacy (the fields take the first). */
+SELECT ratp.activity_treatment_unit_id,
+       ratp.activity_licensee_id,
+       ratp.opening_id,
+       ratp.map_label,
+       ratp.atu_completion_date,
+       ratp.actual_treatment_area,
+       ratp.results_ind,
+       ratp.disturbance_code,
+       ratp.atu_start_date,
+       ratp.silv_system_code,
+       ratp.silv_system_variant_code,
+       ratp.silv_cut_phase_code,
+       ratp.cut_block_open_admin_id,
+       ratp.disturbance_completed_ind,
+       ratp.geometry_exist_ind,
+       ratp.atu_who_created,
+       ratp.atu_when_created,
+       ratp.atu_who_updated,
+       ratp.atu_when_updated,
+       rop.opening_id,
+       rop.mapsheet_grid,
+       rop.mapsheet_letter,
+       rop.mapsheet_square,
+       rop.mapsheet,
+       rop.opening_number,
+       rop.map_label,
+       rop.opening_category_code,
+       rop.opening_status_code,
+       rop.opening_location_name,
+       rop.district_admin_zone,
+       rop.licensee_opening_id,
+       rop.max_allow_permnt_access_pct,
+       rop.approve_date,
+       rop.tsb_number_code,
+       rop.amendment_ind,
+       rop.prev_tree_species1_code,
+       rop.prev_tree_species2_code,
+       rop.prev_stocking_status_code,
+       rop.prev_age_class_code,
+       rop.prev_height_class_code,
+       rop.prev_site_index,
+       rop.prev_site_index_source_code,
+       rop.results_submission_id,
+       rop.region_code,
+       rop.region_name,
+       rop.district_code,
+       rop.district_name,
+       rop.geo_district_code,
+       rop.geo_district_name,
+       rop.bcts_code,
+       rop.bcts_name,
+       rop.opening_gross_area,
+       rop.forest_file_id,
+       rop.cutting_permit_id,
+       rop.timber_mark,
+       rop.cut_block_id,
+       CASE WHEN $P{p_tsb_ind} = 'Y' AND rop.mgmt_unit_type_code = 'V' THEN SUBSTR(rop.mgmt_unit_id,1,2) ELSE rop.mgmt_unit_id END AS mgmt_unit_id,
+       CASE WHEN $P{p_tsb_ind} = 'Y' AND rop.mgmt_unit_type_code = 'V' THEN 'U' ELSE rop.mgmt_unit_type_code END AS mgmt_unit_type_code,
+       CASE WHEN $P{p_tsb_ind} = 'Y' AND rop.mgmt_unit_type_code = 'V' THEN CASE WHEN INSTR(rop.mgmt_unit_description,'TSA') > 0 THEN SUBSTR(rop.mgmt_unit_description,1,INSTR(rop.mgmt_unit_description,'TSA')-2) WHEN INSTR(rop.mgmt_unit_description,'100 Mile House') > 0 THEN SUBSTR(rop.mgmt_unit_description,1,14) ELSE rop.mgmt_unit_description END ELSE rop.mgmt_unit_description END AS mgmt_unit_description,
+       rop.file_type_code,
+       rop.disturbance_start_date,
+       rop.disturbance_end_date,
+       rop.client_name,
+       rop.client_number,
+       rop.client_location_code,
+       rop.generalized_bgc_zone_code,
+       rop.generalized_bgc_subzone_code,
+       rop.generalized_bgc_variant,
+       rop.generalized_bgc_phase,
+       rop.generalized_bec_site_series,
+       rop.generalized_bec_site_type,
+       rop.generalized_bec_seral,
+       rop.denudation_1_disturbance_code,
+       rop.denudation_1_silv_system_code,
+       rop.denudation_1_silv_variant_code,
+       rop.denudation_1_cut_phase_code,
+       rop.denudation_1_completion_date,
+       rop.denudation_2_disturbance_code,
+       rop.denudation_2_silv_system_code,
+       rop.denudation_2_silv_variant_code,
+       rop.denudation_2_cut_phase_code,
+       rop.denudation_2_completion_date,
+       rop.denudation_count,
+       rop.site_prep_1_technique_code,
+       rop.site_prep_1_treatment_area,
+       rop.site_prep_1_completion_date,
+       rop.site_prep_2_technique_code,
+       rop.site_prep_2_treatment_area,
+       rop.site_prep_2_completion_date,
+       rop.site_prep_count,
+       rop.planting_1_technique_code,
+       rop.planting_1_treatment_area,
+       rop.planting_1_completion_date,
+       rop.planting_2_technique_code,
+       rop.planting_2_treatment_area,
+       rop.planting_2_completion_date,
+       rop.planting_count,
+       rop.brushing_technique_code,
+       rop.brushing_treatment_area,
+       rop.brushing_completion_date,
+       rop.brushing_count,
+       rop.spacing_treatment_area,
+       rop.spacing_completion_date,
+       rop.spacing_count,
+       rop.fertilization_treatment_area,
+       rop.fertilization_completion_date,
+       rop.fertilization_count,
+       rop.pruning_treatment_area,
+       rop.pruning_completion_date,
+       rop.pruning_count,
+       rop.slope,
+       rop.aspect,
+       rop.maximum_elevation,
+       rop.minimum_elevation,
+       rop.average_elevation,
+       rop.opening_sea_calc_result_code,
+       rop.opening_sea_confidence_code,
+       rop.opening_who_created,
+       rop.opening_when_created,
+       rop.opening_who_updated,
+       rop.opening_when_updated,
+       (SELECT global_name FROM global_name) as v_database_name
+  FROM the.rslt_activity_treatment_poly ratp
+  JOIN the.rslt_opening_polygon rop ON rop.opening_id = ratp.opening_id
+  JOIN the.opening o ON rop.opening_id = o.opening_id
+ WHERE ratp.silv_base_code = 'DN'
+   /* ---- shared SQRL opening filter (docs/reports.md "WP2 notes"; proc lines 1148-1190, 1366-1437) ----
+      every multi-select: empty, or containing the -All- value (* / -1), = no filter (pm_x_all flags) */
+   /* org unit: a picked district, or every district of a picked region (fix: the proc matched districts only) */
+   AND ($P{pm_org_unit_all} = 'Y'
+        OR o.admin_district_no IN (SELECT ou.org_unit_no FROM the.org_unit ou
+                                    WHERE $X{IN, ou.org_unit_no, pm_org_unit} OR $X{IN, ou.rollup_region_no, pm_org_unit}))
+   AND ($P{pm_district_all} = 'Y' OR $X{IN, o.geo_district_no, pm_district})
+   AND ($P{pm_open_category_all} = 'Y' OR $X{IN, rop.opening_category_code, pm_open_category})
+   AND ($P{pm_opening_status_all} = 'Y' OR $X{IN, rop.opening_status_code, pm_opening_status})
+   AND ($P{pm_management_unit_all} = 'Y'
+        OR NVL(rop.mgmt_unit_id, 'NULL') || '-' || rop.mgmt_unit_type_code IN (
+             SELECT f.mu_key
+               FROM (SELECT fmu.mgmt_unit_id, fmu.mgmt_unit_type_code,
+                            NVL(fmu.mgmt_unit_id, 'NULL') || '-' || fmu.mgmt_unit_type_code AS mu_key
+                       FROM the.forest_mgmt_unit fmu) f
+              WHERE $X{IN, f.mu_key, pm_management_unit}
+                 /* p_tsb_ind = Y: a picked TSA (...-U) also selects every TSB (V) whose id starts with its first 2 characters */
+                 OR ($P{p_tsb_ind} = 'Y' AND f.mgmt_unit_type_code = 'V'
+                     AND EXISTS (SELECT 1
+                                   FROM (SELECT NVL(t.mgmt_unit_id, 'NULL') || '-' || t.mgmt_unit_type_code AS mu_key
+                                           FROM the.forest_mgmt_unit t) tsa
+                                  WHERE $X{IN, tsa.mu_key, pm_management_unit}
+                                    AND SUBSTR(tsa.mu_key, -1) = 'U'
+                                    AND f.mgmt_unit_id LIKE SUBSTR(tsa.mu_key, 1, 2) || '%'))))
+   AND ($P{pm_file_type_all} = 'Y' OR $X{IN, rop.file_type_code, pm_file_type})
+   AND ($P{pm_zone_all} = 'Y'
+        OR UPPER(rop.generalized_bgc_zone_code) IN (SELECT UPPER(bc.bec_zone_code) FROM the.biogeoclimatic_catalogue bc WHERE $X{IN, bc.bec_zone_code, pm_zone}))
+   AND ($P{pm_subzone_all} = 'Y'
+        OR UPPER(rop.generalized_bgc_subzone_code) IN (SELECT UPPER(bc.subzone) FROM the.biogeoclimatic_catalogue bc WHERE $X{IN, bc.subzone, pm_subzone}))
+   AND ($P{pm_variant_all} = 'Y'
+        OR rop.generalized_bgc_variant IN (SELECT bc.variant FROM the.biogeoclimatic_catalogue bc WHERE $X{IN, bc.variant, pm_variant}))
+   AND ($P{p_client_number} IS NULL OR rop.client_number = $P{p_client_number})
+   AND ($P{p_license_number} IS NULL OR rop.forest_file_id = $P{p_license_number})
+   AND ($P{pm_silvicultural_system_all} = 'Y' OR $X{IN, ratp.silv_system_code, pm_silvicultural_system})
+   AND ($P{pm_disturbance_all} = 'Y' OR $X{IN, ratp.disturbance_code, pm_disturbance})
+   /* proc lines 1449-1455 */
+   AND ($P{p_disturbance_start_from_date} IS NULL OR ratp.atu_start_date >= TRUNC($P{p_disturbance_start_from_date}))
+        AND ($P{p_disturbance_start_to_date} IS NULL OR ratp.atu_start_date < TRUNC($P{p_disturbance_start_to_date}) + 1)
+   AND ($P{p_disturbance_end_from_date} IS NULL OR ratp.atu_completion_date >= TRUNC($P{p_disturbance_end_from_date}))
+        AND ($P{p_disturbance_end_to_date} IS NULL OR ratp.atu_completion_date < TRUNC($P{p_disturbance_end_to_date}) + 1)
+]]>
+	</queryString>
+	<field name="ACTIVITY_TREATMENT_UNIT_ID" class="java.math.BigDecimal"/>
+	<field name="ACTIVITY_LICENSEE_ID" class="java.lang.String"/>
+	<field name="OPENING_ID" class="java.math.BigDecimal"/>
+	<field name="MAP_LABEL" class="java.lang.String"/>
+	<field name="ATU_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="ACTUAL_TREATMENT_AREA" class="java.math.BigDecimal"/>
+	<field name="RESULTS_IND" class="java.lang.String"/>
+	<field name="DISTURBANCE_CODE" class="java.lang.String"/>
+	<field name="ATU_START_DATE" class="java.util.Date"/>
+	<field name="SILV_SYSTEM_CODE" class="java.lang.String"/>
+	<field name="SILV_SYSTEM_VARIANT_CODE" class="java.lang.String"/>
+	<field name="SILV_CUT_PHASE_CODE" class="java.lang.String"/>
+	<field name="CUT_BLOCK_OPEN_ADMIN_ID" class="java.math.BigDecimal"/>
+	<field name="DISTURBANCE_COMPLETED_IND" class="java.lang.String"/>
+	<field name="GEOMETRY_EXIST_IND" class="java.lang.String"/>
+	<field name="ATU_WHO_CREATED" class="java.lang.String"/>
+	<field name="ATU_WHEN_CREATED" class="java.util.Date"/>
+	<field name="ATU_WHO_UPDATED" class="java.lang.String"/>
+	<field name="ATU_WHEN_UPDATED" class="java.util.Date"/>
+	<field name="MAPSHEET_GRID" class="java.lang.String"/>
+	<field name="MAPSHEET_LETTER" class="java.lang.String"/>
+	<field name="MAPSHEET_SQUARE" class="java.lang.String"/>
+	<field name="MAPSHEET" class="java.lang.String"/>
+	<field name="OPENING_NUMBER" class="java.lang.String"/>
+	<field name="OPENING_CATEGORY_CODE" class="java.lang.String"/>
+	<field name="OPENING_STATUS_CODE" class="java.lang.String"/>
+	<field name="OPENING_LOCATION_NAME" class="java.lang.String"/>
+	<field name="DISTRICT_ADMIN_ZONE" class="java.lang.String"/>
+	<field name="LICENSEE_OPENING_ID" class="java.lang.String"/>
+	<field name="MAX_ALLOW_PERMNT_ACCESS_PCT" class="java.math.BigDecimal"/>
+	<field name="APPROVE_DATE" class="java.util.Date"/>
+	<field name="TSB_NUMBER_CODE" class="java.lang.String"/>
+	<field name="AMENDMENT_IND" class="java.lang.String"/>
+	<field name="PREV_TREE_SPECIES1_CODE" class="java.lang.String"/>
+	<field name="PREV_TREE_SPECIES2_CODE" class="java.lang.String"/>
+	<field name="PREV_STOCKING_STATUS_CODE" class="java.lang.String"/>
+	<field name="PREV_AGE_CLASS_CODE" class="java.lang.String"/>
+	<field name="PREV_HEIGHT_CLASS_CODE" class="java.lang.String"/>
+	<field name="PREV_SITE_INDEX" class="java.math.BigDecimal"/>
+	<field name="PREV_SITE_INDEX_SOURCE_CODE" class="java.lang.String"/>
+	<field name="RESULTS_SUBMISSION_ID" class="java.math.BigDecimal"/>
+	<field name="REGION_CODE" class="java.lang.String"/>
+	<field name="REGION_NAME" class="java.lang.String"/>
+	<field name="DISTRICT_CODE" class="java.lang.String"/>
+	<field name="DISTRICT_NAME" class="java.lang.String"/>
+	<field name="GEO_DISTRICT_CODE" class="java.lang.String"/>
+	<field name="GEO_DISTRICT_NAME" class="java.lang.String"/>
+	<field name="BCTS_CODE" class="java.lang.String"/>
+	<field name="BCTS_NAME" class="java.lang.String"/>
+	<field name="OPENING_GROSS_AREA" class="java.math.BigDecimal"/>
+	<field name="FOREST_FILE_ID" class="java.lang.String"/>
+	<field name="CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<field name="TIMBER_MARK" class="java.lang.String"/>
+	<field name="CUT_BLOCK_ID" class="java.lang.String"/>
+	<field name="MGMT_UNIT_ID" class="java.lang.String"/>
+	<field name="MGMT_UNIT_TYPE_CODE" class="java.lang.String"/>
+	<field name="MGMT_UNIT_DESCRIPTION" class="java.lang.String"/>
+	<field name="FILE_TYPE_CODE" class="java.lang.String"/>
+	<field name="DISTURBANCE_START_DATE" class="java.util.Date"/>
+	<field name="DISTURBANCE_END_DATE" class="java.util.Date"/>
+	<field name="CLIENT_NAME" class="java.lang.String"/>
+	<field name="CLIENT_NUMBER" class="java.lang.String"/>
+	<field name="CLIENT_LOCATION_CODE" class="java.lang.String"/>
+	<field name="GENERALIZED_BGC_ZONE_CODE" class="java.lang.String"/>
+	<field name="GENERALIZED_BGC_SUBZONE_CODE" class="java.lang.String"/>
+	<field name="GENERALIZED_BGC_VARIANT" class="java.lang.String"/>
+	<field name="GENERALIZED_BGC_PHASE" class="java.lang.String"/>
+	<field name="GENERALIZED_BEC_SITE_SERIES" class="java.lang.String"/>
+	<field name="GENERALIZED_BEC_SITE_TYPE" class="java.lang.String"/>
+	<field name="GENERALIZED_BEC_SERAL" class="java.lang.String"/>
+	<field name="DENUDATION_1_DISTURBANCE_CODE" class="java.lang.String"/>
+	<field name="DENUDATION_1_SILV_SYSTEM_CODE" class="java.lang.String"/>
+	<field name="DENUDATION_1_SILV_VARIANT_CODE" class="java.lang.String"/>
+	<field name="DENUDATION_1_CUT_PHASE_CODE" class="java.lang.String"/>
+	<field name="DENUDATION_1_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="DENUDATION_2_DISTURBANCE_CODE" class="java.lang.String"/>
+	<field name="DENUDATION_2_SILV_SYSTEM_CODE" class="java.lang.String"/>
+	<field name="DENUDATION_2_SILV_VARIANT_CODE" class="java.lang.String"/>
+	<field name="DENUDATION_2_CUT_PHASE_CODE" class="java.lang.String"/>
+	<field name="DENUDATION_2_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="DENUDATION_COUNT" class="java.math.BigDecimal"/>
+	<field name="SITE_PREP_1_TECHNIQUE_CODE" class="java.lang.String"/>
+	<field name="SITE_PREP_1_TREATMENT_AREA" class="java.math.BigDecimal"/>
+	<field name="SITE_PREP_1_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="SITE_PREP_2_TECHNIQUE_CODE" class="java.lang.String"/>
+	<field name="SITE_PREP_2_TREATMENT_AREA" class="java.math.BigDecimal"/>
+	<field name="SITE_PREP_2_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="SITE_PREP_COUNT" class="java.math.BigDecimal"/>
+	<field name="PLANTING_1_TECHNIQUE_CODE" class="java.lang.String"/>
+	<field name="PLANTING_1_TREATMENT_AREA" class="java.math.BigDecimal"/>
+	<field name="PLANTING_1_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="PLANTING_2_TECHNIQUE_CODE" class="java.lang.String"/>
+	<field name="PLANTING_2_TREATMENT_AREA" class="java.math.BigDecimal"/>
+	<field name="PLANTING_2_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="PLANTING_COUNT" class="java.math.BigDecimal"/>
+	<field name="BRUSHING_TECHNIQUE_CODE" class="java.lang.String"/>
+	<field name="BRUSHING_TREATMENT_AREA" class="java.math.BigDecimal"/>
+	<field name="BRUSHING_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="BRUSHING_COUNT" class="java.math.BigDecimal"/>
+	<field name="SPACING_TREATMENT_AREA" class="java.math.BigDecimal"/>
+	<field name="SPACING_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="SPACING_COUNT" class="java.math.BigDecimal"/>
+	<field name="FERTILIZATION_TREATMENT_AREA" class="java.math.BigDecimal"/>
+	<field name="FERTILIZATION_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="FERTILIZATION_COUNT" class="java.math.BigDecimal"/>
+	<field name="PRUNING_TREATMENT_AREA" class="java.math.BigDecimal"/>
+	<field name="PRUNING_COMPLETION_DATE" class="java.util.Date"/>
+	<field name="PRUNING_COUNT" class="java.math.BigDecimal"/>
+	<field name="SLOPE" class="java.math.BigDecimal"/>
+	<field name="ASPECT" class="java.math.BigDecimal"/>
+	<field name="MAXIMUM_ELEVATION" class="java.math.BigDecimal"/>
+	<field name="MINIMUM_ELEVATION" class="java.math.BigDecimal"/>
+	<field name="AVERAGE_ELEVATION" class="java.math.BigDecimal"/>
+	<field name="OPENING_SEA_CALC_RESULT_CODE" class="java.lang.String"/>
+	<field name="OPENING_SEA_CONFIDENCE_CODE" class="java.lang.String"/>
+	<field name="OPENING_WHO_CREATED" class="java.lang.String"/>
+	<field name="OPENING_WHEN_CREATED" class="java.util.Date"/>
+	<field name="OPENING_WHO_UPDATED" class="java.lang.String"/>
+	<field name="OPENING_WHEN_UPDATED" class="java.util.Date"/>
+	<field name="v_database_name" class="java.lang.String"/>
+	<title>
+		<band height="20">
+			<staticText>
+				<reportElement x="0" y="0" width="85" height="20" uuid="a6df44ac-c87a-470f-9562-3d25df41548d"/>
+				<text><![CDATA[ACTIVITY_TREATMENT_UNIT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="85" y="0" width="85" height="20" uuid="32379191-8cfc-472e-b482-9ad1078d18ed"/>
+				<text><![CDATA[ACTIVITY_LICENSEE_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="170" y="0" width="85" height="20" uuid="d239ba3d-baef-4305-accf-e08080e6e271"/>
+				<text><![CDATA[OPENING_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="255" y="0" width="85" height="20" uuid="be081224-b695-4d3d-a026-d2c88c90c0ed"/>
+				<text><![CDATA[MAP_LABEL]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="340" y="0" width="85" height="20" uuid="f4fd3711-15c5-4f0e-8b10-83c048b34bf2"/>
+				<text><![CDATA[ATU_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="425" y="0" width="85" height="20" uuid="f86b16d0-c34c-44cc-9dbf-09a7f2b6ecc1"/>
+				<text><![CDATA[ACTUAL_TREATMENT_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="510" y="0" width="85" height="20" uuid="2791d9d4-214f-4cdb-937f-dc1e716516bd"/>
+				<text><![CDATA[RESULTS_IND]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="595" y="0" width="85" height="20" uuid="305682bf-9281-495e-bb37-c74dacedb946"/>
+				<text><![CDATA[DISTURBANCE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="680" y="0" width="85" height="20" uuid="ca45a87e-149d-4c7a-91e4-9b1e5638e630"/>
+				<text><![CDATA[ATU_START_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="765" y="0" width="85" height="20" uuid="fa75bc32-187b-4643-81a7-e81787ac5637"/>
+				<text><![CDATA[SILV_SYSTEM_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="850" y="0" width="85" height="20" uuid="679fe345-9ba5-4658-9f41-372624bd244d"/>
+				<text><![CDATA[SILV_SYSTEM_VARIANT_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="935" y="0" width="85" height="20" uuid="64d56870-944b-4643-8d68-b5ee58492028"/>
+				<text><![CDATA[SILV_CUT_PHASE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1020" y="0" width="85" height="20" uuid="3685dae3-96e3-471f-a555-66c5f5829511"/>
+				<text><![CDATA[CUT_BLOCK_OPEN_ADMIN_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1105" y="0" width="85" height="20" uuid="63304341-af33-4ca8-9f95-f26012c9fa1d"/>
+				<text><![CDATA[DISTURBANCE_COMPLETED_IND]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1190" y="0" width="85" height="20" uuid="e6299828-b705-487f-a8f9-45885c3e0af1"/>
+				<text><![CDATA[GEOMETRY_EXIST_IND]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1275" y="0" width="85" height="20" uuid="f5e59099-96fb-4235-9179-7a1b411bf5ad"/>
+				<text><![CDATA[ATU_WHO_CREATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1360" y="0" width="85" height="20" uuid="231e3553-28fb-475b-8aeb-5aaec9a8911f"/>
+				<text><![CDATA[ATU_WHEN_CREATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1445" y="0" width="85" height="20" uuid="72543aa2-6fb7-44c1-b6af-94e2a64c2041"/>
+				<text><![CDATA[ATU_WHO_UPDATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1530" y="0" width="85" height="20" uuid="d7e9fb5a-4791-4cad-9ccc-740c718c0a38"/>
+				<text><![CDATA[ATU_WHEN_UPDATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1615" y="0" width="85" height="20" uuid="0c186952-3421-4003-a50a-966693c29927"/>
+				<text><![CDATA[MAPSHEET_GRID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1700" y="0" width="85" height="20" uuid="fcef34d2-9a7b-44f4-a1ee-43ba1d5decd7"/>
+				<text><![CDATA[MAPSHEET_LETTER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1785" y="0" width="85" height="20" uuid="7f7502c9-57c7-4311-82a0-7e48c505a8fc"/>
+				<text><![CDATA[MAPSHEET_SQUARE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1870" y="0" width="85" height="20" uuid="33b4eaab-70c1-4269-8986-78f0275e3341"/>
+				<text><![CDATA[MAPSHEET]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1955" y="0" width="85" height="20" uuid="f40b3967-7ab3-4560-9a75-0bbd215a13e2"/>
+				<text><![CDATA[OPENING_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2040" y="0" width="85" height="20" uuid="cede7735-ee59-4b31-a13d-f80959288d02"/>
+				<text><![CDATA[OPENING_CATEGORY_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2125" y="0" width="85" height="20" uuid="1e3a17db-3d6b-4f4a-8377-d8e1b6f62374"/>
+				<text><![CDATA[OPENING_STATUS_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2210" y="0" width="85" height="20" uuid="6bde6ff4-7c57-4ae2-b924-051f67dc31a9"/>
+				<text><![CDATA[OPENING_LOCATION_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2295" y="0" width="85" height="20" uuid="69c2b1c0-c06d-4e93-940f-8719398d6262"/>
+				<text><![CDATA[DISTRICT_ADMIN_ZONE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2380" y="0" width="85" height="20" uuid="2fe968f0-d635-482f-9a60-af255c2592d7"/>
+				<text><![CDATA[LICENSEE_OPENING_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2465" y="0" width="85" height="20" uuid="ac8c2dd8-bcf7-4f26-877d-8734ffea3788"/>
+				<text><![CDATA[MAX_ALLOW_PERMNT_ACCESS_PCT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2550" y="0" width="85" height="20" uuid="46e7560e-3788-475c-b73f-c4cc236fd525"/>
+				<text><![CDATA[APPROVE_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2635" y="0" width="85" height="20" uuid="a9c515cd-91c3-4b05-8474-3ba4dc5b5a79"/>
+				<text><![CDATA[TSB_NUMBER_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2720" y="0" width="85" height="20" uuid="44130fbc-2b6c-42d8-a170-f13e0af551c2"/>
+				<text><![CDATA[AMENDMENT_IND]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2805" y="0" width="85" height="20" uuid="6c94f15d-6061-425f-a605-c4e7c2e67c72"/>
+				<text><![CDATA[PREV_TREE_SPECIES1_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2890" y="0" width="85" height="20" uuid="d3a6b093-b3a0-4a46-b796-778db94f6574"/>
+				<text><![CDATA[PREV_TREE_SPECIES2_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="2975" y="0" width="85" height="20" uuid="1459101e-c114-4586-b9e8-4b102ec06516"/>
+				<text><![CDATA[PREV_STOCKING_STATUS_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3060" y="0" width="85" height="20" uuid="7e7c8a77-eb1f-4578-abdd-cf33c63438bb"/>
+				<text><![CDATA[PREV_AGE_CLASS_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3145" y="0" width="85" height="20" uuid="e4252f50-5812-4806-9bfb-5666f302a030"/>
+				<text><![CDATA[PREV_HEIGHT_CLASS_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3230" y="0" width="85" height="20" uuid="4b355876-6b9c-4524-9ae6-032b2df06129"/>
+				<text><![CDATA[PREV_SITE_INDEX]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3315" y="0" width="85" height="20" uuid="4d8d74c2-3aba-4592-9040-12740488fe81"/>
+				<text><![CDATA[PREV_SITE_INDEX_SOURCE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3400" y="0" width="85" height="20" uuid="52995ebc-e2fe-477e-937e-202e94c260d6"/>
+				<text><![CDATA[RESULTS_SUBMISSION_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3485" y="0" width="85" height="20" uuid="3e1fc35d-9073-4035-b1b2-9e3e6b98c9a5"/>
+				<text><![CDATA[REGION_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3570" y="0" width="85" height="20" uuid="6bd59ba8-01d0-4a23-b99c-09e5384b0ad0"/>
+				<text><![CDATA[REGION_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3655" y="0" width="85" height="20" uuid="f17c75e4-847b-4bc4-9452-0d96836db5cf"/>
+				<text><![CDATA[DISTRICT_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3740" y="0" width="85" height="20" uuid="bb6ff89a-dcc1-4282-b120-b238b5e9b0ce"/>
+				<text><![CDATA[DISTRICT_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3996" y="0" width="85" height="20" uuid="2cb2b729-3052-4dcd-b823-ff387b5521f7"/>
+				<text><![CDATA[BCTS_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4081" y="0" width="85" height="20" uuid="08e466e8-7ea6-4663-a110-0777409e7aa8"/>
+				<text><![CDATA[BCTS_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4166" y="0" width="85" height="20" uuid="4113871d-3caf-4765-81aa-6c8966307e28"/>
+				<text><![CDATA[OPENING_GROSS_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4251" y="0" width="85" height="20" uuid="8ebcdb34-e12b-48ac-9241-2b06d7200654"/>
+				<text><![CDATA[FOREST_FILE_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4336" y="0" width="85" height="20" uuid="06b0e815-a0a6-49c6-a210-273f0fed9980"/>
+				<text><![CDATA[CUTTING_PERMIT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4421" y="0" width="85" height="20" uuid="bf227bc0-a499-4048-ae53-71171f7c5897"/>
+				<text><![CDATA[TIMBER_MARK]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4506" y="0" width="85" height="20" uuid="666385b3-357c-44c2-b2ad-a030ed974fc4"/>
+				<text><![CDATA[CUT_BLOCK_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4591" y="0" width="85" height="20" uuid="d08a2cac-ea2b-467d-bb21-c026cc0ccb45"/>
+				<text><![CDATA[MGMT_UNIT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4676" y="0" width="85" height="20" uuid="ab49dd58-1f8d-46a9-a485-f23fffb0726c"/>
+				<text><![CDATA[MGMT_UNIT_TYPE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4761" y="0" width="85" height="20" uuid="27ee4a61-62bd-48e4-acae-4dad72783014"/>
+				<text><![CDATA[MGMT_UNIT_DESCRIPTION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4846" y="0" width="85" height="20" uuid="0b432ad4-962e-4c4d-b71d-39d3ba27fa1e"/>
+				<text><![CDATA[FILE_TYPE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="4931" y="0" width="85" height="20" uuid="e93f46b1-c8a5-4c3b-bea3-63c713108a05"/>
+				<text><![CDATA[DISTURBANCE_START_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5016" y="0" width="85" height="20" uuid="79389f18-1f24-497b-94cf-5ae45c00ef17"/>
+				<text><![CDATA[DISTURBANCE_END_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5101" y="0" width="85" height="20" uuid="3d324ed0-4035-4e43-b276-cc17d697e5c5"/>
+				<text><![CDATA[CLIENT_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5186" y="0" width="85" height="20" uuid="249c2e7c-1676-41c1-8808-d9837019eda8"/>
+				<text><![CDATA[CLIENT_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5271" y="0" width="85" height="20" uuid="dba7bc9c-5059-4275-8994-7c9eb182143e"/>
+				<text><![CDATA[CLIENT_LOCATION_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5356" y="0" width="85" height="20" uuid="e2ae3784-8b73-4e1a-a53d-bde8a8825031"/>
+				<text><![CDATA[GENERALIZED_BGC_ZONE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5441" y="0" width="85" height="20" uuid="e7ea966a-a9a8-463b-9601-122185794e50"/>
+				<text><![CDATA[GENERALIZED_BGC_SUBZONE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5526" y="0" width="85" height="20" uuid="a89f87d3-a52d-42e2-b07d-d96e92d4a232"/>
+				<text><![CDATA[GENERALIZED_BGC_VARIANT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5611" y="0" width="85" height="20" uuid="145123f7-847f-4a33-b5e9-2b18f97fc0b4"/>
+				<text><![CDATA[GENERALIZED_BGC_PHASE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5696" y="0" width="85" height="20" uuid="eb0661dd-8090-4441-aa29-4ce8abc2596f"/>
+				<text><![CDATA[GENERALIZED_BEC_SITE_SERIES]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5781" y="0" width="85" height="20" uuid="be70b221-1e37-45e7-b48b-edad059a91ce"/>
+				<text><![CDATA[GENERALIZED_BEC_SITE_TYPE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5866" y="0" width="85" height="20" uuid="901f3cf6-d95a-4858-baa6-2c9a00b109cc"/>
+				<text><![CDATA[GENERALIZED_BEC_SERAL]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="5951" y="0" width="85" height="20" uuid="63bf834b-8524-4552-8179-6c269318b335"/>
+				<text><![CDATA[DENUDATION_1_DISTURBANCE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6036" y="0" width="85" height="20" uuid="e8ab61bb-a760-432f-99c4-6c9f382ea2a7"/>
+				<text><![CDATA[DENUDATION_1_SILV_SYSTEM_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6121" y="0" width="85" height="20" uuid="c10cf4b4-a5c4-444e-9a0c-e4738e5d1cb9"/>
+				<text><![CDATA[DENUDATION_1_SILV_VARIANT_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6206" y="0" width="85" height="20" uuid="cca5f526-a29c-4a9f-967b-fe34ab6fde83"/>
+				<text><![CDATA[DENUDATION_1_CUT_PHASE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6291" y="0" width="85" height="20" uuid="ef15926e-6289-47bd-a9fe-d1a71a90b92c"/>
+				<text><![CDATA[DENUDATION_1_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6376" y="0" width="85" height="20" uuid="8ac267aa-51c0-4614-b016-c62ef2004be3"/>
+				<text><![CDATA[DENUDATION_2_DISTURBANCE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6461" y="0" width="85" height="20" uuid="230a9464-4e40-4541-aecd-3834d6f6b887"/>
+				<text><![CDATA[DENUDATION_2_SILV_SYSTEM_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6546" y="0" width="85" height="20" uuid="d552ffcc-9813-421e-b09f-3ba8fd433fa5"/>
+				<text><![CDATA[DENUDATION_2_SILV_VARIANT_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6631" y="0" width="85" height="20" uuid="c2dc925b-da67-416b-b3c7-1f7970483dc2"/>
+				<text><![CDATA[DENUDATION_2_CUT_PHASE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6716" y="0" width="85" height="20" uuid="192aa290-0461-4dc5-807f-1a7678559245"/>
+				<text><![CDATA[DENUDATION_2_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6801" y="0" width="85" height="20" uuid="4270478a-cd02-4761-ad8a-69d754ce2799"/>
+				<text><![CDATA[DENUDATION_COUNT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6886" y="0" width="85" height="20" uuid="fb827930-93b8-428a-abfe-ea648b979574"/>
+				<text><![CDATA[SITE_PREP_1_TECHNIQUE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="6971" y="0" width="85" height="20" uuid="4c4f20c6-06d7-4653-b694-cdcccf96ec61"/>
+				<text><![CDATA[SITE_PREP_1_TREATMENT_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7056" y="0" width="85" height="20" uuid="8fde0f09-7ff3-47a1-8ee2-74096bbc0029"/>
+				<text><![CDATA[SITE_PREP_1_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7141" y="0" width="85" height="20" uuid="accb1fbb-3c2a-4f71-b0c9-50447c599ab9"/>
+				<text><![CDATA[SITE_PREP_2_TECHNIQUE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7226" y="0" width="85" height="20" uuid="f6c5c877-0a4a-4431-8306-bbcc9da255ae"/>
+				<text><![CDATA[SITE_PREP_2_TREATMENT_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7311" y="0" width="85" height="20" uuid="0ccf882a-3ae1-47c3-b66f-000d63b9ec2e"/>
+				<text><![CDATA[SITE_PREP_2_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7396" y="0" width="85" height="20" uuid="ebd4bf78-c59c-42aa-9332-f5dd9fff8a86"/>
+				<text><![CDATA[SITE_PREP_COUNT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7481" y="0" width="85" height="20" uuid="5280ab8a-ad40-4933-a182-4ce893ab2efb"/>
+				<text><![CDATA[PLANTING_1_TECHNIQUE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7566" y="0" width="85" height="20" uuid="0b4718a5-cef7-4418-a786-7a0de59474ed"/>
+				<text><![CDATA[PLANTING_1_TREATMENT_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7651" y="0" width="85" height="20" uuid="b351c822-bd17-4db1-8265-5f1aa5a35679"/>
+				<text><![CDATA[PLANTING_1_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7736" y="0" width="85" height="20" uuid="41d8889f-4fc4-44a0-a60f-5e881b0792e4"/>
+				<text><![CDATA[PLANTING_2_TECHNIQUE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7821" y="0" width="85" height="20" uuid="dd459efb-fc72-4eba-af10-98c268507090"/>
+				<text><![CDATA[PLANTING_2_TREATMENT_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7906" y="0" width="85" height="20" uuid="80f82dfa-350f-4838-9d8e-15f7b7f64cb8"/>
+				<text><![CDATA[PLANTING_2_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="7991" y="0" width="85" height="20" uuid="7fa41917-8a6a-4429-9c4c-4c1b1c604922"/>
+				<text><![CDATA[PLANTING_COUNT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8076" y="0" width="85" height="20" uuid="0a81eb95-a734-4154-906e-c5d1afc0d3dd"/>
+				<text><![CDATA[BRUSHING_TECHNIQUE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8161" y="0" width="85" height="20" uuid="d8504958-27c6-4009-af0b-35b0345946f1"/>
+				<text><![CDATA[BRUSHING_TREATMENT_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8246" y="0" width="85" height="20" uuid="3aafc664-b48c-43cb-aa49-b9fc57276ab9"/>
+				<text><![CDATA[BRUSHING_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8331" y="0" width="85" height="20" uuid="86feed90-6e71-46db-9fce-880e71151971"/>
+				<text><![CDATA[BRUSHING_COUNT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8416" y="0" width="85" height="20" uuid="f90f64ad-759e-464a-8a8e-1b07843599d8"/>
+				<text><![CDATA[SPACING_TREATMENT_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8501" y="0" width="85" height="20" uuid="0eb54f17-d8a3-47dd-9e5b-b44c32c40a6d"/>
+				<text><![CDATA[SPACING_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8586" y="0" width="85" height="20" uuid="3b7e1ae1-9764-45bc-8f55-d49702c7de58"/>
+				<text><![CDATA[SPACING_COUNT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8671" y="0" width="85" height="20" uuid="fc1b6c47-a4a9-4735-99ef-e3f0106ecf1a"/>
+				<text><![CDATA[FERTILIZATION_TREATMENT_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8756" y="0" width="85" height="20" uuid="2e18e795-565f-48c6-81d0-82ae916557fb"/>
+				<text><![CDATA[FERTILIZATION_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8841" y="0" width="85" height="20" uuid="c506e958-f8a1-43f0-a487-f06bfe1073fe"/>
+				<text><![CDATA[FERTILIZATION_COUNT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="8926" y="0" width="85" height="20" uuid="dc94ceea-6f48-4245-8418-c10c8ed8c987"/>
+				<text><![CDATA[PRUNING_TREATMENT_AREA]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9011" y="0" width="85" height="20" uuid="58cc575f-e780-4deb-97d3-e52acfb3d03a"/>
+				<text><![CDATA[PRUNING_COMPLETION_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9096" y="0" width="85" height="20" uuid="737c7b29-8133-4335-a35f-b15d6879c9a1"/>
+				<text><![CDATA[PRUNING_COUNT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9181" y="0" width="85" height="20" uuid="99617135-e079-47eb-906b-c511dcc6f2d1"/>
+				<text><![CDATA[SLOPE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9266" y="0" width="85" height="20" uuid="4da65b43-adc4-473f-916a-098b2f880633"/>
+				<text><![CDATA[ASPECT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9351" y="0" width="85" height="20" uuid="fc9c081f-c049-4c30-9301-fb3921b9fef7"/>
+				<text><![CDATA[MAXIMUM_ELEVATION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9436" y="0" width="85" height="20" uuid="9139a458-b987-441e-aa0b-f35dd094e17c"/>
+				<text><![CDATA[MINIMUM_ELEVATION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9521" y="0" width="85" height="20" uuid="731e9b4b-c972-4975-bc1f-8603129d974b"/>
+				<text><![CDATA[AVERAGE_ELEVATION]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9606" y="0" width="85" height="20" uuid="2ece43df-7de6-425e-8562-8af57d3d8542"/>
+				<text><![CDATA[OPENING_SEA_CALC_RESULT_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9691" y="0" width="85" height="20" uuid="74e5c0b1-ce1d-4bc0-a1e9-e4a1a597ae08"/>
+				<text><![CDATA[OPENING_SEA_CONFIDENCE_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9776" y="0" width="85" height="20" uuid="7696c2e9-06f5-4d27-9f1b-3c33c24f74c6"/>
+				<text><![CDATA[OPENING_WHO_CREATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9861" y="0" width="85" height="20" uuid="5e17af49-2de0-4239-adf7-321cde442381"/>
+				<text><![CDATA[OPENING_WHEN_CREATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="9946" y="0" width="85" height="20" uuid="9716ca4a-58e1-49d4-a4af-1612b44a71f4"/>
+				<text><![CDATA[OPENING_WHO_UPDATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10031" y="0" width="85" height="20" uuid="3e98da9d-0a00-49e2-a07a-249c04263ab7"/>
+				<text><![CDATA[OPENING_WHEN_UPDATED]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10116" y="0" width="85" height="20" uuid="67985d59-57f8-4556-a348-4e7faed23ea8"/>
+				<text><![CDATA[PM_ORG_UNIT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10201" y="0" width="85" height="20" uuid="07b6c15e-6ccd-4887-9657-b49771758043"/>
+				<text><![CDATA[PM_DISTRICT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10286" y="0" width="85" height="20" uuid="5229acf6-5fec-4679-9fec-1cbe434d4257"/>
+				<text><![CDATA[PM_OPEN_CATEGORY]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10371" y="0" width="85" height="20" uuid="b72b181a-bb51-42f9-a6bb-2843b547bcd0"/>
+				<text><![CDATA[PM_OPENING_STATUS]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10456" y="0" width="85" height="20" uuid="30e888c6-7300-4c2e-9208-3604f20101a1"/>
+				<text><![CDATA[PM_MANAGEMENT_UNIT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10541" y="0" width="85" height="20" uuid="40f30ec5-5a06-477e-b528-dbd47fbccc81"/>
+				<text><![CDATA[P_TSB_IND]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10626" y="0" width="85" height="20" uuid="c901d746-f012-4f66-9286-bf3845f8184a"/>
+				<text><![CDATA[P_LICENSE_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10711" y="0" width="85" height="20" uuid="f72b237f-e854-440a-b1e1-7185e75b1b56"/>
+				<text><![CDATA[P_CLIENT_NUMBER]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10796" y="0" width="85" height="20" uuid="39e18b2a-6441-4630-9028-b82753b9194c"/>
+				<text><![CDATA[PM_FILE_TYPE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10881" y="0" width="85" height="20" uuid="bcff5ff0-e1a8-4abd-bc7e-afa61311f388"/>
+				<text><![CDATA[PM_ZONE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="10966" y="0" width="85" height="20" uuid="bf9d57be-658d-4840-a7af-2162811d12ac"/>
+				<text><![CDATA[PM_SUBZONE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="11051" y="0" width="85" height="20" uuid="ce9aee70-deaa-489a-acde-19bf7f5e13b5"/>
+				<text><![CDATA[PM_VARIANT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="11136" y="0" width="85" height="20" uuid="48babe96-0ded-4f9e-a272-a8de099707f0"/>
+				<text><![CDATA[PM_SILVICULTURAL_SYSTEM]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="11221" y="0" width="85" height="20" uuid="5967c6f1-7e9b-4093-89d2-64f6680db35b"/>
+				<text><![CDATA[P_DISTURBANCE_START_FROM_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="11306" y="0" width="85" height="20" uuid="89283b17-6d20-4ac5-be98-441bd82a1fdf"/>
+				<text><![CDATA[P_DISTURBANCE_START_TO_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="11391" y="0" width="85" height="20" uuid="8702832f-b3e3-46b9-9626-c4f26fe1f64b"/>
+				<text><![CDATA[P_DISTURBANCE_END_FROM_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="11476" y="0" width="85" height="20" uuid="66583a98-2ad2-401d-84e5-33b17f4d300c"/>
+				<text><![CDATA[P_DISTURBANCE_END_TO_DATE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3825" y="0" width="85" height="20" uuid="80326787-e0ba-4ee2-92db-d5d5bcb43ded"/>
+				<text><![CDATA[GEO_DISTRICT_CODE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="3910" y="0" width="85" height="20" uuid="7cfbe0b6-d5f1-4b51-980a-e68887880f71"/>
+				<text><![CDATA[GEO_DISTRICT_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="11855" y="0" width="98" height="20" uuid="6147b760-d4af-4855-b8bb-7f158f9cbb70"/>
+				<text><![CDATA[REPORT_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="11757" y="0" width="98" height="20" uuid="476767ac-c44b-45f1-84d6-54dbfc6e8b70"/>
+				<text><![CDATA[V_DATABASE_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="11659" y="0" width="98" height="20" uuid="9d1ba5d0-1f27-4487-8977-79cafe0c8369"/>
+				<text><![CDATA[LOGON_USER_ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="11561" y="0" width="98" height="20" uuid="27ac932d-585f-4e99-8b92-45fe89259a88"/>
+				<text><![CDATA[DATE_PRINTED]]></text>
+			</staticText>
+		</band>
+	</title>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement x="0" y="0" width="85" height="20" uuid="3f9cd90c-8669-49b3-9365-28547e2a9f56"/>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_TREATMENT_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="85" y="0" width="85" height="20" uuid="f8572148-acac-4b28-9266-e41e2045af27"/>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_LICENSEE_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="170" y="0" width="85" height="20" uuid="59d83a87-d8f8-44fc-8a73-bb1019cb8185"/>
+				<textFieldExpression><![CDATA[$F{OPENING_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="255" y="0" width="85" height="20" uuid="6e0eafe5-0526-4f7c-b98b-796822410026"/>
+				<textFieldExpression><![CDATA[$F{MAP_LABEL}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="340" y="0" width="85" height="20" uuid="7d0eff8a-9877-4ee1-a39a-1ada5b4a1616"/>
+				<textFieldExpression><![CDATA[$F{ATU_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="425" y="0" width="85" height="20" uuid="250e9636-f4c1-4c3f-9287-bc9f4f0194d5"/>
+				<textFieldExpression><![CDATA[$F{ACTUAL_TREATMENT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="510" y="0" width="85" height="20" uuid="60353552-e51e-4c6c-9ec5-e71e6f72213e"/>
+				<textFieldExpression><![CDATA[$F{RESULTS_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="595" y="0" width="85" height="20" uuid="1b2bd52f-0d80-4602-a37e-87f174b2ab3d"/>
+				<textFieldExpression><![CDATA[$F{DISTURBANCE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="680" y="0" width="85" height="20" uuid="ed45e418-c00b-44ce-8650-30ef4f1c0301"/>
+				<textFieldExpression><![CDATA[$F{ATU_START_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="765" y="0" width="85" height="20" uuid="010e6c0c-32ed-4203-a16e-db7b4c4b0d53"/>
+				<textFieldExpression><![CDATA[$F{SILV_SYSTEM_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="850" y="0" width="85" height="20" uuid="1c0f8f69-2c83-4e05-9dd7-8621dad29ff8"/>
+				<textFieldExpression><![CDATA[$F{SILV_SYSTEM_VARIANT_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="935" y="0" width="85" height="20" uuid="d4b1229e-33b3-4f76-9e86-309e5be1c2fc"/>
+				<textFieldExpression><![CDATA[$F{SILV_CUT_PHASE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1020" y="0" width="85" height="20" uuid="19fb1d35-9363-49b5-937b-cf9be5599695"/>
+				<textFieldExpression><![CDATA[$F{CUT_BLOCK_OPEN_ADMIN_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1105" y="0" width="85" height="20" uuid="43999ce9-d389-4bfd-afc5-27a9b05b19d3"/>
+				<textFieldExpression><![CDATA[$F{DISTURBANCE_COMPLETED_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1190" y="0" width="85" height="20" uuid="23519a0c-4924-4bfd-b98b-ca6062dea9f4"/>
+				<textFieldExpression><![CDATA[$F{GEOMETRY_EXIST_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1275" y="0" width="85" height="20" uuid="4888ab20-dd34-4651-8b4f-3fc76ddf4c5f"/>
+				<textFieldExpression><![CDATA[$F{ATU_WHO_CREATED}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="1360" y="0" width="85" height="20" uuid="097a7904-fd10-47d4-948f-93abc1f7b48e"/>
+				<textFieldExpression><![CDATA[$F{ATU_WHEN_CREATED}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="1445" y="0" width="85" height="20" uuid="688f9a5d-02a7-4841-a149-1987883ac652"/>
+				<textFieldExpression><![CDATA[$F{ATU_WHO_UPDATED}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="1530" y="0" width="85" height="20" uuid="ed2d3c5a-c6e1-4a1c-9ff5-1057db26a55b"/>
+				<textFieldExpression><![CDATA[$F{ATU_WHEN_UPDATED}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1615" y="0" width="85" height="20" uuid="846b3346-5364-43bc-a5e6-858e18bef390"/>
+				<textFieldExpression><![CDATA[$F{MAPSHEET_GRID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1700" y="0" width="85" height="20" uuid="b925cc53-dfc2-40c1-84b3-65e69539ae87"/>
+				<textFieldExpression><![CDATA[$F{MAPSHEET_LETTER}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1785" y="0" width="85" height="20" uuid="f9fa32bc-b3be-4084-be60-9b3eaf71e2a9"/>
+				<textFieldExpression><![CDATA[$F{MAPSHEET_SQUARE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1870" y="0" width="85" height="20" uuid="fc501254-f1f3-4480-a892-7152333aa789"/>
+				<textFieldExpression><![CDATA[$F{MAPSHEET}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="1955" y="0" width="85" height="20" uuid="99b33faa-631a-49f4-b81b-e498fbc60261"/>
+				<textFieldExpression><![CDATA[$F{OPENING_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2040" y="0" width="85" height="20" uuid="fbdb4026-8a34-488b-85cf-67be3e939e9f"/>
+				<textFieldExpression><![CDATA[$F{OPENING_CATEGORY_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2125" y="0" width="85" height="20" uuid="4b906804-e14f-42e0-a41d-bb517e85f1ee"/>
+				<textFieldExpression><![CDATA[$F{OPENING_STATUS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2210" y="0" width="85" height="20" uuid="66d7f103-050e-4a52-81d3-f69b24101002"/>
+				<textFieldExpression><![CDATA[$F{OPENING_LOCATION_NAME}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2295" y="0" width="85" height="20" uuid="b4016cd8-7360-47df-bd9c-0089cb623e68"/>
+				<textFieldExpression><![CDATA[$F{DISTRICT_ADMIN_ZONE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2380" y="0" width="85" height="20" uuid="de05bbb4-f020-4f6d-8f34-2d2ec660fa95"/>
+				<textFieldExpression><![CDATA[$F{LICENSEE_OPENING_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2465" y="0" width="85" height="20" uuid="8b0d6f72-b2fc-43e4-a26b-8852543198c6"/>
+				<textFieldExpression><![CDATA[$F{MAX_ALLOW_PERMNT_ACCESS_PCT}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="2550" y="0" width="85" height="20" uuid="ce87e32d-f854-4e7d-9def-b36d0a686f81"/>
+				<textFieldExpression><![CDATA[$F{APPROVE_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2635" y="0" width="85" height="20" uuid="3fc9b020-7369-480b-9b54-c7edfb4d93af"/>
+				<textFieldExpression><![CDATA[$F{TSB_NUMBER_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2720" y="0" width="85" height="20" uuid="06cc6a49-9a3e-42bf-a18d-246deb8a58c4"/>
+				<textFieldExpression><![CDATA[$F{AMENDMENT_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2805" y="0" width="85" height="20" uuid="6c52327b-c22f-4adb-8b3e-01e0a815997b"/>
+				<textFieldExpression><![CDATA[$F{PREV_TREE_SPECIES1_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2890" y="0" width="85" height="20" uuid="aeb0c5a5-28f1-44a7-8a38-0385e2506165"/>
+				<textFieldExpression><![CDATA[$F{PREV_TREE_SPECIES2_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="2975" y="0" width="85" height="20" uuid="13afdf94-b686-4679-9ca5-009ba33f09c4"/>
+				<textFieldExpression><![CDATA[$F{PREV_STOCKING_STATUS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3060" y="0" width="85" height="20" uuid="36ac73e2-2e02-4fcb-b620-fcc2d17d4dff"/>
+				<textFieldExpression><![CDATA[$F{PREV_AGE_CLASS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3145" y="0" width="85" height="20" uuid="8c1349ab-fe7d-43e4-9d53-990ff9aca196"/>
+				<textFieldExpression><![CDATA[$F{PREV_HEIGHT_CLASS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3230" y="0" width="85" height="20" uuid="0bde6aaf-c3cf-4469-a44a-6c4eedd87627"/>
+				<textFieldExpression><![CDATA[$F{PREV_SITE_INDEX}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3315" y="0" width="85" height="20" uuid="12cd8772-b8a1-409c-b197-885603ae4c4f"/>
+				<textFieldExpression><![CDATA[$F{PREV_SITE_INDEX_SOURCE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3400" y="0" width="85" height="20" uuid="14adadbf-e412-4d14-b1d7-7d2bf3aa5822"/>
+				<textFieldExpression><![CDATA[$F{RESULTS_SUBMISSION_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3485" y="0" width="85" height="20" uuid="13cab570-b139-4ed0-83c3-3b9553ff636f"/>
+				<textFieldExpression><![CDATA[$F{REGION_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3570" y="0" width="85" height="20" uuid="155ed5a1-91b3-475e-9aa4-46ed6489060f"/>
+				<textFieldExpression><![CDATA[$F{REGION_NAME}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3655" y="0" width="85" height="20" uuid="bb98db8e-1593-40b8-8dff-ca0f97c34ba0"/>
+				<textFieldExpression><![CDATA[$F{DISTRICT_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3740" y="0" width="85" height="20" uuid="e480dd0e-8d79-4a31-9b38-2950ba378899"/>
+				<textFieldExpression><![CDATA[$F{DISTRICT_NAME}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3996" y="0" width="85" height="20" uuid="a3642789-4714-4c85-b84e-03acba52592c"/>
+				<textFieldExpression><![CDATA[$F{BCTS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="4081" y="0" width="85" height="20" uuid="8fe74290-d8be-41f9-b19e-c5ac97d83689"/>
+				<textFieldExpression><![CDATA[$F{BCTS_NAME}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="4166" y="0" width="85" height="20" uuid="da9a0be0-cb52-41ec-9e44-3eb7e84f1c09"/>
+				<textFieldExpression><![CDATA[$F{OPENING_GROSS_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="4251" y="0" width="85" height="20" uuid="1b5f852e-d6da-4d46-b246-968e27245864"/>
+				<textFieldExpression><![CDATA[$F{FOREST_FILE_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="4336" y="0" width="85" height="20" uuid="a986a0f0-a405-4678-b0db-352880007022"/>
+				<textFieldExpression><![CDATA[$F{CUTTING_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="4421" y="0" width="85" height="20" uuid="b10ebf3e-c834-40cf-a03e-5bfede61a45a"/>
+				<textFieldExpression><![CDATA[$F{TIMBER_MARK}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="4506" y="0" width="85" height="20" uuid="ae1ae46d-259e-445a-9d7d-effb4cc277d6"/>
+				<textFieldExpression><![CDATA[$F{CUT_BLOCK_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="4591" y="0" width="85" height="20" uuid="fd1fb203-8d68-4a11-8841-7db30e5e372a"/>
+				<textFieldExpression><![CDATA[$F{MGMT_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="4676" y="0" width="85" height="20" uuid="72c3da95-64b1-45db-8f5e-5d0800506927"/>
+				<textFieldExpression><![CDATA[$F{MGMT_UNIT_TYPE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="4761" y="0" width="85" height="20" uuid="8aba5a7e-8bec-4567-bf05-7337591c3f28"/>
+				<textFieldExpression><![CDATA[$F{MGMT_UNIT_DESCRIPTION}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="4846" y="0" width="85" height="20" uuid="b3faa03f-3f61-44ab-8a8c-cd656a3c1447"/>
+				<textFieldExpression><![CDATA[$F{FILE_TYPE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="4931" y="0" width="85" height="20" uuid="0fb6776a-8375-45be-b9e0-1357f1882565"/>
+				<textFieldExpression><![CDATA[$F{DISTURBANCE_START_DATE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="5016" y="0" width="85" height="20" uuid="8a15389d-1a79-43c6-9417-824c5d727d7f"/>
+				<textFieldExpression><![CDATA[$F{DISTURBANCE_END_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5101" y="0" width="85" height="20" uuid="6163fbc5-a6fe-4e0c-8a60-ee1c65cccfec"/>
+				<textFieldExpression><![CDATA[$F{CLIENT_NAME}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5186" y="0" width="85" height="20" uuid="a270e6c4-75e2-4f46-aeb6-987a70c629ae"/>
+				<textFieldExpression><![CDATA[$F{CLIENT_NUMBER}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5271" y="0" width="85" height="20" uuid="ca5f9d59-30eb-4b6d-8366-534640398049"/>
+				<textFieldExpression><![CDATA[$F{CLIENT_LOCATION_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5356" y="0" width="85" height="20" uuid="c164670a-c335-4188-b0bd-94472a7ab367"/>
+				<textFieldExpression><![CDATA[$F{GENERALIZED_BGC_ZONE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5441" y="0" width="85" height="20" uuid="88320839-545b-43be-b61a-5485d9f32336"/>
+				<textFieldExpression><![CDATA[$F{GENERALIZED_BGC_SUBZONE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5526" y="0" width="85" height="20" uuid="99fb44da-1ff0-481b-bb60-737529402324"/>
+				<textFieldExpression><![CDATA[$F{GENERALIZED_BGC_VARIANT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5611" y="0" width="85" height="20" uuid="aa85ff30-2525-473c-8160-7c7023bd853f"/>
+				<textFieldExpression><![CDATA[$F{GENERALIZED_BGC_PHASE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5696" y="0" width="85" height="20" uuid="5cd01570-ca30-470d-8e9e-d621df22abe1"/>
+				<textFieldExpression><![CDATA[$F{GENERALIZED_BEC_SITE_SERIES}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5781" y="0" width="85" height="20" uuid="7bdb1540-4b5d-40ae-b12a-ecc760961e06"/>
+				<textFieldExpression><![CDATA[$F{GENERALIZED_BEC_SITE_TYPE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5866" y="0" width="85" height="20" uuid="e066460b-978f-45ed-becc-d7f39a4dbef8"/>
+				<textFieldExpression><![CDATA[$F{GENERALIZED_BEC_SERAL}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="5951" y="0" width="85" height="20" uuid="6c58cf0f-356a-4fc0-9b8c-c20153b31d39"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_1_DISTURBANCE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="6036" y="0" width="85" height="20" uuid="86320bfc-0f60-47e1-95ac-f1d76c724ca8"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_1_SILV_SYSTEM_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="6121" y="0" width="85" height="20" uuid="e054e174-56a0-420b-a44e-32d6b199b2c9"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_1_SILV_VARIANT_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="6206" y="0" width="85" height="20" uuid="bf52d337-f36a-4c15-9e4a-3f6159a401b3"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_1_CUT_PHASE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="6291" y="0" width="85" height="20" uuid="5797e43b-abfb-4640-99f8-d18471612509"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_1_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="6376" y="0" width="85" height="20" uuid="e883de42-c311-4c22-961a-d6bdddc2b472"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_2_DISTURBANCE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="6461" y="0" width="85" height="20" uuid="4b28180e-ad0a-4e0a-aadc-aab791839e08"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_2_SILV_SYSTEM_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="6546" y="0" width="85" height="20" uuid="cdfef627-7fe6-4c02-a94f-568a4ef4e48b"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_2_SILV_VARIANT_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="6631" y="0" width="85" height="20" uuid="b475adbc-f663-4467-9de2-5b8cff3093a7"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_2_CUT_PHASE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="6716" y="0" width="85" height="20" uuid="8a19051f-38ca-4fd7-82c5-051f2cf8a675"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_2_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="6801" y="0" width="85" height="20" uuid="9161a668-69af-4e48-89c5-f9b13bef51a2"/>
+				<textFieldExpression><![CDATA[$F{DENUDATION_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="6886" y="0" width="85" height="20" uuid="763beaf0-9ada-4091-b4ea-6e53d2da243b"/>
+				<textFieldExpression><![CDATA[$F{SITE_PREP_1_TECHNIQUE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="6971" y="0" width="85" height="20" uuid="5201e687-1e4c-4c1b-b4d2-55201140f936"/>
+				<textFieldExpression><![CDATA[$F{SITE_PREP_1_TREATMENT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="7056" y="0" width="85" height="20" uuid="e2b59636-94e0-4783-9771-90e6af6e9dd0"/>
+				<textFieldExpression><![CDATA[$F{SITE_PREP_1_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="7141" y="0" width="85" height="20" uuid="0e5b2b91-8b68-4a80-a49a-788bce85cfbc"/>
+				<textFieldExpression><![CDATA[$F{SITE_PREP_2_TECHNIQUE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="7226" y="0" width="85" height="20" uuid="f79c8962-a139-4026-b9a3-b0ff05c84914"/>
+				<textFieldExpression><![CDATA[$F{SITE_PREP_2_TREATMENT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="7311" y="0" width="85" height="20" uuid="c505887b-b499-4cd1-9f42-20bc90e61b1e"/>
+				<textFieldExpression><![CDATA[$F{SITE_PREP_2_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="7396" y="0" width="85" height="20" uuid="18c33fdc-1a10-428f-b4db-63db2c654ceb"/>
+				<textFieldExpression><![CDATA[$F{SITE_PREP_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="7481" y="0" width="85" height="20" uuid="ed5039dd-5250-4e32-9ce1-de9a60ba2ea4"/>
+				<textFieldExpression><![CDATA[$F{PLANTING_1_TECHNIQUE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="7566" y="0" width="85" height="20" uuid="ab8057d8-c8a3-4cfb-9bd7-45daeef86509"/>
+				<textFieldExpression><![CDATA[$F{PLANTING_1_TREATMENT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="7651" y="0" width="85" height="20" uuid="dca4a6fa-c7db-4211-a7de-aac4381a54d3"/>
+				<textFieldExpression><![CDATA[$F{PLANTING_1_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="7736" y="0" width="85" height="20" uuid="789fb765-dbba-4ee7-a2fd-895387a5978d"/>
+				<textFieldExpression><![CDATA[$F{PLANTING_2_TECHNIQUE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="7821" y="0" width="85" height="20" uuid="982d1bd6-f64f-4e70-a9e9-3ddf69bfb76b"/>
+				<textFieldExpression><![CDATA[$F{PLANTING_2_TREATMENT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="7906" y="0" width="85" height="20" uuid="4addc12b-c2af-49ff-bd02-901b43f9588c"/>
+				<textFieldExpression><![CDATA[$F{PLANTING_2_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="7991" y="0" width="85" height="20" uuid="ca1496ea-dc9d-445e-aad3-ba87e1d51156"/>
+				<textFieldExpression><![CDATA[$F{PLANTING_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="8076" y="0" width="85" height="20" uuid="0fb489c7-2fff-481b-8a13-f5a8d42fd151"/>
+				<textFieldExpression><![CDATA[$F{BRUSHING_TECHNIQUE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="8161" y="0" width="85" height="20" uuid="8bd05de1-f9c7-4a2b-89a9-507a4a25c920"/>
+				<textFieldExpression><![CDATA[$F{BRUSHING_TREATMENT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="8246" y="0" width="85" height="20" uuid="fe102506-798d-41bd-abc5-07a30ff9b246"/>
+				<textFieldExpression><![CDATA[$F{BRUSHING_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="8331" y="0" width="85" height="20" uuid="0efe1e49-7b90-43b9-96ec-58454312b583"/>
+				<textFieldExpression><![CDATA[$F{BRUSHING_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="8416" y="0" width="85" height="20" uuid="7c77ca10-942a-4d4c-84db-34e3a679dbb5"/>
+				<textFieldExpression><![CDATA[$F{SPACING_TREATMENT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="8501" y="0" width="85" height="20" uuid="e3dce02b-3177-470d-a044-34518e1c97fe"/>
+				<textFieldExpression><![CDATA[$F{SPACING_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="8586" y="0" width="85" height="20" uuid="cdf11ce7-9e9f-4c5f-bce6-3cf3bb14635e"/>
+				<textFieldExpression><![CDATA[$F{SPACING_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="8671" y="0" width="85" height="20" uuid="342756c0-c6de-4091-8a97-f8f78edc41fe"/>
+				<textFieldExpression><![CDATA[$F{FERTILIZATION_TREATMENT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="8756" y="0" width="85" height="20" uuid="cebc9036-088d-4ed2-9322-b893613bda5e"/>
+				<textFieldExpression><![CDATA[$F{FERTILIZATION_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="8841" y="0" width="85" height="20" uuid="654308fa-2689-4fd4-b010-63f142c9e8a8"/>
+				<textFieldExpression><![CDATA[$F{FERTILIZATION_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="8926" y="0" width="85" height="20" uuid="2daf2537-ab2f-46e5-93cd-40830d2f3d79"/>
+				<textFieldExpression><![CDATA[$F{PRUNING_TREATMENT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="9011" y="0" width="85" height="20" uuid="40df166c-e55d-42c4-8eda-874fdf90c6bb"/>
+				<textFieldExpression><![CDATA[$F{PRUNING_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="9096" y="0" width="85" height="20" uuid="0f600aae-2af1-4d96-8261-5c2f042f1ce4"/>
+				<textFieldExpression><![CDATA[$F{PRUNING_COUNT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="9181" y="0" width="85" height="20" uuid="b83b2158-d57b-4b94-b462-3ed77d42ca64"/>
+				<textFieldExpression><![CDATA[$F{SLOPE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="9266" y="0" width="85" height="20" uuid="8e054cef-70b2-467a-b816-4793d3fc80bd"/>
+				<textFieldExpression><![CDATA[$F{ASPECT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="9351" y="0" width="85" height="20" uuid="1aa5e295-37c2-4ad5-a13f-4f9618ed8cde"/>
+				<textFieldExpression><![CDATA[$F{MAXIMUM_ELEVATION}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="9436" y="0" width="85" height="20" uuid="5cdb6472-459a-48da-8677-f180fa7b2acf"/>
+				<textFieldExpression><![CDATA[$F{MINIMUM_ELEVATION}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="9521" y="0" width="85" height="20" uuid="62db7115-2bb9-43f2-8906-ab04b5502157"/>
+				<textFieldExpression><![CDATA[$F{AVERAGE_ELEVATION}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="9606" y="0" width="85" height="20" uuid="61a7b36d-3c7d-4d31-b602-d0dea00133a4"/>
+				<textFieldExpression><![CDATA[$F{OPENING_SEA_CALC_RESULT_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="9691" y="0" width="85" height="20" uuid="723e1f94-1905-41de-96d7-df5791fc7ccf"/>
+				<textFieldExpression><![CDATA[$F{OPENING_SEA_CONFIDENCE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="9776" y="0" width="85" height="20" uuid="bad818e3-a902-434e-be95-8c4715183d3a"/>
+				<textFieldExpression><![CDATA[$F{OPENING_WHO_CREATED}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="9861" y="0" width="85" height="20" uuid="31e3f9f1-4f08-46c2-af3b-cb828f3bf60f"/>
+				<textFieldExpression><![CDATA[$F{OPENING_WHEN_CREATED}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="9946" y="0" width="85" height="20" uuid="4d419e82-6216-4f9e-a0a3-bec87d57e49a"/>
+				<textFieldExpression><![CDATA[$F{OPENING_WHO_UPDATED}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="10031" y="0" width="85" height="20" uuid="e4683044-87ff-4f25-b4ff-a5c2bbf32c8b"/>
+				<textFieldExpression><![CDATA[$F{OPENING_WHEN_UPDATED}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10116" y="0" width="85" height="20" uuid="ea356721-bbc9-4854-907d-5caae6b23c3b"/>
+				<textFieldExpression><![CDATA[""+$P{pm_org_unit}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10201" y="0" width="85" height="20" uuid="135dfdf2-f588-4ab4-ac27-fedc0c1780f1"/>
+				<textFieldExpression><![CDATA[""+$P{pm_district}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10286" y="0" width="85" height="20" uuid="0f3993ac-185a-4a45-bbdc-5c359740d090"/>
+				<textFieldExpression><![CDATA[""+$P{pm_open_category}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10371" y="0" width="85" height="20" uuid="e34d16de-5646-4695-b60c-8eb9d8f3f618"/>
+				<textFieldExpression><![CDATA[""+$P{pm_opening_status}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10456" y="0" width="85" height="20" uuid="8c184241-fd3b-4b39-9ffb-9ba2bd810f9a"/>
+				<textFieldExpression><![CDATA[""+$P{pm_management_unit}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10541" y="0" width="85" height="20" uuid="174a72ce-5f78-4067-8da3-b0bae90cd77f"/>
+				<textFieldExpression><![CDATA[$P{p_tsb_ind}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10626" y="0" width="85" height="20" uuid="ece16c7f-84c6-4d9f-a5be-c41336db73c9"/>
+				<textFieldExpression><![CDATA[$P{p_license_number}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10711" y="0" width="85" height="20" uuid="756a3436-017c-469c-8634-5ba60d0dc21b"/>
+				<textFieldExpression><![CDATA[$P{p_client_number}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10796" y="0" width="85" height="20" uuid="4eb07dd9-ebed-4c64-93af-97bf282761f4"/>
+				<textFieldExpression><![CDATA[""+$P{pm_file_type}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10881" y="0" width="85" height="20" uuid="fc878e17-c511-49d5-8e2d-0af13ef5c77c"/>
+				<textFieldExpression><![CDATA[""+$P{pm_zone}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="10966" y="0" width="85" height="20" uuid="65735a47-2c1c-44be-a2f8-4381c4c86cc0"/>
+				<textFieldExpression><![CDATA[""+$P{pm_subzone}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="11051" y="0" width="85" height="20" uuid="d86ace64-25ad-497b-9058-6b996a6f0cd4"/>
+				<textFieldExpression><![CDATA[""+$P{pm_variant}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="11136" y="0" width="85" height="20" uuid="bc356368-6a91-4040-b661-9294ac1da8e9"/>
+				<textFieldExpression><![CDATA[""+$P{pm_silvicultural_system}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="11221" y="0" width="85" height="20" uuid="8e31bd0d-ab77-4e79-be32-c1e2a8e8944a"/>
+				<textFieldExpression><![CDATA[$P{p_disturbance_start_from_date}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="11306" y="0" width="85" height="20" uuid="9907a550-72c2-4906-b401-f6c9a8928694"/>
+				<textFieldExpression><![CDATA[$P{p_disturbance_start_to_date}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="11391" y="0" width="85" height="20" uuid="845f3dde-e71f-4e48-93d2-88e7f2766a41"/>
+				<textFieldExpression><![CDATA[$P{p_disturbance_end_from_date}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="11476" y="0" width="85" height="20" uuid="b885807d-0971-4aad-8074-9c061ca9a318"/>
+				<textFieldExpression><![CDATA[$P{p_disturbance_end_to_date}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3825" y="0" width="85" height="20" uuid="ef14a5cd-c70e-4628-8a11-0a08f7866ed1"/>
+				<textFieldExpression><![CDATA[$F{GEO_DISTRICT_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="3910" y="0" width="85" height="20" uuid="314e35d6-1c2f-41f8-bda8-9a441eee6515"/>
+				<textFieldExpression><![CDATA[$F{GEO_DISTRICT_NAME}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="11561" y="0" width="98" height="20" uuid="fd1fe5ac-dc6a-4ff2-9d73-4fb3354becfc"/>
+				<textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="11659" y="0" width="98" height="20" uuid="7f2ce41f-6057-4b9d-973d-4b4888426c2c"/>
+				<textFieldExpression><![CDATA[$P{p_user_id}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="11757" y="0" width="98" height="20" uuid="8039c1c8-f6a3-4083-aeb0-1cc827eb06c0"/>
+				<textFieldExpression><![CDATA[$F{v_database_name}]]></textFieldExpression>
+			</textField>
+			<textField pattern="yyyy-MM-dd" isBlankWhenNull="true">
+				<reportElement x="11855" y="0" width="98" height="20" uuid="5f91ee90-1502-4fe7-a148-35dd02cf4121"/>
+				<textFieldExpression><![CDATA["RSLTExtract01"]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

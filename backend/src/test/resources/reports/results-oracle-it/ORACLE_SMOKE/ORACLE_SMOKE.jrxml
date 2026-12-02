@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Oracle IT fixture: plain Oracle SQL against DUAL with a bound date and $X{IN} on the engine's
+     P_USER_CLIENTS, plus the _shared landscape header. -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="ORACLE_SMOKE" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="752" leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0020">
+	<parameter name="SUBREPORT_DIR" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="SUBREPORT_EXT" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="P_USER_ID" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="P_USER_CLIENTS" class="java.util.Collection" isForPrompting="false"/>
+	<parameter name="P_AS_OF" class="java.util.Date"/>
+	<queryString language="sql">
+		<![CDATA[SELECT TO_CHAR($P{P_AS_OF}, 'YYYY-MM-DD') AS AS_OF, SYS_CONTEXT('USERENV', 'CON_NAME') AS DB_NAME,
+       c.client_number
+  FROM (SELECT '00000001' AS client_number FROM DUAL UNION ALL SELECT '00000003' FROM DUAL) c
+ WHERE $X{IN, c.client_number, P_USER_CLIENTS}]]>
+	</queryString>
+	<field name="AS_OF" class="java.lang.String"/>
+	<field name="DB_NAME" class="java.lang.String"/>
+	<field name="CLIENT_NUMBER" class="java.lang.String"/>
+	<title>
+		<band height="35">
+			<subreport>
+				<reportElement x="0" y="0" width="752" height="16" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0021"/>
+				<connectionExpression><![CDATA[$P{REPORT_CONNECTION}]]></connectionExpression>
+				<subreportExpression><![CDATA[$P{SUBREPORT_DIR} + "RSLTRPT_HEADER_landscape" + $P{SUBREPORT_EXT}]]></subreportExpression>
+			</subreport>
+			<textField>
+				<reportElement x="0" y="18" width="752" height="15" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0022"/>
+				<textElement><font fontName="Arial" size="9"/></textElement>
+				<textFieldExpression><![CDATA["Run by " + $P{P_USER_ID}]]></textFieldExpression>
+			</textField>
+		</band>
+	</title>
+	<detail>
+		<band height="15">
+			<textField>
+				<reportElement x="0" y="0" width="200" height="15" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0023"/>
+				<textElement><font fontName="Arial" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{AS_OF}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="200" y="0" width="200" height="15" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0024"/>
+				<textElement><font fontName="Arial" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{DB_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="400" y="0" width="200" height="15" uuid="0b3c1b55-7a0e-4a4e-9b55-6f1d7b7c0025"/>
+				<textElement><font fontName="Arial" size="9"/></textElement>
+				<textFieldExpression><![CDATA[$F{CLIENT_NUMBER}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

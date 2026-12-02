@@ -1,0 +1,65 @@
+{
+  "id": "RSLTRPT_REC_SIL_ACC_CSV",
+  "title": "RSLTExtract16-CSV-Recipient Silviculture Accomplishments in RESULTS",
+  "group": "Extracts",
+  "formats": [
+    "CSV"
+  ],
+  "main": "RSLTRPT_REC_SIL_ACC_CSV.jrxml",
+  "subreports": [],
+  "legacyLocation": "JCRS/RESULTS/Reports/RSLTRPT_REC_SIL_ACC_CSV.rpt",
+  "prompts": [
+    {
+      "name": "pm_org_unit",
+      "label": "Org Unit Multi",
+      "type": "LIST",
+      "multi": true,
+      "options": {
+        "sql": "SELECT\n        TO_CHAR(ORG_UNIT_NO)  AS ORG_UNIT_NO,\n        ORG_UNIT_NAME\nFROM (\nSelect '-1' as ORG_UNIT_NO,\n        '-All-' as ORG_UNIT_NAME,\n        0 as Sort1,\n        'A' AS SORT_ORDER\nFrom Dual\nUnion\nSELECT\n        TO_CHAR(ORG.ORG_UNIT_NO) AS ORG_UNIT_NO,\n        DECODE((SELECT COUNT(*) FROM ORG_UNIT ORG1 WHERE ORG1.ORG_UNIT_NO = ORG1.ORG_UNIT_NO AND SYSDATE BETWEEN ORG1.EFFECTIVE_DATE AND ORG1.EXPIRY_DATE),0,'*',NULL) ||\n        ORG.ORG_UNIT_CODE || ' -- ' || ORG.ORG_UNIT_NAME || ' [' || ORG.ROLLUP_REGION_CODE || ']' AS ORG_UNIT_NAME,\n        2 as Sort1,\n        ORG.ROLLUP_REGION_CODE || '-' || ORG.ORG_UNIT_CODE AS SORT_ORDER\nFROM   ORG_UNIT ORG\nWHERE  SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE\nAND    ORG.ORG_LEVEL_CODE = 'D'\nAND    ORG.ORG_UNIT_CODE  = ORG.ROLLUP_DIST_CODE\nUNION\nSELECT\n        TO_CHAR(ORG.ORG_UNIT_NO) AS ORG_UNIT_NO,\n        ORG.ORG_UNIT_CODE || ' - ' || ORG.ORG_UNIT_NAME AS ORG_UNIT_NAME,\n        1 as Sort1,\n        ORG.ROLLUP_REGION_CODE AS SORT_ORDER\nFROM   ORG_UNIT ORG\nWHERE  SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE\nAND    ORG.ORG_LEVEL_CODE = 'R'\nAND    ORG.ORG_UNIT_CODE  = ORG.ROLLUP_REGION_CODE\n)\nORDER BY Sort1, SORT_ORDER"
+      }
+    },
+    {
+      "name": "P_INTER_AGENCY_NO",
+      "label": "Inter Agency Number",
+      "type": "TEXT"
+    },
+    {
+      "name": "P_COMP_DATE_FROM",
+      "label": "Completion Date: From (YYYY-MM-DD)",
+      "type": "DATE"
+    },
+    {
+      "name": "P_COMP_DATE_TO",
+      "label": "Completion Date: To (YYYY-MM-DD)",
+      "type": "DATE"
+    },
+    {
+      "name": "P_SILV_FUND_SRCE_CODE_MULTI",
+      "label": "Funding Source Multi",
+      "type": "LIST",
+      "multi": true,
+      "options": {
+        "sql": "SELECT SFC.SILV_FUND_SRCE_CODE, \n       DECODE((SELECT COUNT(*) FROM SILV_FUND_SRCE_CODE SFC1 WHERE SFC1.SILV_FUND_SRCE_CODE = SFC.SILV_FUND_SRCE_CODE AND SYSDATE BETWEEN SFC1.EFFECTIVE_DATE AND SFC1.EXPIRY_DATE),0,'*',NULL) || \n       SFC.SILV_FUND_SRCE_CODE || ' - ' || SFC.DESCRIPTION \n       AS DESCRIPTION\nFROM   SILV_FUND_SRCE_CODE SFC\nUNION\nSELECT\n       '*' AS THE_CODE,\n       '-ALL-' AS DESCRIPTION\nFROM   DUAL\nORDER BY 1"
+      }
+    },
+    {
+      "name": "pm_silv_base",
+      "label": "Silv Base Multi",
+      "type": "LIST",
+      "multi": true,
+      "options": {
+        "sql": "Select '*' SILV_BASE_CODE, '-All-' DESCRIPTION from dual\nunion\nSELECT SBC.SILV_BASE_CODE,\n\t    DECODE((SELECT COUNT(*) FROM SILV_BASE_CODE SBC1 WHERE SBC1.SILV_BASE_CODE = SBC.SILV_BASE_CODE AND SYSDATE BETWEEN SBC1.EFFECTIVE_DATE AND SBC1.EXPIRY_DATE),0,'*',NULL) ||\n\t    SBC.SILV_BASE_CODE || ' - ' || SBC.DESCRIPTION\n\t    AS DESCRIPTION\nFROM   SILV_BASE_CODE SBC\nORDER BY 1"
+      }
+    },
+    {
+      "name": "P_ACT_SUB_DATE_FROM",
+      "label": "Submission Date: From (YYYY-MM-DD)",
+      "type": "DATE"
+    },
+    {
+      "name": "P_ACT_SUB_DATE_TO",
+      "label": "Submission Date: To (YYYY-MM-DD)",
+      "type": "DATE"
+    }
+  ]
+}

@@ -31,7 +31,7 @@ SQL is unverified against Oracle.
 
 ## Reports (`/reports`)
 
-Frontend only. Legacy Reports > JCRS Reports opened `jcrs-report-url&folderUri=/JCRS/RESULTS/Reports`; the page
-links `VITE_JCRS_REPORTS_URL` with that folder, lists the 31 JCRS reports and CSV extracts, and points to the
-printables in RESULTS screens (Opening Summary Report on RESULTS301, map pages, the 312 amendment print). Legacy
-had no CSV export inside RESULTS; `RESULTS701REPORTACTION` was never mapped and is not ported.
+Legacy Reports > JCRS Reports opened `jcrs-report-url&folderUri=/JCRS/RESULTS/Reports`. The reports now run
+in the backend (in-process JasperReports, no JCRS): the page lists the API's report catalog, renders each
+report's prompts and downloads the PDF or CSV. See [reports.md](reports.md) (engine, layout, security, how to
+add a report). `RESULTS701REPORTACTION` was never mapped and is not ported.

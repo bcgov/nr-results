@@ -1,0 +1,354 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4_files/Opening_Summary_FORHTH_04.jrxml (subreport of opening_summary_4,
+  RLSTCore01-Opening Details_Report), ported for the in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_DENUDE_JR}
+  cursor is rewritten as plain SQL (nr-mof-db scripts/THE/PROCEDURES/V7.02516__RSLTRPT_OPENING_SUM_DENUDE_JR.sql), helper functions inlined
+  (see the query comment). language groovy -> java; layout unchanged.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_FORHTH_04" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="792" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_DENUDE_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02516__RSLTRPT_OPENING_SUM_DENUDE_JR.sql) as plain
+   SQL; RSLTRPT_GET_CODE_DESCR (FUNCTIONS/V10.01550: CODE_LIST_TABLE lookup, NULL unless exactly one row) inlined.
+   UNION of the DN ATUs with a cut block and those without one (shown with the prime licence), ordered by ATU id, seq. */
+SELECT ATU.ACTIVITY_TREATMENT_UNIT_ID AS ACTIVITY_TREATMENT_UNIT_ID,
+       ATU.ACTIVITY_TU_SEQ_NO AS ACTIVITY_TU_SEQ_NO,
+       ATU.RESULTS_IND AS RESULTS_IND,
+       ATU.ACTIVITY_LICENSEE_ID,
+       ATU.SILV_BASE_CODE AS SILV_BASE_CODE,
+       ATU.SILV_TECHNIQUE_CODE AS TECHNIQUE_CD,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT WHERE CLT.COLUMN_NAME = 'SILV_TECHNIQUE_CD' AND CLT.CODE_ARGUMENT = ATU.SILV_TECHNIQUE_CODE) AS TECH_DESC,
+       ATU.SILV_SYSTEM_CODE AS SYSTEM_CD,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT WHERE CLT.COLUMN_NAME = 'SILV_SYSTEM_CODE' AND CLT.CODE_ARGUMENT = ATU.SILV_SYSTEM_CODE) AS SYSTEM_DESC,
+       ATU.SILV_SYSTEM_VARIANT_CODE AS VARIANT_CD,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT WHERE CLT.COLUMN_NAME = 'SILV_SYSTEM_VAR_CD' AND CLT.CODE_ARGUMENT = ATU.SILV_SYSTEM_VARIANT_CODE) AS VARIANT_DESC,
+       ATU.SILV_CUT_PHASE_CODE AS CUT_PHASE_CD,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT WHERE CLT.COLUMN_NAME = 'SILV_CUT_PHASE_CD' AND CLT.CODE_ARGUMENT = ATU.SILV_CUT_PHASE_CODE) AS CUT_PHASE_DESC,
+       ATU.DISTURBANCE_CODE AS DISTURBANCE_ST,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT WHERE CLT.COLUMN_NAME = 'DISTURBANCE_CD' AND CLT.CODE_ARGUMENT = ATU.DISTURBANCE_CODE) AS DIST_DESC,
+       COA.FOREST_FILE_ID AS FOREST_FILE_ID,
+       COA.CUTTING_PERMIT_ID AS CUTTING_PERMIT_ID,
+       COA.CUT_BLOCK_ID AS CUT_BLOCK_ID,
+       ATU.DISTURBANCE_COMPLETED_IND DISTURBANCE_COMPLETED_IND,
+       ATU.ATU_START_DATE AS HARVEST_START,
+       ATU.ATU_COMPLETION_DATE AS END_DATE,
+       ATU.TREATMENT_AMOUNT AS AREA,
+       COA.OPENING_PRIME_LICENCE_IND
+FROM THE.ACTIVITY_TREATMENT_UNIT ATU,
+     THE.CUT_BLOCK_OPEN_ADMIN COA
+WHERE ATU.CUT_BLOCK_OPEN_ADMIN_ID = COA.CUT_BLOCK_OPEN_ADMIN_ID
+AND ATU.OPENING_ID = TO_NUMBER($P{p_opening_id})
+AND ATU.SILV_BASE_CODE = 'DN'
+UNION
+SELECT ATU.ACTIVITY_TREATMENT_UNIT_ID AS ACTIVITY_TREATMENT_UNIT_ID,
+       ATU.ACTIVITY_TU_SEQ_NO AS ACTIVITY_TU_SEQ_NO,
+       ATU.RESULTS_IND AS RESULTS_IND,
+       ATU.ACTIVITY_LICENSEE_ID,
+       ATU.SILV_BASE_CODE AS SILV_BASE_CODE,
+       ATU.SILV_TECHNIQUE_CODE AS TECHNIQUE_CD,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT WHERE CLT.COLUMN_NAME = 'SILV_TECHNIQUE_CD' AND CLT.CODE_ARGUMENT = ATU.SILV_TECHNIQUE_CODE) AS TECH_DESC,
+       ATU.SILV_SYSTEM_CODE AS SYSTEM_CD,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT WHERE CLT.COLUMN_NAME = 'SILV_SYSTEM_CODE' AND CLT.CODE_ARGUMENT = ATU.SILV_SYSTEM_CODE) AS SYSTEM_DESC,
+       ATU.SILV_SYSTEM_VARIANT_CODE AS VARIANT_CD,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT WHERE CLT.COLUMN_NAME = 'SILV_SYSTEM_VAR_CD' AND CLT.CODE_ARGUMENT = ATU.SILV_SYSTEM_VARIANT_CODE) AS VARIANT_DESC,
+       ATU.SILV_CUT_PHASE_CODE AS CUT_PHASE_CD,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT WHERE CLT.COLUMN_NAME = 'SILV_CUT_PHASE_CD' AND CLT.CODE_ARGUMENT = ATU.SILV_CUT_PHASE_CODE) AS CUT_PHASE_DESC,
+       ATU.DISTURBANCE_CODE AS DISTURBANCE_ST,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT WHERE CLT.COLUMN_NAME = 'DISTURBANCE_CD' AND CLT.CODE_ARGUMENT = ATU.DISTURBANCE_CODE) AS DIST_DESC,
+       COA.FOREST_FILE_ID AS FOREST_FILE_ID,
+       COA.CUTTING_PERMIT_ID AS CUTTING_PERMIT_ID,
+       COA.CUT_BLOCK_ID AS CUT_BLOCK_ID,
+       ATU.DISTURBANCE_COMPLETED_IND DISTURBANCE_COMPLETED_IND,
+       ATU.ATU_START_DATE AS HARVEST_START,
+       ATU.ATU_COMPLETION_DATE AS END_DATE,
+       ATU.TREATMENT_AMOUNT AS AREA,
+       COA.OPENING_PRIME_LICENCE_IND
+FROM THE.ACTIVITY_TREATMENT_UNIT ATU,
+     THE.CUT_BLOCK_OPEN_ADMIN COA
+WHERE ATU.CUT_BLOCK_OPEN_ADMIN_ID IS NULL
+AND COA.OPENING_ID = ATU.OPENING_ID
+AND COA.OPENING_PRIME_LICENCE_IND = 'Y'
+AND ATU.OPENING_ID = TO_NUMBER($P{p_opening_id})
+AND ATU.SILV_BASE_CODE = 'DN'
+ORDER BY 1, 2]]>
+	</queryString>
+	<field name="ACTIVITY_TREATMENT_UNIT_ID" class="java.lang.String"/>
+	<field name="ACTIVITY_TU_SEQ_NO" class="java.lang.String"/>
+	<field name="RESULTS_IND" class="java.lang.String"/>
+	<field name="ACTIVITY_LICENSEE_ID" class="java.lang.String"/>
+	<field name="SILV_BASE_CODE" class="java.lang.String"/>
+	<field name="TECHNIQUE_CD" class="java.lang.String"/>
+	<field name="TECH_DESC" class="java.lang.String"/>
+	<field name="SYSTEM_CD" class="java.lang.String"/>
+	<field name="SYSTEM_DESC" class="java.lang.String"/>
+	<field name="VARIANT_CD" class="java.lang.String"/>
+	<field name="VARIANT_DESC" class="java.lang.String"/>
+	<field name="CUT_PHASE_CD" class="java.lang.String"/>
+	<field name="CUT_PHASE_DESC" class="java.lang.String"/>
+	<field name="DISTURBANCE_ST" class="java.lang.String"/>
+	<field name="DIST_DESC" class="java.lang.String"/>
+	<field name="FOREST_FILE_ID" class="java.lang.String"/>
+	<field name="CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<field name="CUT_BLOCK_ID" class="java.lang.String"/>
+	<field name="DISTURBANCE_COMPLETED_IND" class="java.lang.String"/>
+	<field name="HARVEST_START" class="java.lang.String"/>
+	<field name="END_DATE" class="java.lang.String"/>
+	<field name="AREA" class="java.lang.String"/>
+	<field name="OPENING_PRIME_LICENCE_IND" class="java.lang.String"/>
+	<columnHeader>
+		<band height="43" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="e82336e6-4cb0-4d62-b1ac-56546d77cf32" x="0" y="0" width="140" height="21"/>
+				<textElement verticalAlignment="Top">
+					<font size="10" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Denudation]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8915a96e-04a0-4ab9-9fce-1845c236f42b" x="0" y="22" width="18" height="21"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Res]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="5374c9cd-021c-4728-ac22-7b077b19bbaf" x="21" y="22" width="51" height="21"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[ATU Id]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="7eff871b-d63b-4e77-9ebf-d79453e21caf" x="75" y="22" width="140" height="21"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Licensee]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="e82f4f7d-49a6-4723-9067-d7b701a1f4cd" x="218" y="22" width="31" height="21"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Base
+Activity]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="7addf406-4f1c-4a7a-bdf1-a162f11a638d" x="252" y="22" width="42" height="21"/>
+				<textElement verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Technique]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="5382cd24-41bf-49c9-a0c5-84d73e3b6aa1" x="297" y="22" width="36" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[System]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8bd11e60-bf33-477b-96d7-a7e2b542dd06" x="336" y="22" width="16" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Var]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="dde762ce-4982-486e-b72d-ae329c2bc357" x="355" y="22" width="26" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Cut
+Phase]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="5f08ccc2-f6b2-4e45-a424-986c955c81da" x="398" y="32" width="52" height="11"/>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Start Date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="1846818b-dc63-4426-945b-3c0f7d592dc8" x="453" y="32" width="52" height="11"/>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[End Date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="1ceba2c4-87f5-42b2-b6ff-6e5225073ec1" x="508" y="32" width="50" height="11"/>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Area]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="dfeaf7e0-887b-4114-9d1d-9b54284c167f" x="561" y="32" width="26" height="11"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Comp]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="c0e14bb6-6f9d-4f91-8059-f9a7a77af747" x="590" y="22" width="32" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Dist
+Code]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="4e1a6a84-e834-4ab9-8810-af9852fae9f8" x="625" y="22" width="48" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[License
+Number]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="89541ae0-408d-4bf6-8922-04f9bc276646" x="676" y="22" width="25" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[CP]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="408bbd17-f07c-441b-ae05-31a96c4de6cd" x="704" y="22" width="42" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Cut Block]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d9a3d142-2a5d-4707-9e18-aa62370f07b5" x="401" y="20" width="186" height="11"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Disturbance]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="22" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c0283a7b-d7fd-4356-839a-74f5686891cf" x="0" y="0" width="18" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{RESULTS_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="73aff602-53b3-4c16-ae59-bf6d819fe1c3" x="21" y="0" width="51" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_TREATMENT_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e402387e-8533-4577-905d-83d0ed8bdfb1" x="75" y="0" width="140" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_LICENSEE_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3cf7a294-f857-4c3c-bd49-424f14b46728" x="218" y="0" width="31" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_BASE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="17353dc2-4170-4d69-aaa7-c0767901d52f" x="252" y="0" width="42" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TECHNIQUE_CD}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="ae9c03f1-4be8-44ee-b4d1-9cf585c5cd6a" x="297" y="0" width="36" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SYSTEM_CD}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="7a6ea71a-32b4-4c82-88fc-151e048dfd44" x="336" y="0" width="16" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{VARIANT_CD}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="79e8d4f8-c5b6-4c45-8b29-b7abf3b2f983" x="355" y="0" width="40" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CUT_PHASE_CD}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5a14cfe8-628a-4ae9-bc69-861b5fe39c94" x="398" y="0" width="52" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{HARVEST_START}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="4b183a4e-3eff-4409-807c-8e0064b16fcd" x="453" y="0" width="52" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{END_DATE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement uuid="e8573f70-b7b3-4ffc-aaa0-ad3f8dcbf3e5" x="508" y="0" width="50" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="ce324ba6-b0ea-4ebc-9985-3c78888b6778" x="561" y="0" width="26" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DISTURBANCE_COMPLETED_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="852aec3c-c38e-433b-bed8-78247a2e0c30" x="590" y="0" width="32" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DISTURBANCE_ST}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="75883222-e6a0-4681-8063-87a2e66e8230" x="625" y="0" width="48" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FOREST_FILE_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bcea66d8-de1a-40ab-93ba-201c5f51feec" x="676" y="0" width="25" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CUTTING_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="8c8dcf03-4d00-46a2-9732-8725a9b4da46" x="704" y="0" width="64" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{CUT_BLOCK_ID}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

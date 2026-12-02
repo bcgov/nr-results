@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 subreport Opening_Summary_Attach (opening_summary_4_files/Opening_Summary_Attach.jrxml.data), ported for the
+  in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_ATTACH_JR} cursor is rewritten as plain SQL
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02507__RSLTRPT_OPENING_SUM_ATTACH_JR.sql). Groovy -> Java expressions; cursor parameter and JasperServer properties removed.
+  Layout unchanged. p_opening_id (String) is bound and converted with TO_NUMBER, as the procedure's NUMBER parameter did.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_Attach" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="792" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_ATTACH_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02507__RSLTRPT_OPENING_SUM_ATTACH_JR.sql) as plain SQL.
+   FILE_SIZE was DBMS_LOB.GETLENGTH(ATTACHMENT_DATA) / 1024; that column is dropped (nr-mof-db
+   TABLES/V202610091457.37__OPENING_ATTACHMENT.sql, the content is in object storage under OPENING_ATTACHMENT_GUID), so the
+   size is not in the database any more: NULL (the KB column prints blank). */
+SELECT ATTACHMENT_DESCRIPTION,
+	ATTACHMENT_NAME,
+	OPENING_ATTACHMENT_FILE_ID,
+	CAST(NULL AS VARCHAR2(11)) FILE_SIZE,
+	TRIM(ENTRY_USERID) || ' ' || TRIM(TO_CHAR(ENTRY_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS PM')) AS ENTRY_TIMESTAMP,
+	TRIM(UPDATE_USERID) || ' ' || TRIM(TO_CHAR(UPDATE_TIMESTAMP, 'YYYY-MM-DD HH24:MI:SS PM')) AS UPDATE_TIMESTAMP
+FROM THE.OPENING_ATTACHMENT
+WHERE OPENING_ID = TO_NUMBER($P{p_opening_id})
+ORDER BY OPENING_ATTACHMENT_FILE_ID]]>
+	</queryString>
+	<field name="ATTACHMENT_DESCRIPTION" class="java.lang.String"/>
+	<field name="ATTACHMENT_NAME" class="java.lang.String"/>
+	<field name="OPENING_ATTACHMENT_FILE_ID" class="java.lang.String"/>
+	<field name="FILE_SIZE" class="java.lang.String"/>
+	<field name="ENTRY_TIMESTAMP" class="java.lang.String"/>
+	<field name="UPDATE_TIMESTAMP" class="java.lang.String"/>
+	<columnHeader>
+		<band height="42" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="a3e24e45-805c-44b7-8ea2-0010ff75fb0e" x="0" y="0" width="329" height="20"/>
+				<textElement>
+					<font size="10" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Attachments]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="eff13a87-5d8e-4b9d-8519-1609608c7af3" x="0" y="22" width="122" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Description]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="286b7342-9bd5-4014-abe9-a4053511eb92" x="122" y="22" width="271" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[File Name]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="54cdb800-6283-4c21-951b-56e2778d37c4" x="393" y="22" width="43" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[File Size]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="5f76ede9-af47-4381-9410-672ce58f97dd" x="436" y="22" width="160" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Submitted]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="ece36f68-5d4f-4412-a582-0143fb5dfd64" x="596" y="22" width="160" height="20"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Last Updated]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="21" splitType="Stretch">
+			<textField>
+				<reportElement uuid="2e65600f-699c-481c-aec5-e56ce455f92e" x="0" y="0" width="122" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ATTACHMENT_DESCRIPTION}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="96a03a13-4429-4ba2-8db2-b4eedc460d25" x="122" y="0" width="271" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ATTACHMENT_NAME}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="1002fc05-a847-4877-bd1d-b78239a83247" x="393" y="0" width="43" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FILE_SIZE}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="24b242e1-fa1c-47bd-9a52-0f73d7227673" x="436" y="0" width="160" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ENTRY_TIMESTAMP}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="a6793f67-641c-41e0-a54b-91fe017e09c7" x="596" y="0" width="160" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{UPDATE_TIMESTAMP}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

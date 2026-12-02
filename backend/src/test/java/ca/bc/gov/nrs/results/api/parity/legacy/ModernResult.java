@@ -2,12 +2,12 @@ package ca.bc.gov.nrs.results.api.parity.legacy;
 
 import ca.bc.gov.nrs.results.api.exception.BusinessRuleException;
 import ca.bc.gov.nrs.results.api.exception.RuleViolation;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.cfg.JsonNodeFeature;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -29,11 +29,12 @@ public record ModernResult(
     List<String> errorKeys,
     String exception) {
 
-  static final ObjectMapper MAPPER = new ObjectMapper()
-      .registerModule(new JavaTimeModule())
-      .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+  // Jackson 3: java.time support is built in; exact BigDecimals = trailing zeroes kept.
+  static final ObjectMapper MAPPER = JsonMapper.builder()
+      .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
       .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
-      .setNodeFactory(JsonNodeFactory.withExactBigDecimals(true));
+      .disable(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES)
+      .build();
 
   public ModernResult {
     scalars = scalars == null ? new LinkedHashMap<>() : scalars;
@@ -72,7 +73,7 @@ public record ModernResult(
 
   private static void walk(JsonNode node, String prefix, Map<String, String> scalars,
       Map<String, List<Map<String, String>>> lists) {
-    Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
+    Iterator<Map.Entry<String, JsonNode>> fields = node.properties().iterator();
     while (fields.hasNext()) {
       Map.Entry<String, JsonNode> e = fields.next();
       String path = prefix.isEmpty() ? e.getKey() : prefix + "." + e.getKey();
@@ -109,7 +110,7 @@ public record ModernResult(
 
   private static boolean allScalars(JsonNode array) {
     for (JsonNode x : array) {
-      if (x.isContainerNode()) return false;
+      if (x.isContainer()) return false;
     }
     return true;
   }

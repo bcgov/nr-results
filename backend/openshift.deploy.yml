@@ -112,8 +112,9 @@ parameters:
   - name: RESULTS_MAIL_FROM
     required: false
     value: ""
-  # Opening summary report link (RESULTS301 "Opening Summary"); blank hides it.
-  - name: OPENING_SUMMARY_REPORT_URL
+  # MapView base URL for report map links (docs/reports.md, P_MAPVIEW_URL). Blank: the legacy
+  # value in REPORT_GROUP_PARAMETER (id 1, RESULTSRPT) is used.
+  - name: MAPVIEW_URL
     required: false
     value: ""
   # This app's public URL, used for links in RESULTS e-mails (${LINK}).
@@ -134,9 +135,6 @@ parameters:
     required: false
     value: "1"
   # Cut-over settings (docs/cutover.md).
-  - name: RESULTS_XML_SUBMISSION_ID_FLOOR
-    required: false
-    value: "0"
   - name: RESULTS_AMALGAMATION_DELETE_CHILDREN
     required: false
     value: "false"
@@ -271,8 +269,12 @@ objects:
                   value: ${EMAIL_SEND_ENABLED}
                 - name: RESULTS_MAIL_FROM
                   value: ${RESULTS_MAIL_FROM}
-                - name: OPENING_SUMMARY_REPORT_URL
-                  value: ${OPENING_SUMMARY_REPORT_URL}
+                - name: MAPVIEW_URL
+                  value: ${MAPVIEW_URL}
+                # Report scratch dir (compiled subreports, images, swap files): on the
+                # /temp emptyDir, the root FS being read-only (docs/reports.md).
+                - name: REPORTS_WORK_DIR
+                  value: /temp/results-reports
                 - name: RESULTS_APP_URL
                   value: ${RESULTS_APP_URL}
                 - name: RESULTS_BATCH_ENABLED
@@ -283,8 +285,6 @@ objects:
                   value: ${RESULTS_BATCH_ZONE}
                 - name: RESULTS_BATCH_OVERDUE_DAY_OF_WEEK
                   value: ${RESULTS_BATCH_OVERDUE_DAY_OF_WEEK}
-                - name: RESULTS_XML_SUBMISSION_ID_FLOOR
-                  value: ${RESULTS_XML_SUBMISSION_ID_FLOOR}
                 - name: RESULTS_AMALGAMATION_DELETE_CHILDREN
                   value: ${RESULTS_AMALGAMATION_DELETE_CHILDREN}
                 - name: RESULTS_AUDIT_NLS_DATE_FORMAT

@@ -1,0 +1,12 @@
+{
+  "id": "ORACLE_SMOKE",
+  "title": "Engine smoke test on Oracle - not a legacy report",
+  "group": "Test",
+  "formats": ["PDF", "CSV"],
+  "main": "ORACLE_SMOKE.jrxml",
+  "subreports": [],
+  "legacyLocation": "(none: Oracle IT fixture for the report engine)",
+  "prompts": [
+    {"name": "P_AS_OF", "label": "As Of Date (YYYY-MM-DD)", "type": "DATE", "required": true}
+  ]
+}

@@ -2,8 +2,9 @@ package ca.bc.gov.nrs.results.api.parity.sql;
 
 import ca.bc.gov.nrs.results.api.parity.sql.SqlCatalog.Entry;
 import ca.bc.gov.nrs.results.api.parity.sql.SqlConstantExtractor.SqlConstant;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -82,7 +83,7 @@ public final class SqlCheckReport {
   public void write(Path dir) throws IOException {
     Files.createDirectories(dir);
     Files.writeString(dir.resolve("sql-check.md"), markdown());
-    ObjectMapper json = new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT);
+    ObjectMapper json = JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
     Files.writeString(dir.resolve("sql-check.json"), json.writeValueAsString(jsonModel()));
   }
 

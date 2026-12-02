@@ -3,7 +3,7 @@
 Repository facts for automated coding assistants. Teams may edit or remove this file.
 
 ## Layout
-- `backend/` (Spring Boot 3.5, Java 21, Maven wrapper), `frontend/` (Vite, React 19, Carbon, Caddy). Modelled on `nr-fsp-new` (FSPTS); see `docs/reference/fspts-architecture.md`
+- `backend/` (Spring Boot 4.1 on Tomcat, Java 21, Maven wrapper), `frontend/` (Vite, React 19, Carbon, Caddy). Modelled on `nr-fsp-new` (FSPTS), moved to Boot 4 as `nr-hbs` did; see `docs/reference/fspts-architecture.md`
 - No app-owned database or migrations: the backend reads and writes the shared Oracle `THE` schema tables directly (no legacy PL/SQL packages); DDL lives in `nr-mof-db`
 - OpenShift templates (not Helm): `backend/openshift.deploy.yml`, `frontend/openshift.deploy.yml`, `frontend/openshift.route.yml`
 - Workflows: `.github/workflows/` (deploys via `reusable-deploy.yml` with `secrets: inherit`, tests via `reusable-tests.yml`); PR → dev preview, merge → TEST, release → PROD

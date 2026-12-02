@@ -39,11 +39,12 @@ window.config = {
   VITE_ACCESS_REQUEST_EMAIL: "$(escape "${VITE_ACCESS_REQUEST_EMAIL:-}")",
   // Mailbox behind the side nav's "Report an issue" link. Empty hides it.
   VITE_SUPPORT_EMAIL: "$(escape "${VITE_SUPPORT_EMAIL:-}")",
-  // JCRS reports folder (legacy menu "Reports"), opened in a new window.
-  VITE_JCRS_REPORTS_URL: "$(escape "${VITE_JCRS_REPORTS_URL:-}")",
   // FSP Tracking System base URL; FSP ids on Standards Search link to it
   // (legacy fspts-url). Empty shows them as plain text.
   VITE_FSPTS_URL: "$(escape "${VITE_FSPTS_URL:-}")",
+  // ESF (Electronic Submission Framework), opened by the Data Submission menu's
+  // "XML Submission" link (legacy xml-url). Empty hides the link.
+  VITE_ESF_URL: "$(escape "${VITE_ESF_URL:-}")",
   // RESULTS335/336/337/342 live maps: basemap tile URL template ({z}/{y}/{x}); empty uses
   // the public BC Gov web mercator tile cache (pages/maps/mapConfig.ts).
   VITE_BASEMAP_URL: "$(escape "${VITE_BASEMAP_URL:-}")",

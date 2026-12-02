@@ -1,0 +1,22 @@
+{
+  "id": "RSLTRPT_SSU_MOD_DETAIL_CSV",
+  "title": "RSLTExtract13-CSV-Stocking Standards Unit Modifications Detail Report",
+  "group": "Extracts",
+  "formats": ["CSV"],
+  "main": "RSLTRPT_SSU_MOD_DETAIL_CSV.jrxml",
+  "subreports": [],
+  "legacyLocation": "JCRS/RESULTS/Reports/RSLTRPT_SSU_MOD_DETAIL_CSV.rpt",
+  "prompts": [
+    {"name": "pm_org_unit", "label": "Org Unit Multi", "type": "LIST", "multi": true, "options": {"sql": "SELECT TO_CHAR(ORG_UNIT_NO) AS ORG_UNIT_NO, ORG_UNIT_NAME FROM ( Select '-1' as ORG_UNIT_NO, '-All-' as ORG_UNIT_NAME, 0 as Sort1, 'A' AS SORT_ORDER From Dual Union SELECT TO_CHAR(ORG.ORG_UNIT_NO) AS ORG_UNIT_NO, DECODE((SELECT COUNT(*) FROM ORG_UNIT ORG1 WHERE ORG1.ORG_UNIT_NO = ORG1.ORG_UNIT_NO AND SYSDATE BETWEEN ORG1.EFFECTIVE_DATE AND ORG1.EXPIRY_DATE),0,'*',NULL) || ORG.ORG_UNIT_CODE || ' -- ' || ORG.ORG_UNIT_NAME || ' [' || ORG.ROLLUP_REGION_CODE || ']' AS ORG_UNIT_NAME, 2 as Sort1, ORG.ROLLUP_REGION_CODE || '-' || ORG.ORG_UNIT_CODE AS SORT_ORDER FROM ORG_UNIT ORG WHERE SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE AND ORG.ORG_LEVEL_CODE = 'D' AND ORG.ORG_UNIT_CODE = ORG.ROLLUP_DIST_CODE UNION SELECT TO_CHAR(ORG.ORG_UNIT_NO) AS ORG_UNIT_NO, ORG.ORG_UNIT_CODE || ' - ' || ORG.ORG_UNIT_NAME AS ORG_UNIT_NAME, 1 as Sort1, ORG.ROLLUP_REGION_CODE AS SORT_ORDER FROM ORG_UNIT ORG WHERE SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE AND ORG.ORG_LEVEL_CODE = 'R' AND ORG.ORG_UNIT_CODE = ORG.ROLLUP_REGION_CODE ) ORDER BY Sort1, SORT_ORDER"}},
+    {"name": "P_EVENT_FROM", "label": "Event Date From", "type": "DATE", "required": true},
+    {"name": "P_EVENT_TO", "label": "Event Date To", "type": "DATE", "required": true},
+    {"name": "p_client_locn", "label": "Client Location", "type": "LIST", "options": {"sql": "SELECT DISTINCT client_locn_code FROM client_location ORDER BY 1"}},
+    {"name": "p_client_number", "label": "Client Number", "type": "TEXT"},
+    {"name": "p_opening_id", "label": "Opening Id", "type": "NUMBER"},
+    {"name": "P_OPEN_CATEGORY", "label": "Opening Category", "type": "LIST", "required": true, "options": {"sql": "SELECT OCC.OPEN_CATEGORY_CODE, DECODE((SELECT COUNT(*) FROM OPEN_CATEGORY_CODE OCC1 WHERE OCC1.OPEN_CATEGORY_CODE = OCC.OPEN_CATEGORY_CODE AND SYSDATE BETWEEN OCC1.EFFECTIVE_DATE AND OCC1.EXPIRY_DATE),0,'*',NULL) || OCC.OPEN_CATEGORY_CODE || ' - ' || OCC.DESCRIPTION AS DESCRIPTION FROM OPEN_CATEGORY_CODE OCC UNION SELECT '*' AS THE_CODE, '-ALL-' AS DESCRIPTION FROM DUAL ORDER BY 1"}},
+    {"name": "P_STATUS", "label": "Opening Status", "type": "LIST", "required": true, "options": {"sql": "SELECT OSC.OPENING_STATUS_CODE, DECODE((SELECT COUNT(*) FROM OPENING_STATUS_CODE OSC1 WHERE OSC1.OPENING_STATUS_CODE = OSC.OPENING_STATUS_CODE AND SYSDATE BETWEEN OSC1.EFFECTIVE_DATE AND OSC1.EXPIRY_DATE),0,'*',NULL) || OSC.OPENING_STATUS_CODE || ' - ' || OSC.DESCRIPTION AS DESCRIPTION FROM OPENING_STATUS_CODE OSC UNION SELECT '*' AS THE_CODE, '-ALL-' AS DESCRIPTION FROM DUAL ORDER BY 1"}},
+    {"name": "P_LICENCE", "label": "Licence", "type": "TEXT"},
+    {"name": "P_CUTTING_PERMIT_ID", "label": "Cutting Permit", "type": "TEXT"},
+    {"name": "P_AUDIT_ACTION_CODE", "label": "Event Code", "type": "LIST", "required": true, "options": {"sql": "SELECT '*' AS RESULTS_AUDIT_ACTION_CODE, '-ALL-' AS DESCRIPTION from DUAL UNION SELECT RAAC.RESULTS_AUDIT_ACTION_CODE, RAAC.DESCRIPTION || '(' || RAAC.RESULTS_AUDIT_ACTION_CODE || ')' AS DESCRIPTION FROM RESULTS_AUDIT_ACTION_CODE RAAC ORDER BY 2"}}
+  ]
+}

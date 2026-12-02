@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 subreport Opening_Summary_ATU_MapImg.jrxml, ported for the in-process engine
+  (docs/reports.md, WP1). {call RSLTRPT_OPENING_SUM_ATU_MAP_JR} rewritten as plain SQL (see the query comment). Groovy -> Java: the CP/Mark
+  text's two parts are concatenated (+), RESULTS_IND == 'N' -> "N".equals(...). The S3 map image is replaced by the
+  live map from the engine-supplied P_MAP_RENDERER (variable MAP_IMAGE, once per row); "no map image" note when null.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_ATU_MapImg" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="555" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<parameter name="P_MAP_RENDERER" class="java.util.function.BiFunction" isForPrompting="false">
+		<parameterDescription><![CDATA[Engine-supplied live map renderer (docs/reports.md WP1 notes); null = no map image.]]></parameterDescription>
+	</parameter>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_ATU_MAP_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02511__RSLTRPT_OPENING_SUM_ATU_MAP_JR.sql) as plain SQL.
+   Helpers inlined: RSLTRPT_GET_ORG_NAME, RSLTRPT_FTASCLT_CLIENT_NUMBER / _CLIENT_LOCN / _CLIENT_NAME (THE.V_CLIENT_PUBLIC),
+   RSLTRPT_GET_FOREST_COVER_AREA, RSLTRPT_GET_NET_AREA (see the site plan map subreport).
+   Map image (USER DECISION, WP1 notes in docs/reports.md): no S3 presigned URL (ATUMAPIMAGEURL is NULL); the image is the
+   live activity map drawn by P_MAP_RENDERER (MAP_KIND). Rows: each ATU with an ACTIVITY_TU_MAP_IMAGE as legacy (newest
+   image first), then the opening's other ATUs that have an ACTIVITY_TREATMENT_GEOMETRY (no rendered image: new data). */
+SELECT
+		OP.OPENING_ID AS OPENING_ID,
+		ORG.ROLLUP_DIST_NO,
+		ORG.ROLLUP_DIST_CODE,
+		ORG.ORG_UNIT_NAME ROLLUP_DIST_NAME,
+		ORG.ROLLUP_REGION_NO,
+		ORG.ROLLUP_REGION_CODE,
+		(SELECT RG.ORG_UNIT_NAME FROM THE.ORG_UNIT RG WHERE RG.ORG_UNIT_NO = ORG.ROLLUP_REGION_NO) ROLLUP_REGION_NAME,
+		OP.MAPSHEET_GRID || OP.MAPSHEET_LETTER || ' ' || OP.MAPSHEET_SQUARE || ' ' || OP.MAPSHEET_QUAD || '.' || OP.MAPSHEET_SUB_QUAD || OP.OPENING_NUMBER AS OPENING_NUMBER,
+		OP.LICENSEE_OPENING_ID,
+		OP.OPENING_STATUS_CODE,
+		OP.OPENING_LOCN_NAME,
+		OP.OPEN_CATEGORY_CODE,
+		CBOA.FOREST_FILE_ID,
+		CBOA.TIMBER_MARK,
+		CBOA.CUT_BLOCK_ID,
+		CBOA.CUTTING_PERMIT_ID,
+		CLT.CLIENT_NUMBER,
+		CLT.CLIENT_LOCN_CODE,
+		(SELECT TRIM(VCP.CLIENT_NAME) || ', ' || TRIM(VCP.LEGAL_FIRST_NAME) || ' ' || TRIM(VCP.LEGAL_MIDDLE_NAME)
+		 FROM THE.V_CLIENT_PUBLIC VCP WHERE VCP.CLIENT_NUMBER = CLT.CLIENT_NUMBER) AS CLIENT_NAME,
+		CBOA.PLANNED_GROSS_BLOCK_AREA,
+		CBOA.DISTURBANCE_GROSS_AREA,
+		CBOA.OPENING_GROSS_AREA,
+		(SELECT NVL(SUM(FCV.SILV_POLYGON_AREA), 0) FROM THE.FOREST_COVER FCV WHERE FCV.OPENING_ID = OP.OPENING_ID) AS FOREST_COVER_AREA,
+		(SELECT SUM(SSU.NET_AREA) FROM THE.STOCKING_STANDARD_UNIT SSU WHERE SSU.OPENING_ID = OP.OPENING_ID) AS NET_AREA,
+		ATU.ACTIVITY_TREATMENT_UNIT_ID,
+		ATU.ACTIVITY_TU_SEQ_NO,
+		ATU.PLANNED_TREATMENT_AMOUNT,
+		ATU.TREATMENT_AMOUNT,
+		ATU.ACT_PLANTED_NO,
+		TO_CHAR(ATU.PLANNED_DATE, 'YYYY-MM-DD') AS PLANNED_DATE,
+		TO_CHAR(ATU.ATU_COMPLETION_DATE, 'YYYY-MM-DD') AS ATU_COMPLETION_DATE,
+		ATU.SILV_ACTIVITY_MEASUREMENT_CODE,
+		IMG.ACTIVITY_TU_MAP_IMAGE_ID,
+		IMG.SILV_IMAGE_TYPE_CODE,
+		IMG.SILV_IMAGE_TYPE_DESC,
+		IMG.SPATIAL_LOAD_IND,
+		IMG.XML_RENDER_COMPLETE_IND,
+		CAST(NULL AS VARCHAR2(4000)) ATUMAPIMAGEURL,
+		IMG.MIN_X,
+		IMG.MIN_Y,
+		IMG.MAX_X,
+		IMG.MAX_Y,
+		IMG.ENTRY_USERID,
+		IMG.ENTRY_TIMESTAMP,
+		IMG.UPDATE_USERID,
+		IMG.UPDATE_TIMESTAMP,
+		IMG.REVISION_COUNT,
+		RES.SUBMISSION_TIMESTAMP,
+		RES.SUBMITTED_BY,
+		ATU.RESULTS_IND AS RESULTS_IND,
+		ATU.SILVICULTURE_PROJECT_ID,
+		SPR.SILV_BASE_CODE || TRIM(TO_CHAR(SPR.FISCAL_YEAR)) || SPR_ORG.ORG_UNIT_CODE || TRIM(TO_CHAR(SPR.PROJECT_SEQUENCE)) AS SILV_PROJECT_ID,
+		ATU.PROJECT_UNIT_ID,
+		ATU.PLAN_SILV_TECHNIQUE_CODE,
+		ATU.PLAN_SILV_METHOD_CODE,
+		ATU.PLAN_SILV_OBJECTIVE_CODE_1,
+		ATU.PLAN_SILV_OBJECTIVE_CODE_2,
+		ATU.PLAN_SILV_OBJECTIVE_CODE_3,
+		ATU.PLAN_SILV_FUND_SRCE_CODE,
+		ATU.ACTUAL_TREATMENT_COST,
+		ATU.PLANNED_TREATMENT_AMOUNT,
+		ATU.PLANNED_TREATMENT_COST,
+		ATU.MIN_ACCEPTABLE_DENSITY,
+		ATU.INTER_TREE_TARGET_DISTANCE,
+		'ACTIVITY:' || TO_CHAR(ATU.ACTIVITY_TREATMENT_UNIT_ID) AS MAP_KIND
+	FROM THE.OPENING OP
+	JOIN THE.ORG_UNIT ORG ON OP.GEO_DISTRICT_NO = ORG.ORG_UNIT_NO
+	JOIN THE.CUT_BLOCK_OPEN_ADMIN CBOA ON OP.OPENING_ID = CBOA.OPENING_ID AND CBOA.OPENING_PRIME_LICENCE_IND = 'Y'
+	JOIN THE.ACTIVITY_TREATMENT_UNIT ATU ON ATU.OPENING_ID = OP.OPENING_ID
+	LEFT JOIN THE.RESULTS_ELECTRONIC_SUBMISSION RES ON ATU.RESULTS_SUBMISSION_ID = RES.RESULTS_SUBMISSION_ID
+	LEFT JOIN (SELECT ATUMI.*, SCT.DESCRIPTION SILV_IMAGE_TYPE_DESC
+	           FROM THE.ACTIVITY_TU_MAP_IMAGE ATUMI, THE.SILV_IMAGE_TYPE_CODE SCT
+	           WHERE ATUMI.SILV_IMAGE_TYPE_CODE = SCT.SILV_IMAGE_TYPE_CODE) IMG ON IMG.ACTIVITY_TREATMENT_UNIT_ID = ATU.ACTIVITY_TREATMENT_UNIT_ID
+	LEFT JOIN THE.SILVICULTURE_PROJECT SPR ON ATU.SILVICULTURE_PROJECT_ID = SPR.SILVICULTURE_PROJECT_ID
+	LEFT JOIN THE.ORG_UNIT SPR_ORG ON SPR.ORG_UNIT_NO = SPR_ORG.ORG_UNIT_NO
+	CROSS APPLY (
+		SELECT
+			COALESCE(
+				(SELECT FCL.CLIENT_NUMBER FROM THE.FOR_CLIENT_LINK FCL
+				 WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND NVL(FCL.CUTTING_PERMIT_ID, ' ') = NVL(TRIM(CBOA.CUTTING_PERMIT_ID), ' ')
+				 AND NVL(FCL.CUT_BLOCK_ID, ' ') IN (NVL(TRIM(CBOA.CUT_BLOCK_ID), ' '), ' ') AND FCL.FILE_CLIENT_TYPE = 'O'
+				 ORDER BY FCL.CUT_BLOCK_ID FETCH FIRST 1 ROW ONLY),
+				(SELECT FCL.CLIENT_NUMBER FROM THE.FOR_CLIENT_LINK FCL
+				 WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND FCL.FILE_CLIENT_TYPE = 'A' AND ROWNUM = 1)) CLIENT_NUMBER,
+			CASE WHEN EXISTS (SELECT 1 FROM THE.FOR_CLIENT_LINK FCL
+				 WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND NVL(FCL.CUTTING_PERMIT_ID, ' ') = NVL(TRIM(CBOA.CUTTING_PERMIT_ID), ' ')
+				 AND NVL(FCL.CUT_BLOCK_ID, ' ') IN (NVL(TRIM(CBOA.CUT_BLOCK_ID), ' '), ' ') AND FCL.FILE_CLIENT_TYPE = 'O')
+			THEN (SELECT FCL.CLIENT_LOCN_CODE FROM THE.FOR_CLIENT_LINK FCL
+				 WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND NVL(FCL.CUTTING_PERMIT_ID, ' ') = NVL(TRIM(CBOA.CUTTING_PERMIT_ID), ' ')
+				 AND NVL(FCL.CUT_BLOCK_ID, ' ') IN (NVL(TRIM(CBOA.CUT_BLOCK_ID), ' '), ' ') AND FCL.FILE_CLIENT_TYPE = 'O'
+				 ORDER BY FCL.CUT_BLOCK_ID FETCH FIRST 1 ROW ONLY)
+			ELSE (SELECT FCL.CLIENT_LOCN_CODE FROM THE.FOR_CLIENT_LINK FCL
+				 WHERE FCL.FOREST_FILE_ID = CBOA.FOREST_FILE_ID AND FCL.FILE_CLIENT_TYPE = 'A' AND ROWNUM = 1) END CLIENT_LOCN_CODE
+		FROM DUAL) CLT
+	WHERE OP.OPENING_ID = TO_NUMBER($P{p_opening_id})
+	AND (IMG.ACTIVITY_TU_MAP_IMAGE_ID IS NOT NULL
+	     OR EXISTS (SELECT 1 FROM THE.ACTIVITY_TREATMENT_GEOMETRY ATG WHERE ATG.ACTIVITY_TREATMENT_UNIT_ID = ATU.ACTIVITY_TREATMENT_UNIT_ID))
+	ORDER BY CASE WHEN IMG.ACTIVITY_TU_MAP_IMAGE_ID IS NULL THEN 1 ELSE 0 END, IMG.UPDATE_TIMESTAMP DESC, ATU.ACTIVITY_TREATMENT_UNIT_ID]]>
+	</queryString>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="ROLLUP_DIST_NO" class="java.lang.String"/>
+	<field name="ROLLUP_DIST_CODE" class="java.lang.String"/>
+	<field name="ROLLUP_DIST_NAME" class="java.lang.String"/>
+	<field name="ROLLUP_REGION_NO" class="java.lang.String"/>
+	<field name="ROLLUP_REGION_CODE" class="java.lang.String"/>
+	<field name="ROLLUP_REGION_NAME" class="java.lang.String"/>
+	<field name="OPENING_NUMBER" class="java.lang.String"/>
+	<field name="LICENSEE_OPENING_ID" class="java.lang.String"/>
+	<field name="OPENING_STATUS_CODE" class="java.lang.String"/>
+	<field name="OPENING_LOCN_NAME" class="java.lang.String"/>
+	<field name="OPEN_CATEGORY_CODE" class="java.lang.String"/>
+	<field name="FOREST_FILE_ID" class="java.lang.String"/>
+	<field name="TIMBER_MARK" class="java.lang.String"/>
+	<field name="CUT_BLOCK_ID" class="java.lang.String"/>
+	<field name="CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<field name="CLIENT_NUMBER" class="java.lang.String"/>
+	<field name="CLIENT_LOCN_CODE" class="java.lang.String"/>
+	<field name="CLIENT_NAME" class="java.lang.String"/>
+	<field name="PLANNED_GROSS_BLOCK_AREA" class="java.lang.String"/>
+	<field name="DISTURBANCE_GROSS_AREA" class="java.lang.String"/>
+	<field name="OPENING_GROSS_AREA" class="java.lang.String"/>
+	<field name="FOREST_COVER_AREA" class="java.lang.String"/>
+	<field name="NET_AREA" class="java.lang.String"/>
+	<field name="ACTIVITY_TREATMENT_UNIT_ID" class="java.lang.String"/>
+	<field name="ACTIVITY_TU_SEQ_NO" class="java.lang.String"/>
+	<field name="PLANNED_TREATMENT_AMOUNT" class="java.lang.String"/>
+	<field name="TREATMENT_AMOUNT" class="java.lang.String"/>
+	<field name="ACT_PLANTED_NO" class="java.lang.String"/>
+	<field name="PLANNED_DATE" class="java.lang.String"/>
+	<field name="ATU_COMPLETION_DATE" class="java.lang.String"/>
+	<field name="SILV_ACTIVITY_MEASUREMENT_CODE" class="java.lang.String"/>
+	<field name="ACTIVITY_TU_MAP_IMAGE_ID" class="java.lang.String"/>
+	<field name="SILV_IMAGE_TYPE_CODE" class="java.lang.String"/>
+	<field name="SILV_IMAGE_TYPE_DESC" class="java.lang.String"/>
+	<field name="SPATIAL_LOAD_IND" class="java.lang.String"/>
+	<field name="XML_RENDER_COMPLETE_IND" class="java.lang.String"/>
+	<field name="ATUMAPIMAGEURL" class="java.lang.String"/>
+	<field name="MIN_X" class="java.lang.String"/>
+	<field name="MIN_Y" class="java.lang.String"/>
+	<field name="MAX_X" class="java.lang.String"/>
+	<field name="MAX_Y" class="java.lang.String"/>
+	<field name="ENTRY_USERID" class="java.lang.String"/>
+	<field name="ENTRY_TIMESTAMP" class="java.lang.String"/>
+	<field name="UPDATE_USERID" class="java.lang.String"/>
+	<field name="UPDATE_TIMESTAMP" class="java.lang.String"/>
+	<field name="REVISION_COUNT" class="java.lang.String"/>
+	<field name="SUBMISSION_TIMESTAMP" class="java.lang.String"/>
+	<field name="SUBMITTED_BY" class="java.lang.String"/>
+	<field name="RESULTS_IND" class="java.lang.String"/>
+	<field name="SILVICULTURE_PROJECT_ID" class="java.lang.String"/>
+	<field name="SILV_PROJECT_ID" class="java.lang.String"/>
+	<field name="PROJECT_UNIT_ID" class="java.lang.String"/>
+	<field name="PLAN_SILV_TECHNIQUE_CODE" class="java.lang.String"/>
+	<field name="PLAN_SILV_METHOD_CODE" class="java.lang.String"/>
+	<field name="PLAN_SILV_OBJECTIVE_CODE_1" class="java.lang.String"/>
+	<field name="PLAN_SILV_OBJECTIVE_CODE_2" class="java.lang.String"/>
+	<field name="PLAN_SILV_OBJECTIVE_CODE_3" class="java.lang.String"/>
+	<field name="PLAN_SILV_FUND_SRCE_CODE" class="java.lang.String"/>
+	<field name="ACTUAL_TREATMENT_COST" class="java.lang.String"/>
+	<field name="PLANNED_TREATMENT_COST" class="java.lang.String"/>
+	<field name="MIN_ACCEPTABLE_DENSITY" class="java.lang.String"/>
+	<field name="INTER_TREE_TARGET_DISTANCE" class="java.lang.String"/>
+	<field name="MAP_KIND" class="java.lang.String"/>
+	<variable name="MAP_IMAGE" class="java.awt.Image" resetType="None">
+		<variableExpression><![CDATA[$P{P_MAP_RENDERER} == null ? null : (java.awt.Image) $P{P_MAP_RENDERER}.apply($F{OPENING_ID}, $F{MAP_KIND})]]></variableExpression>
+	</variable>
+	<detail>
+		<band height="388" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="4441ac09-8a91-4a18-a152-4f7c68040c4c" x="272" y="0" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_TREATMENT_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1445df67-83c9-466b-ba30-5d6227d36be3" x="0" y="0" width="180" height="20"/>
+				<textElement>
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Activity Treatment Unit Map Image]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="5f55ed07-5869-496d-acf9-4477a540cbc1" x="238" y="0" width="34" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ATU Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="ed8393bc-121f-4229-99d9-a38417a719b5" x="41" y="23" width="325" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ROLLUP_DIST_CODE}+" - "+$F{ROLLUP_DIST_NAME}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="28416b6d-5bf6-4701-ba37-a7f0c17c2c88" x="0" y="23" width="41" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[District:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="fcbbd41b-0a73-4238-9347-30e5604dd754" x="0" y="43" width="41" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Location:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="22e7916c-e6fa-41c1-8be4-cdedd53e4263" x="41" y="43" width="325" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_LOCN_NAME}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a28ea8eb-bc73-4456-ba55-81ed2301c5e9" x="0" y="63" width="41" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Client:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="ad5973a7-e439-4839-a5d4-e38ad8c10b29" x="41" y="63" width="325" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{CLIENT_NUMBER}==null?"":$F{CLIENT_NUMBER}+" ")+
+($F{CLIENT_LOCN_CODE}==null?"":$F{CLIENT_LOCN_CODE}+" - ")+
+($F{CLIENT_NAME}==null?"":$F{CLIENT_NAME})]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a3faf113-ccbd-4eda-8040-f928aab24e52" x="0" y="83" width="41" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="4ee8ec22-898c-4cea-b30a-dcef2df8cc9e" x="41" y="83" width="325" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SUBMISSION_TIMESTAMP}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a75f0edf-0fdf-46cd-aa1a-82dc53881123" x="366" y="23" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[License:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="0fff307e-d8e2-4984-adb2-4e12fc7b0bc7" x="466" y="23" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FOREST_FILE_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="83d6912f-496c-4c9a-ba09-944edf456340" x="366" y="43" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[CP/Mark:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9921bf32-320d-4b5a-a0b4-2169d1e58738" x="466" y="43" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{CUTTING_PERMIT_ID} == null ? "" : $F{CUTTING_PERMIT_ID} + " / ")
+ +
+($F{TIMBER_MARK} == null ? "" : $F{TIMBER_MARK})]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a1a12005-d912-4d44-9893-36948744b415" x="597" y="23" width="51" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Opening:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="900ddadb-fc39-43bf-b1cc-0602576e1384" x="648" y="23" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="fa12c623-94e5-4cb2-9347-ef4a694b9a3b" x="597" y="43" width="51" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Gross Area:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="36a104d6-e341-4502-b9c2-f1354f2ab27a" x="648" y="43" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_GROSS_AREA}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="616e9a34-743a-4ead-9bf9-5e9eba630771" x="366" y="63" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA["N".equals($F{RESULTS_IND}) ? "Planned Date:" : "Completion Date:"]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement uuid="64ec31ff-7ea9-45f5-b63a-37dce9c2d611" x="366" y="83" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<textFieldExpression><![CDATA["N".equals($F{RESULTS_IND}) ? "Planned Amount:":"Treated Amount:"]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="808dc816-444f-413a-b940-dfebb79737c5" x="466" y="63" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA["N".equals($F{RESULTS_IND}) ? $F{PLANNED_DATE} : $F{ATU_COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a90b8dba-e475-4592-9b81-f82a50428b1c" x="466" y="83" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[("N".equals($F{RESULTS_IND}) ? $F{PLANNED_TREATMENT_AMOUNT}:$F{TREATMENT_AMOUNT})+" "+$F{SILV_ACTIVITY_MEASUREMENT_CODE}]]></textFieldExpression>
+			</textField>
+            <image isUsingCache="false">
+                <reportElement uuid="7222dcc4-537b-4765-bba2-8b9ef0abb70b" x="146" y="162" width="350" height="225" isRemoveLineWhenBlank="true">
+                    <printWhenExpression><![CDATA[$V{MAP_IMAGE} != null]]></printWhenExpression>
+                </reportElement>
+                <imageExpression><![CDATA[$V{MAP_IMAGE}]]></imageExpression>
+            </image>
+			<staticText>
+				<reportElement uuid="1869205f-62bc-43fa-b073-f47ae4ff3d46" x="0" y="106" width="133" height="20">
+					<printWhenExpression><![CDATA[$V{MAP_IMAGE} == null]]></printWhenExpression>
+				</reportElement>
+				<textElement>
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Note:No map image stored]]></text>
+			</staticText>
+		</band>
+	</detail>
+</jasperReport>

@@ -1,0 +1,27 @@
+{
+  "id": "RSLTRPT_RSLT_PAS_OPENING_CSV",
+  "title": "RSLTExtract14-CSV-% Permanent Access Structures - Opening Report",
+  "group": "Extracts",
+  "formats": ["CSV"],
+  "main": "RSLTRPT_RSLT_PAS_OPENING_CSV.jrxml",
+  "subreports": [],
+  "legacyLocation": "JCRS/RESULTS/Reports/RSLTRPT_RSLT_PAS_OPENING_CSV.rpt",
+  "prompts": [
+    {"name": "pm_org_unit", "label": "Org Unit Multi", "type": "LIST", "multi": true, "options": {"sql": "SELECT TO_CHAR(ORG_UNIT_NO) AS ORG_UNIT_NO, ORG_UNIT_NAME FROM ( Select '-1' as ORG_UNIT_NO, '-All-' as ORG_UNIT_NAME, 0 as Sort1, 'A' AS SORT_ORDER From Dual Union SELECT TO_CHAR(ORG.ORG_UNIT_NO) AS ORG_UNIT_NO, DECODE((SELECT COUNT(*) FROM ORG_UNIT ORG1 WHERE ORG1.ORG_UNIT_NO = ORG1.ORG_UNIT_NO AND SYSDATE BETWEEN ORG1.EFFECTIVE_DATE AND ORG1.EXPIRY_DATE),0,'*',NULL) || ORG.ORG_UNIT_CODE || ' -- ' || ORG.ORG_UNIT_NAME || ' [' || ORG.ROLLUP_REGION_CODE || ']' AS ORG_UNIT_NAME, 2 as Sort1, ORG.ROLLUP_REGION_CODE || '-' || ORG.ORG_UNIT_CODE AS SORT_ORDER FROM ORG_UNIT ORG WHERE SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE AND ORG.ORG_LEVEL_CODE = 'D' AND ORG.ORG_UNIT_CODE = ORG.ROLLUP_DIST_CODE UNION SELECT TO_CHAR(ORG.ORG_UNIT_NO) AS ORG_UNIT_NO, ORG.ORG_UNIT_CODE || ' - ' || ORG.ORG_UNIT_NAME AS ORG_UNIT_NAME, 1 as Sort1, ORG.ROLLUP_REGION_CODE AS SORT_ORDER FROM ORG_UNIT ORG WHERE SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE AND ORG.ORG_LEVEL_CODE = 'R' AND ORG.ORG_UNIT_CODE = ORG.ROLLUP_REGION_CODE ) ORDER BY Sort1, SORT_ORDER"}},
+    {"name": "P_PAS", "label": "Actual PAS >=", "type": "NUMBER", "required": true},
+    {"name": "pm_tso", "label": "TSO Multi", "type": "LIST", "multi": true, "required": true, "options": {"sql": "SELECT ORG_UNIT_CODE, ORG_UNIT_NAME FROM ( SELECT ORG.ORG_UNIT_CODE, ORG.ORG_UNIT_CODE || ' - ' || ORG.ORG_UNIT_NAME AS ORG_UNIT_NAME, ORG.ORG_UNIT_CODE AS SORT_ORDER FROM ORG_UNIT ORG WHERE SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE AND ORG.ORG_LEVEL_CODE = 'T' AND ORG.ORG_LEVEL_CODE || ORG.OFFICE_NAME_CODE = ORG.ORG_UNIT_CODE UNION SELECT '*' AS ORG_UNIT_CODE, '-ALL-' AS ORG_UNIT_NAME, '*' AS SORT_ORDER FROM DUAL ) ORDER BY SORT_ORDER"}},
+    {"name": "pm_management_unit", "label": "Management Unit Multi", "type": "LIST", "multi": true, "options": {"sql": "Select '*' as id, '-All-' description, ' ' ord from dual union SELECT NVL(mgmt_unit_id,'NULL')||'-'||mgmt_unit_type_code as id, DECODE(mgmt_unit_id,NULL,DECODE((SELECT COUNT(*) FROM forest_mgmt_unit fmu1 WHERE fmu1.mgmt_unit_type_code = fmu.mgmt_unit_type_code AND sysdate between fmu1.effective_date AND fmu1.expiry_date),0,'*'), DECODE((SELECT COUNT(*) FROM forest_mgmt_unit fmu1 WHERE fmu1.mgmt_unit_type_code = fmu.mgmt_unit_type_code AND fmu1.mgmt_unit_id = mgmt_unit_id AND sysdate between fmu1.effective_date AND fmu1.expiry_date),0,'*')) || DECODE(mgmt_unit_id,null,mgmt_unit_type_code,mgmt_unit_type_code || '-' || mgmt_unit_id) || ' - ' ||description AS description, DECODE(mgmt_unit_id,null,mgmt_unit_type_code,mgmt_unit_type_code || '-' || mgmt_unit_id) || ' - ' ||description ord FROM forest_mgmt_unit fmu ORDER BY ord"}},
+    {"name": "p_client_number", "label": "Client Number", "type": "TEXT"},
+    {"name": "p_client_locn", "label": "Client Location", "type": "LIST", "options": {"sql": "SELECT DISTINCT client_locn_code FROM client_location ORDER BY 1"}},
+    {"name": "pm_open_category", "label": "Opening Category Multi", "type": "LIST", "multi": true, "options": {"sql": "Select '*' OPEN_CATEGORY_CODE, '-All-' DESCRIPTION from dual union SELECT OCC.OPEN_CATEGORY_CODE, DECODE((SELECT COUNT(*) FROM OPEN_CATEGORY_CODE OCC1 WHERE OCC1.OPEN_CATEGORY_CODE = OCC.OPEN_CATEGORY_CODE AND SYSDATE BETWEEN OCC1.EFFECTIVE_DATE AND OCC1.EXPIRY_DATE),0,'*',NULL) || OCC.OPEN_CATEGORY_CODE || ' - ' || OCC.DESCRIPTION AS DESCRIPTION FROM OPEN_CATEGORY_CODE OCC order by 1"}},
+    {"name": "P_LICENCE", "label": "Licence", "type": "TEXT"},
+    {"name": "P_CUTTING_PERMIT", "label": "Cutting Permit", "type": "TEXT"},
+    {"name": "P_TIMBER_MARK", "label": "Timber Mark", "type": "TEXT"},
+    {"name": "P_BEC_ZONE", "label": "BEC Zone", "type": "TEXT"},
+    {"name": "P_BEC_SUBZONE", "label": "BEC Sub Zone", "type": "TEXT"},
+    {"name": "P_DISTURB_START_FROM", "label": "Disturbance Start Date From (YYYY-MM-DD)", "type": "DATE"},
+    {"name": "P_DISTURB_START_TO", "label": "Disturbance Start Date To (YYYY-MM-DD)", "type": "DATE"},
+    {"name": "P_UPDATE_FROM", "label": "Update TimeStamp From (YYYY-MM-DD)", "type": "DATE"},
+    {"name": "P_UPDATE_TO", "label": "Update TimeStamp To (YYYY-MM-DD)", "type": "DATE"}
+  ]
+}

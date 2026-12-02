@@ -77,7 +77,7 @@ class OpeningInquiryServiceTest {
     MessageSource messages = mock(MessageSource.class);
     when(messages.getMessage(anyString(), any(), anyString(), any())).thenAnswer(i -> i.getArgument(0));
     service = new OpeningInquiryService(dao, mock(TombstoneService.class), writes, audit, milestones, exhibitA, codes,
-        messages, "https://jcrs/report?x=1", Clock.fixed(Instant.parse("2026-11-30T12:00:00Z"), ZoneId.of("UTC")));
+        messages, Clock.fixed(Instant.parse("2026-11-30T12:00:00Z"), ZoneId.of("UTC")));
 
     when(dao.header(42L)).thenReturn(header("FTML", ""));
     when(dao.tsb(42L)).thenReturn(new OpeningInquiryDao.Tsb("", null, "Y"));
@@ -243,7 +243,7 @@ class OpeningInquiryServiceTest {
     MessageSource messages = mock(MessageSource.class);
     when(messages.getMessage(anyString(), any(), anyString(), any())).thenAnswer(i -> i.getArgument(0));
     OpeningInquiryService withMail = new OpeningInquiryService(dao, mock(TombstoneService.class), writes, audit,
-        milestones, exhibitA, mock(CodeListService.class), messages, "", Clock.systemUTC(), mail);
+        milestones, exhibitA, mock(CodeListService.class), messages, Clock.systemUTC(), mail);
     when(dao.adminDistrictNo(42L)).thenReturn(1817L);
     when(dao.maxAuditEventId(42L)).thenReturn(777L);
     when(mail.openingFacts(42L)).thenReturn(new MailOpenings.OpeningMailFacts(42L, 1817L, "A12345", "1", "B7"));
@@ -307,9 +307,9 @@ class OpeningInquiryServiceTest {
   }
 
   @Test
-  void summaryReportUrlCarriesOpeningAndDistrict() {
+  void summaryReportCarriesOpeningAndDistrict() {
     when(dao.adminDistrictNo(42L)).thenReturn(1817L);
-    assertThat(service.summaryReportUrl(42L, UPDATE))
-        .isEqualTo("https://jcrs/report?x=1&p_opening_id=42&p_dist_num=1817");
+    assertThat(service.summaryReportParameters(42L, UPDATE))
+        .containsExactly(java.util.Map.entry("p_opening_id", "42"), java.util.Map.entry("p_dist_num", "1817"));
   }
 }

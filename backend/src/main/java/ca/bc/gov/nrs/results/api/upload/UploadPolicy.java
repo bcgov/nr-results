@@ -19,7 +19,4 @@ public record UploadPolicy(String name, long maxBytes) {
   public static final UploadPolicy FRPA_ATTACHMENT = new UploadPolicy("frpa-attachment", 0);
 
   public static final UploadPolicy STANDARDS_ATTACHMENT = new UploadPolicy("standards-attachment", 0);
-
-  /** RESULTS data submissions (ex-ESF XML). Limited by the multipart cap. */
-  public static final UploadPolicy SUBMISSION = new UploadPolicy("submission", 0);
 }

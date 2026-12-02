@@ -226,7 +226,38 @@ public class RestExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(BusinessRuleException.class)
   protected ResponseEntity<Object> handleBusinessRule(BusinessRuleException ex) {
-    ApiError apiError = new ApiError(UNPROCESSABLE_ENTITY);
+    return ruleResponse(ex, UNPROCESSABLE_ENTITY);
+  }
+
+  /**
+   * A report run refused for its prompts (missing required value, bad number/date, value not in
+   * the list): the business-rule body (legacy message keys, field = prompt name) as 400.
+   */
+  @ExceptionHandler(ca.bc.gov.nrs.results.api.report.ReportPromptException.class)
+  protected ResponseEntity<Object> handleReportPrompt(ca.bc.gov.nrs.results.api.report.ReportPromptException ex) {
+    return ruleResponse(ex, BAD_REQUEST);
+  }
+
+  /** An unknown report (or prompt) id. */
+  @ExceptionHandler(ReportNotFoundException.class)
+  protected ResponseEntity<Object> handleReportNotFound(ReportNotFoundException ex) {
+    ApiError apiError = new ApiError(NOT_FOUND);
+    apiError.setMessage(ex.getMessage());
+    log.info("{}", ex.getMessage());
+    return buildResponseEntity(apiError);
+  }
+
+  /** A report that failed to compile, fill or export: logged in full, a generic message to the client. */
+  @ExceptionHandler(ReportGenerationException.class)
+  protected ResponseEntity<Object> handleReportGeneration(ReportGenerationException ex) {
+    log.error("Report failed: {}", ex.getMessage(), ex);
+    ApiError apiError = new ApiError(INTERNAL_SERVER_ERROR);
+    apiError.setMessage("The report could not be produced. Please try again later.");
+    return buildResponseEntity(apiError);
+  }
+
+  private ResponseEntity<Object> ruleResponse(BusinessRuleException ex, org.springframework.http.HttpStatus status) {
+    ApiError apiError = new ApiError(status);
     List<ApiSubError> subErrors = new ArrayList<>();
     for (RuleViolation v : ex.getViolations()) {
       String text = messageSource.getMessage(v.key(), v.args().toArray(),

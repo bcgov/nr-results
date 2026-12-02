@@ -2,8 +2,9 @@ package ca.bc.gov.nrs.results.api.parity.legacy;
 
 import ca.bc.gov.nrs.results.api.parity.legacy.Finding.Kind;
 import ca.bc.gov.nrs.results.api.parity.legacy.Finding.Severity;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -97,7 +98,7 @@ public final class ParityReport {
     json.put("summary", summary());
     json.put("cases", cases);
     json.put("findings", findings);
-    new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT)
+    JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build()
         .writeValue(dir.resolve(name + ".json").toFile(), json);
     return md;
   }

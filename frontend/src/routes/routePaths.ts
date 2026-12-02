@@ -9,6 +9,8 @@ import {
 } from '@carbon/icons-react';
 import type { ComponentType } from 'react';
 
+import { env } from '../env';
+
 /**
  * The side nav, mirroring the legacy RESULTS menu (menuLinks.js; see
  * docs/legacy/screens.md §1.1) in the same shape as nr-fta's: a small set of
@@ -32,15 +34,38 @@ import type { ComponentType } from 'react';
  * here. As in nr-fta, an entry is highlighted only on its own page, and the
  * section holding that page opens on load.
  */
-export type MenuLeaf = {
+type MenuLeafBase = {
   id: string;
   label: string;
-  path: string;
   /** Legacy WebADE action required to enter the screen. */
   action?: string;
   /** Required role (hasAuthority) for screens with no legacy action, e.g. new screens. */
   minRole?: string;
+  /** IDIR (ministry) users only, e.g. Reports (docs/reports.md "Security"). */
+  idirOnly?: boolean;
 };
+
+/** An in-app screen. */
+export type RouteLeaf = MenuLeafBase & { path: string; href?: never };
+
+/** A link to another application, opened in a new window (legacy menu links such as ESF). */
+type ExternalLeaf = MenuLeafBase & { href: string; path?: never };
+
+export type MenuLeaf = RouteLeaf | ExternalLeaf;
+
+/** Whether a leaf is open to the user: its legacy action, its role and, if set, IDIR only. */
+export function leafAllowed(
+  leaf: MenuLeaf,
+  can: (action: string) => boolean,
+  hasRole: (role: string) => boolean,
+  isIdir: boolean,
+): boolean {
+  return (
+    (!leaf.action || can(leaf.action)) &&
+    (!leaf.minRole || hasRole(leaf.minRole)) &&
+    (!leaf.idirOnly || isIdir)
+  );
+}
 
 /** A heading with its destinations. */
 export type MenuSection = {
@@ -158,13 +183,13 @@ const NAV: MenuSection[] = [
     label: 'Data Submission',
     icon: Upload,
     items: [
-      // Replaces the external ESF "XML Submission" link. No legacy WebADE
-      // action existed (ESF gated it), so it requires the data-entry role.
+      // Legacy xml-url (= esf-url): XML submissions stay in ESF, which opens in
+      // a new window and checks its own access. Legacy showed the link to
+      // everyone; it is hidden when VITE_ESF_URL is not set.
       {
         id: 'xml-submission',
         label: 'XML Submission',
-        path: '/submission/xml',
-        minRole: 'RESULTS_UPDATE',
+        href: env.VITE_ESF_URL ?? '',
       },
       {
         id: 'annual-silv',
@@ -236,17 +261,21 @@ const NAV: MenuSection[] = [
       },
     ],
   },
-  // Legacy "Reports" was an ungated top-level link to the JCRS reports folder.
+  // Legacy "Reports" was an ungated top-level link to the JCRS reports folder; the reports now run in
+  // the API (docs/reports.md) for IDIR (ministry) users with a main RESULTS role. JCRS reports never
+  // scoped rows to a licensee's clients, so licensees don't get the page (user decision).
   {
     id: 'reports',
     label: 'Reports',
     icon: Report,
-    items: [{ id: 'reports', label: 'JCRS Reports', path: '/reports' }],
+    items: [{ id: 'reports', label: 'Reports', path: '/reports', idirOnly: true }],
   },
 ];
 
-/** Every leaf, flattened (for the route guard and the route table). */
-export const ALL_LEAVES: MenuLeaf[] = NAV.flatMap((section) => section.items);
+/** Every in-app leaf, flattened (for the route guard and the route table). */
+export const ALL_LEAVES: RouteLeaf[] = NAV.flatMap((section) => section.items).filter(
+  (leaf): leaf is RouteLeaf => leaf.path !== undefined,
+);
 
 /**
  * The nav filtered to what the user may enter. `can` is the legacy WebADE
@@ -255,9 +284,9 @@ export const ALL_LEAVES: MenuLeaf[] = NAV.flatMap((section) => section.items);
 export function getMenuSections(
   can: (action: string) => boolean,
   hasRole: (role: string) => boolean,
+  isIdir = false,
 ): MenuSection[] {
-  const allowed = (leaf: MenuLeaf) =>
-    (!leaf.action || can(leaf.action)) && (!leaf.minRole || hasRole(leaf.minRole));
+  const allowed = (leaf: MenuLeaf) => leaf.href !== '' && leafAllowed(leaf, can, hasRole, isIdir);
   return NAV.map((section) => ({ ...section, items: section.items.filter(allowed) })).filter(
     (section) => section.items.length > 0,
   );

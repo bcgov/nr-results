@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS RSLTRPT_REC_SIL_ACC.rpt subreport RSLTRPT_REC_SIL_ACC_SR1_RSLTRPT_REC_SIL_ACC_PRM (the parameter section), ported
+  for the in-process engine (docs/reports.md, WP5): {call RSLTRPT_REC_SIL_ACC_PRM_M} rewritten as plain SQL. The main
+  report now also passes pm_org_unit (the org unit selection as a list, for $X{IN}). Layout unchanged.
+-->
+<jasperReport language="java" xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RSLTRPT_REC_SIL_ACC_PRM.rpt" pageWidth="792" pageHeight="612" orientation="Landscape" whenNoDataType="AllSectionsNoDetail" columnWidth="792" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" uuid="b2cea80d-e6f9-4dbc-809e-f03061d18d09">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<property name="com.jaspersoft.studio.report.unit.description" value="Reports silviculture activities that is associated with inter-agency number."/>
+	<property name="com.jaspersoft.studio.report.description" value="RSLTRPT_REC_SIL_ACC_SR1_RSLTRPT_REC_SIL_ACC_PRM.jrxml"/>
+	<parameter name="P_ORG" class="java.lang.String"/>
+	<parameter name="P_INTER_AGENCY_NO" class="java.lang.String"/>
+	<parameter name="P_COMP_DATE_FROM" class="java.lang.String"/>
+	<parameter name="P_COMP_DATE_TO" class="java.lang.String"/>
+	<parameter name="P_SILV_FUND_SRCE_CODE" class="java.lang.String"/>
+	<parameter name="P_SILV_BASE" class="java.lang.String"/>
+	<parameter name="P_ACT_SUB_DATE_FROM" class="java.lang.String"/>
+	<parameter name="P_ACT_SUB_DATE_TO" class="java.lang.String"/>
+	<parameter name="P_USER_ID" class="java.lang.String"/>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RSLTRPT_REC_SIL_ACC_PRM.rpt"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="SUBREPORT_DIR" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="SUBREPORT_EXT" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="pm_org_unit" class="java.util.Collection" isForPrompting="false"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_REC_SIL_ACC_PRM_M (nr-mof-db scripts/THE/PROCEDURES/V7.02576__RSLTRPT_REC_SIL_ACC_PRM_M.sql) as plain SQL.
+   P_ORG / P_SILV_FUND_SRCE_CODE / P_SILV_BASE are the selections as JasperServer passed them ("a, b").
+   Org unit: 'All' (blank or -1), else the active codes of the selection joined with ';'.
+   PARAM_INTER_AGENCY_NO is the value as typed. (The procedure pasted it split on ', ' into its select list,
+   'a','b' AS ..., an extra column that made RSLTRPT_REC_SIL_ACC_M fail with ORA-00932 before this subreport ran, so a
+   multi-value header was never shown.) */
+SELECT CASE WHEN TRIM($P{P_ORG}) IS NULL OR $P{P_ORG} = '-1' THEN 'All'
+            ELSE (SELECT LISTAGG(org.org_unit_code, ';') WITHIN GROUP (ORDER BY org.org_unit_no)
+                    FROM org_unit org
+                   WHERE SYSDATE BETWEEN org.effective_date AND org.expiry_date
+                     AND $X{IN, org.org_unit_no, pm_org_unit}) END AS param_org_unit_code
+     , CASE WHEN TRIM($P{P_ORG}) IS NULL OR $P{P_ORG} = '-1' THEN 'All'
+            ELSE (SELECT LISTAGG(org.org_unit_code, ';') WITHIN GROUP (ORDER BY org.org_unit_no)
+                    FROM org_unit org
+                   WHERE SYSDATE BETWEEN org.effective_date AND org.expiry_date
+                     AND $X{IN, org.org_unit_no, pm_org_unit}) END AS param_org_unit_name
+     , $P{P_INTER_AGENCY_NO} AS param_inter_agency_no
+     , $P{P_COMP_DATE_FROM} AS param_comp_date_from
+     , $P{P_COMP_DATE_TO} AS param_comp_date_to
+     , CASE WHEN TRIM($P{P_SILV_FUND_SRCE_CODE}) IS NULL OR $P{P_SILV_FUND_SRCE_CODE} = '*' THEN 'All' ELSE $P{P_SILV_FUND_SRCE_CODE} END AS param_silv_fund_srce_code
+     , 'do same as org if needed' AS param_silv_fund_srce_desc
+     , CASE WHEN TRIM($P{P_SILV_BASE}) IS NULL OR $P{P_SILV_BASE} = '*' THEN 'All' ELSE $P{P_SILV_BASE} END AS param_silv_base_code
+     , 'do same as org if needed' AS param_silv_base_desc
+     , $P{P_ACT_SUB_DATE_FROM} AS param_act_sub_date_from
+     , $P{P_ACT_SUB_DATE_TO} AS param_act_sub_date_to
+  FROM DUAL]]>
+	</queryString>
+	<field name="PARAM_ORG_UNIT_CODE" class="java.lang.String"/>
+	<field name="PARAM_ORG_UNIT_NAME" class="java.lang.String"/>
+	<field name="PARAM_INTER_AGENCY_NO" class="java.lang.String"/>
+	<field name="PARAM_COMP_DATE_FROM" class="java.lang.String"/>
+	<field name="PARAM_COMP_DATE_TO" class="java.lang.String"/>
+	<field name="PARAM_SILV_FUND_SRCE_CODE" class="java.lang.String"/>
+	<field name="PARAM_SILV_FUND_SRCE_DESC" class="java.lang.String"/>
+	<field name="PARAM_SILV_BASE_CODE" class="java.lang.String"/>
+	<field name="PARAM_SILV_BASE_DESC" class="java.lang.String"/>
+	<field name="PARAM_ACT_SUB_DATE_FROM" class="java.lang.String"/>
+	<field name="PARAM_ACT_SUB_DATE_TO" class="java.lang.String"/>
+	<variable name="CCF0_FRM_ORG" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If ({RSLTRPT_REC_SIL_ACC_PRM.PARAM_ORG_UNIT_CODE} = "All") then
+//  "<All>"
+//else
+//  {RSLTRPT_REC_SIL_ACC_PRM.PARAM_ORG_UNIT_CODE}
+//  + " - " +
+//  {RSLTRPT_REC_SIL_ACC_PRM.PARAM_ORG_UNIT_NAME}
+
+$F{PARAM_ORG_UNIT_CODE}!=null && $F{PARAM_ORG_UNIT_CODE}.equalsIgnoreCase( "All" )
+?   "<All>"
+:   ($F{PARAM_ORG_UNIT_CODE}!=null ? $F{PARAM_ORG_UNIT_CODE} : "")]]></variableExpression>
+	</variable>
+	<variable name="CCF1_FRM_SILV" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If ({RSLTRPT_REC_SIL_ACC_PRM.PARAM_SILV_BASE_CODE} = "All") then
+//   "<All>"
+//else
+//   {RSLTRPT_REC_SIL_ACC_PRM.PARAM_SILV_BASE_CODE}
+//   + " - " +
+//   {RSLTRPT_REC_SIL_ACC_PRM.PARAM_SILV_BASE_DESC}
+
+$F{PARAM_SILV_BASE_CODE}!=null && $F{PARAM_SILV_BASE_CODE}.equalsIgnoreCase( "All" )
+?   "<All>"
+:   ($F{PARAM_SILV_BASE_CODE}!=null ? $F{PARAM_SILV_BASE_CODE} : "")]]></variableExpression>
+	</variable>
+	<variable name="CCF2_FRM_FUND_SRCE" class="java.lang.String" resetType="None">
+		<variableExpression><![CDATA[//If ({RSLTRPT_REC_SIL_ACC_PRM.PARAM_SILV_FUND_SRCE_CODE} = "All") then
+//   "<All>"
+//else
+//   {RSLTRPT_REC_SIL_ACC_PRM.PARAM_SILV_FUND_SRCE_CODE}
+//   + " - " +
+//   {RSLTRPT_REC_SIL_ACC_PRM.PARAM_SILV_FUND_SRCE_DESC}
+
+$F{PARAM_SILV_FUND_SRCE_CODE}!=null && $F{PARAM_SILV_FUND_SRCE_CODE}.equalsIgnoreCase( "All" )
+?   "<All>"
+:   ($F{PARAM_SILV_FUND_SRCE_CODE}!=null ? $F{PARAM_SILV_FUND_SRCE_CODE} : "")]]></variableExpression>
+	</variable>
+	<title>
+		<band height="55">
+			<property name="com.jaspersoft.studio.unit.height" value="px"/>
+			<staticText>
+				<reportElement x="1" y="3" width="141" height="11" forecolor="#000000" uuid="9c311553-3033-4368-a065-4551a77ddba5"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Org Unit: ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1" y="15" width="141" height="11" forecolor="#000000" uuid="3c9c8acd-3f88-47bd-9289-a30b1569c4b4"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Inter Agency Number:
+]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="350" y="3" width="90" height="11" forecolor="#000000" uuid="83c98d06-ef8d-48e6-b0d9-bd9f5bd8b5cb"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Completion Date From: ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="39" width="142" height="11" forecolor="#000000" uuid="e316ca33-3fbf-4ad9-bbe1-429e823ad5f9"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Silviculture Base Code: ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1" y="27" width="141" height="11" forecolor="#000000" uuid="bee0968b-8ce7-4ce1-a32c-67217f81540e"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Completed Activity Funding Source: ]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="440" y="3" width="80" height="11" forecolor="#000000" uuid="34497fab-4292-4c66-820f-35041ce9c358"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{PARAM_COMP_DATE_FROM}!=null ? $F{PARAM_COMP_DATE_FROM} : "")]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="618" y="3" width="117" height="11" forecolor="#000000" uuid="e0302b82-5531-4020-841f-f53b0ba81dc7"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{PARAM_ACT_SUB_DATE_FROM}!=null ? $F{PARAM_ACT_SUB_DATE_FROM} : "" )]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="530" y="3" width="88" height="11" forecolor="#000000" uuid="53ef3d5f-6b11-4710-90ef-441fa6d6d54b"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Submission Date From:  ]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="142" y="3" width="198" height="11" forecolor="#000000" uuid="68c78926-91b8-45b3-a1f1-0ce03b5c6c40"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF0_FRM_ORG}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="142" y="39" width="198" height="11" forecolor="#000000" uuid="b358c4f9-a1db-4cbb-952e-5c4b25327490"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF1_FRM_SILV}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="142" y="27" width="198" height="11" forecolor="#000000" uuid="a9fe1bd9-6f1c-4647-a88f-51ae9501810b"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{CCF2_FRM_FUND_SRCE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="142" y="15" width="198" height="11" forecolor="#000000" uuid="81c2cccf-c272-4246-80f5-132da6026093"/>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PARAM_INTER_AGENCY_NO}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="350" y="15" width="90" height="11" forecolor="#000000" uuid="21895f31-ad80-4448-b93f-ae0514bbeec0"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Completion Date To: ]]></text>
+			</staticText>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="440" y="15" width="80" height="11" forecolor="#000000" uuid="c75bd234-b7db-40e9-a7cd-78c2db8fd6e5"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{PARAM_COMP_DATE_TO}!=null ? $F{PARAM_COMP_DATE_TO} : "" )]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="618" y="15" width="117" height="11" forecolor="#000000" uuid="21f9ee1a-de3b-424a-b1ea-20b80221d5aa"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{PARAM_ACT_SUB_DATE_TO}!=null ? $F{PARAM_ACT_SUB_DATE_TO} : "")]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="530" y="15" width="88" height="11" forecolor="#000000" uuid="d5db7074-5d89-4b6a-8554-0f8a87c8663d"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Submission Date To:  ]]></text>
+			</staticText>
+		</band>
+	</title>
+</jasperReport>

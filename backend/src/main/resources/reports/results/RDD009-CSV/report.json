@@ -1,0 +1,21 @@
+{
+  "id": "RDD009-CSV",
+  "title": "RSLTExtract09-CSV-RESULTS FDP and FSP Stocking Standards Report1",
+  "group": "Extracts",
+  "formats": ["CSV"],
+  "main": "RDD009-CSV.jrxml",
+  "subreports": [],
+  "legacyLocation": "JCRS/RESULTS/Reports/RDD009-CSV",
+  "prompts": [
+    {"name": "p_org_unit_no", "label": "Org Unit", "type": "LIST", "required": true, "options": {"sql": "SELECT TO_CHAR(ORG_UNIT_NO) AS ORG_UNIT_NO, ORG_UNIT_NAME FROM ( Select '-1' as ORG_UNIT_NO, '-All-' as ORG_UNIT_NAME, 0 as Sort1, 'A' AS SORT_ORDER From Dual Union SELECT TO_CHAR(ORG.ORG_UNIT_NO) AS ORG_UNIT_NO, DECODE((SELECT COUNT(*) FROM ORG_UNIT ORG1 WHERE ORG1.ORG_UNIT_NO = ORG1.ORG_UNIT_NO AND SYSDATE BETWEEN ORG1.EFFECTIVE_DATE AND ORG1.EXPIRY_DATE),0,'*',NULL) || ORG.ORG_UNIT_CODE || ' -- ' || ORG.ORG_UNIT_NAME || ' [' || ORG.ROLLUP_REGION_CODE || ']' AS ORG_UNIT_NAME, 2 as Sort1, ORG.ROLLUP_REGION_CODE || '-' || ORG.ORG_UNIT_CODE AS SORT_ORDER FROM ORG_UNIT ORG WHERE SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE AND ORG.ORG_LEVEL_CODE = 'D' AND ORG.ORG_UNIT_CODE = ORG.ROLLUP_DIST_CODE UNION SELECT TO_CHAR(ORG.ORG_UNIT_NO) AS ORG_UNIT_NO, ORG.ORG_UNIT_CODE || ' - ' || ORG.ORG_UNIT_NAME AS ORG_UNIT_NAME, 1 as Sort1, ORG.ROLLUP_REGION_CODE AS SORT_ORDER FROM ORG_UNIT ORG WHERE SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE AND ORG.ORG_LEVEL_CODE = 'R' AND ORG.ORG_UNIT_CODE = ORG.ROLLUP_REGION_CODE ) ORDER BY Sort1, SORT_ORDER"}},
+    {"name": "p_client_number", "label": "Client Number", "type": "TEXT"},
+    {"name": "p_fsp_id", "label": "FSP ID", "type": "NUMBER"},
+    {"name": "p_fsp_amendment_number", "label": "FSP Amendment Number", "type": "NUMBER"},
+    {"name": "p_regime_status", "label": "Standards Regime Status", "type": "LIST", "options": {"sql": "SELECT SRSC.STANDARDS_REGIME_STATUS_CODE, DECODE((SELECT COUNT(*) FROM STANDARDS_REGIME_STATUS_CODE SRSC1 WHERE SRSC1.STANDARDS_REGIME_STATUS_CODE = SRSC.STANDARDS_REGIME_STATUS_CODE AND SYSDATE BETWEEN SRSC1.EFFECTIVE_DATE AND SRSC1.EXPIRY_DATE),0,'*',NULL) || SRSC.STANDARDS_REGIME_STATUS_CODE || ' - ' || SRSC.DESCRIPTION AS DESCRIPTION FROM STANDARDS_REGIME_STATUS_CODE SRSC ORDER BY 1"}},
+    {"name": "p_zone", "label": "Zone", "type": "LIST", "options": {"sql": "SELECT DISTINCT BEC.BGC_ZONE_CODE, DECODE((SELECT COUNT(*) FROM BEC_CODE_TABLE BEC1 WHERE BEC1.BGC_ZONE_CODE = BEC.BGC_ZONE_CODE AND SYSDATE BETWEEN BEC1.EFFECTIVE_DATE AND BEC1.EXPIRY_DATE),0,'*') || BEC.BGC_ZONE_CODE || ' - ' || BEC.ZONE_NAME AS zone_name FROM BEC_CODE_TABLE BEC ORDER BY BEC.BGC_ZONE_CODE"}},
+    {"name": "p_subzone", "label": "Subzone", "type": "LIST", "options": {"sql": "SELECT DISTINCT BEC.BGC_SUBZONE_CODE, DECODE((SELECT COUNT(*) FROM BEC_CODE_TABLE BEC1 WHERE BEC1.BGC_SUBZONE_CODE = BEC.BGC_SUBZONE_CODE AND SYSDATE BETWEEN BEC1.EFFECTIVE_DATE AND BEC1.EXPIRY_DATE),0,'*') || BEC.BGC_SUBZONE_CODE || ' - ' || BEC.SUBZONE_NAME as SUBZONE_NAME FROM BEC_CODE_TABLE BEC ORDER BY BEC.BGC_SUBZONE_CODE"}},
+    {"name": "p_comments_ind", "label": "Include Comments Ind", "type": "LIST", "options": {"values": [{"value": "Y", "label": "Yes"}, {"value": "N", "label": "No"}]}},
+    {"name": "p_default_district_standards_ind", "label": "Default District Standards Ind", "type": "LIST", "options": {"values": [{"value": "Y", "label": "Yes"}, {"value": "N", "label": "No"}, {"value": "B", "label": "Both"}]}},
+    {"name": "p_RDD009_order_by_data", "label": "Order by Data by", "type": "LIST", "required": true, "options": {"values": [{"value": "1", "label": "Group by FSP, Org Unit, Client, Standards Id"}, {"value": "2", "label": "Group by FSP, Client, Org Unit, Standards Id"}, {"value": "3", "label": "Group by Org Unit, FSP, Client, Standards Id"}, {"value": "4", "label": "Group by Org Unit, Client, FSP, Standards Id"}, {"value": "5", "label": "Group by Client, FSP, Org Unit, Standards Id"}, {"value": "6", "label": "Group by Client, Org Unit, FSP, Standards Id"}]}}
+  ]
+}

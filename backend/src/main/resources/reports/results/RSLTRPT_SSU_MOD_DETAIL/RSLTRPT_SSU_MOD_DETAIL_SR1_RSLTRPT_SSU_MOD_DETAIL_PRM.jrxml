@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Parameter subreport of RSLTRPT_SSU_MOD_DETAIL (JCRS RSLTRPT_SSU_MOD_DETAIL_SR1_RSLTRPT_SSU_MOD_DETAIL_PRM.jrxml).
+  The legacy query called RSLTRPT_SSU_MOD_DETAIL_PRM_M
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02628__RSLTRPT_SSU_MOD_DETAIL_PRM_M.sql): 'All' for no org unit or
+  '-1', else the LISTAGG of the effective selected org unit codes, built there with EXECUTE IMMEDIATE on the
+  quoted comma list; here $X{IN} on the pm_org_unit collection passed by the main report. Layout unchanged.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RSLTRPT_SSU_MOD_DETAIL_PRM" language="java" pageWidth="612" pageHeight="792" whenNoDataType="AllSectionsNoDetail" columnWidth="612" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" uuid="95e5fa88-00d4-4bf2-8d19-47532a5ccb9f">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<property name="com.jaspersoft.studio.report.description" value="RSLTRPT_SSU_MOD_DETAIL_SR1_RSLTRPT_SSU_MOD_DETAIL_PRM.jrxml"/>
+	<parameter name="pm_org_unit" class="java.util.Collection" isForPrompting="false"/>
+	<parameter name="P_ORG_UNIT_NO" class="java.lang.String"/>
+	<parameter name="P_CLIENT_NUMBER" class="java.lang.String"/>
+	<parameter name="P_CLIENT_LOCN" class="java.lang.String"/>
+	<parameter name="P_OPENING_ID" class="java.lang.String"/>
+	<parameter name="P_OPEN_CATEGORY" class="java.lang.String"/>
+	<parameter name="P_STATUS" class="java.lang.String"/>
+	<parameter name="P_LICENCE" class="java.lang.String"/>
+	<parameter name="P_CUTTING_PERMIT_ID" class="java.lang.String"/>
+	<parameter name="P_AUDIT_ACTION_CODE" class="java.lang.String"/>
+	<parameter name="P_EVENT_FROM" class="java.lang.String"/>
+	<parameter name="P_EVENT_TO" class="java.lang.String"/>
+	<parameter name="P_USERID" class="java.lang.String"/>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RSLTRPT_SSU_MOD_DETAIL_PRM"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="pm_org_unit_string" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="pm_opening_status_string" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="pm_open_category_string" class="java.lang.String" isForPrompting="false"/>
+	<parameter name="pm_audit_action_code_string" class="java.lang.String" isForPrompting="false"/>
+	<queryString language="sql">
+		<![CDATA[SELECT CASE
+         WHEN TRIM($P{pm_org_unit_string}) IS NULL OR $P{pm_org_unit_string} = '-1' THEN 'All'
+         ELSE (SELECT LISTAGG(org.org_unit_code, ';') WITHIN GROUP (ORDER BY org.org_unit_no)
+                 FROM the.org_unit org
+                WHERE SYSDATE BETWEEN org.effective_date AND org.expiry_date
+                  AND $X{IN, TO_CHAR(org.org_unit_no), pm_org_unit})
+       END AS param_org_unit
+  FROM dual]]>
+	</queryString>
+	<field name="PARAM_ORG_UNIT" class="java.lang.String"/>
+	<title>
+		<band height="73">
+			<staticText>
+				<reportElement x="0" y="0" width="120" height="15" forecolor="#000000" uuid="60376bbc-a0d5-4f95-b314-ea6ecf7e9748"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="11" isBold="true" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Report Parameters:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="25" width="60" height="10" forecolor="#000000" uuid="3c106bb0-d1a3-433a-973e-f0bd210c8726">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Org Unit:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="60" y="25" width="79" height="10" forecolor="#000000" uuid="c0d39c6e-63c5-4bf9-8b6f-c26c562710b4">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PARAM_ORG_UNIT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="0" y="40" width="60" height="10" forecolor="#000000" uuid="b79b6e9b-d87f-4b31-8f12-0c2bf35aaf0e">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Client Number:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="60" y="40" width="79" height="10" forecolor="#000000" uuid="3772eef8-626f-4d3c-8395-f0945941ffee">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_CLIENT_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="145" y="24" width="72" height="10" forecolor="#000000" uuid="70997515-9578-442f-98f1-1440da32eecf">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Opening ID:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="217" y="24" width="76" height="10" forecolor="#000000" uuid="e2b457fa-aacb-45a0-8e1d-dcabfde84644">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_OPENING_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="0" y="55" width="60" height="10" forecolor="#000000" uuid="e17754ce-ff5b-4632-8c4b-7737308b089b">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Location:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="60" y="55" width="79" height="10" forecolor="#000000" uuid="4860619c-3b77-42dd-98a1-333a10a1260c">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_CLIENT_LOCN}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="300" y="24" width="60" height="10" forecolor="#000000" uuid="8524405f-b394-44b3-b0af-3b0549bf9ac3">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[License:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="300" y="40" width="60" height="10" forecolor="#000000" uuid="08b8b768-28be-4426-9997-bfcaabc6c99e">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Cutting Permit:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="440" y="24" width="65" height="10" forecolor="#000000" uuid="5888a64c-9f2f-41a8-8476-2d4c529d8258">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Event:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="505" y="24" width="96" height="10" forecolor="#000000" uuid="923f1749-f945-4b4b-bb37-87c535e314b7">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{pm_audit_action_code_string}!=null && $P{pm_audit_action_code_string}.equalsIgnoreCase( "*" )
+?   "All"
+:   ($P{pm_audit_action_code_string}.equalsIgnoreCase( "" ) ? "All" :$P{pm_audit_action_code_string})]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="440" y="40" width="65" height="10" forecolor="#000000" uuid="aac06daf-d73a-4acd-b4ad-21a3a0a96236">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+					<property name="com.jaspersoft.studio.unit.width" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Event Date Start:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="440" y="55" width="65" height="10" forecolor="#000000" uuid="21e1eaff-e0de-4989-b25d-844307d8383a">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Event Date End:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="145" y="40" width="72" height="10" forecolor="#000000" uuid="4b2242cf-80ee-4c15-bb55-81032660f0da">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Opening Category:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="217" y="40" width="76" height="10" forecolor="#000000" uuid="bfc1c03d-324e-4440-804c-1fe493a5dcd3">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{pm_open_category_string}!=null && $P{pm_open_category_string}.equalsIgnoreCase( "*" )
+?   "All"
+:   ($P{pm_open_category_string}.equalsIgnoreCase( "" ) ? "All" : $P{pm_open_category_string})]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement x="145" y="55" width="72" height="10" forecolor="#000000" uuid="b2da4db3-2405-4103-b785-72a36700aebf">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[Opening Status:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement x="217" y="55" width="76" height="10" forecolor="#000000" uuid="d37ae185-73cc-4d74-b38c-09c3ad224a0a">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{pm_opening_status_string}!=null && $P{pm_opening_status_string}.equalsIgnoreCase( "*" )
+?   "All"
+:   ($P{pm_opening_status_string}.equalsIgnoreCase( "" ) ? "All" : $P{pm_opening_status_string})]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="360" y="24" width="78" height="10" forecolor="#000000" uuid="175c1109-fdbe-473b-829e-536a6b170751">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_LICENCE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement x="360" y="40" width="78" height="10" forecolor="#000000" uuid="e0c2993d-0b2c-40a6-b0c1-9b3134ed0260">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_CUTTING_PERMIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="505" y="40" width="96" height="10" forecolor="#000000" uuid="16828d25-db87-4101-b91a-32301c7875f8">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_EVENT_FROM}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement x="505" y="55" width="96" height="10" forecolor="#000000" uuid="d97ab978-b129-4605-a8f0-22ef9f6a36a0">
+					<property name="com.jaspersoft.studio.unit.height" value="px"/>
+				</reportElement>
+				<textElement>
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$P{P_EVENT_TO}]]></textFieldExpression>
+			</textField>
+		</band>
+	</title>
+</jasperReport>

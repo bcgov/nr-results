@@ -29,7 +29,8 @@ import { useCodeList } from '@/hooks/useCodeList';
 import { extCodeDescription, isCurrent, type CodeEntry } from '@/services/codeLists';
 import {
   getOpeningInquiry,
-  getSummaryReportUrl,
+  getSummaryReport,
+  SUMMARY_REPORT_ID,
   retireOpening,
   saveOpeningInquiry,
   type InquiryEdit,
@@ -37,6 +38,8 @@ import {
   type UiMessage,
 } from '@/services/openingInquiry';
 import type { Tombstone } from '@/services/openingTombstone';
+import { hasReport } from '@/services/reports';
+import { triggerBrowserDownload } from '@/utils/download';
 
 import DeleteOpeningButton from './DeleteOpeningButton';
 import {
@@ -239,15 +242,30 @@ const OpeningInquiryScreen: FC = () => {
     }
   };
 
+  // The Opening Summary report runs in the API now (docs/reports.md). Until its port
+  // (opening_summary_4) is in the report catalog, the button stays hidden.
+  const [summaryAvailable, setSummaryAvailable] = useState(false);
+  const [summaryBusy, setSummaryBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void hasReport(SUMMARY_REPORT_ID).then((has) => {
+      if (live) setSummaryAvailable(has);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
   const summaryReport = async () => {
     if (openingId === null) return;
+    setSummaryBusy(true);
     try {
-      const url = await getSummaryReportUrl(openingId);
-      if (url) window.open(url, '_blank', 'noopener');
-      else
-        setFailure(new Error('The Opening Summary report is not configured for this environment.'));
+      const file = await getSummaryReport(openingId);
+      triggerBrowserDownload(file.blob, file.filename);
     } catch (e) {
       setFailure(e instanceof Error ? e : new Error('The summary report is not available.'));
+    } finally {
+      setSummaryBusy(false);
     }
   };
 
@@ -272,9 +290,14 @@ const OpeningInquiryScreen: FC = () => {
       <div className="results-section__header">
         <h2 className="results-section__title">Opening Inquiry</h2>
         <div className="results-section__actions">
-          {can(SUMMARY_REPORT) && (
-            <Button kind="ghost" size="sm" onClick={() => void summaryReport()}>
-              Opening Summary Report
+          {can(SUMMARY_REPORT) && summaryAvailable && (
+            <Button
+              kind="ghost"
+              size="sm"
+              disabled={summaryBusy}
+              onClick={() => void summaryReport()}
+            >
+              {summaryBusy ? 'Running report…' : 'Opening Summary Report'}
             </Button>
           )}
           {data.frpaAppInd === 'Y' && (

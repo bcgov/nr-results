@@ -58,11 +58,11 @@ class S3ObjectStoreTest {
   }
 
   @Test
-  void keysFollowLegacyAndSubmissionConventions() {
+  void keysFollowLegacyConventionAndNamesAreSanitised() {
     String guid = ObjectKeys.newLegacyGuid();
     assertThat(ObjectKeys.isLegacyGuid(guid)).isTrue();
     assertThat(guid).hasSize(32).isUpperCase();
-    assertThat(ObjectKeys.submission(42, "../../etc/passwd")).isEqualTo("submissions/42/passwd");
-    assertThat(ObjectKeys.submission(42, "  ")).isEqualTo("submissions/42/file");
+    assertThat(ObjectKeys.safeName("../../etc/passwd")).isEqualTo("passwd");
+    assertThat(ObjectKeys.safeName("  ")).isEqualTo("file");
   }
 }

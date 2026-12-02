@@ -1,9 +1,10 @@
 # RESULTS — Reporting Silviculture Updates and Land Status Tracking System
 
 The modernized RESULTS application. It replaces the legacy RESULTS web app (`nr-results`,
-Struts/WebADE) and its ESF submission service (`nr-resultsvc`): licensees and ministry staff
-record openings, stocking standards, silviculture activities, forest cover and milestones, and
-submit RESULTS data files through the UI instead of ESF.
+Struts/WebADE): licensees and ministry staff record openings, stocking standards, silviculture
+activities, forest cover and milestones. RESULTS XML data files are still submitted through ESF
+and processed by its `nr-resultsvc` agents (business decision, December 2026); the app's Data
+Submission menu links to ESF (`VITE_ESF_URL`).
 
 The application must behave like legacy RESULTS. The legacy behaviour is specified in
 [`docs/legacy/`](docs/legacy), and the plan, decisions and porting order are in
@@ -21,7 +22,7 @@ served by Caddy + Coraza       Keycloak         stateless resource server       
 - **Frontend** (`frontend/`): React 19, TypeScript (strict), Carbon with the BC Gov theme,
   oidc-client-ts against BC Gov SSO (IDIR - MFA and BCeID Business). Same shell, session handling
   and design system as `nr-fsp-new` (FSPTS).
-- **Backend** (`backend/`): Spring Boot 3.5, OAuth2 resource server, `NamedParameterJdbcTemplate`
+- **Backend** (`backend/`): Spring Boot 4.1 (Tomcat, Jackson 3), OAuth2 resource server, `NamedParameterJdbcTemplate`
   straight against the `THE` tables. The legacy PL/SQL packages are **not** called; their logic is
   re-implemented from [`docs/legacy/plsql-catalog.md`](docs/legacy/plsql-catalog.md).
 - **Authorization** mirrors legacy WebADE: FAM roles with the legacy role names, and every screen
@@ -62,6 +63,7 @@ Natively: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` an
 | [docs/legacy/esf-submissions.md](docs/legacy/esf-submissions.md) | ESF submission rules and XML-to-table mapping |
 | [docs/reference/fspts-architecture.md](docs/reference/fspts-architecture.md) | The FSPTS blueprint |
 | [docs/reference/object-storage.md](docs/reference/object-storage.md) | Object storage |
+| [docs/reports.md](docs/reports.md) | Reports (in-process JasperReports replacing JCRS) |
 | [AGENTS.md](AGENTS.md) | Repository facts for automated assistants |
 
 ## License

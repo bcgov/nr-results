@@ -1,0 +1,350 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 subreport Opening_Summary_FORHTH_07 (opening_summary_4_files/Opening_Summary_FORHTH_07.jrxml.data), ported for the
+  in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_FORHTH_JR} cursor is rewritten as plain SQL (nr-mof-db
+  scripts/THE/PROCEDURES/V7.02521__RSLTRPT_OPENING_SUM_FORHTH_JR.sql; inlined helpers are listed in the query comment). Groovy expressions converted to Java;
+  layout unchanged. Parameter: p_opening_id (String) from opening_summary_4.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_FORHTH_07" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="792" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_FORHTH_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02521__RSLTRPT_OPENING_SUM_FORHTH_JR.sql) as plain SQL.
+   RSLTRPT_GET_CODE_DESCR (FUNCTIONS/V10.01550: CODE_LIST_TABLE lookup, NULL unless exactly one row) inlined. */
+SELECT FHR1.OBSERVATION_DATE AS OBSERVATION_DATE,
+       SSU.STANDARDS_UNIT_ID AS STANDARDS_UNIT_ID,
+       FHR1.OPENING_ID AS OPENING_ID,
+       FHR1.FORHEALTH_RSLT_ID AS FORHEALTH_RSLT_ID,
+       FC1.STOCKING_STANDARD_UNIT_ID AS STOCKING_STANDARD_UNIT_ID,
+       FC1.SILV_POLYGON_NO AS SILV_POLYGON_NO,
+       FC1.SILV_POLYGON_AREA AS SILV_POLYGON_AREA,
+       FC1.SILV_POLYGON_NET_AREA AS SILV_POLYGON_NET_AREA,
+       FC1.REFERENCE_YEAR AS REFERENCE_YEAR,
+       FC1.STOCKING_CLASS_CODE AS STOCKING_CLASS_CODE,
+       FC1.STOCKING_STATUS_CODE AS STOCKING_STATUS_CODE,
+       FC1.STOCKING_TYPE_CODE AS STOCKING_TYPE_CODE,
+       FHR1.INCIDENCE_PCT AS INCIDENCE_PCT,
+       FHR1.INCIDENCE_AREA AS INCIDENCE_AREA,
+       FHR1.REVISION_COUNT AS REVISION_COUNT,
+       FCL.FOREST_COVER_LAYER_CODE AS FOREST_COVER_LAYER_CODE,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT
+         WHERE CLT.COLUMN_NAME = 'FOR_COVER_LAYER_CD' AND CLT.CODE_ARGUMENT = FCL.FOREST_COVER_LAYER_CODE) AS LAYER_DESC,
+       FHR1.SILV_DAMAGE_AGENT_CODE AS PEST_SPECIES_CD,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT
+         WHERE CLT.COLUMN_NAME = 'PEST_SPECIES_CODE' AND CLT.CODE_ARGUMENT = FHR1.SILV_DAMAGE_AGENT_CODE) AS PEST_SPECIES_DESC,
+       FHR1.FOREST_COVER_ID AS FOREST_COVER_ID,
+       FHR1.FOREST_COVER_LAYER_ID AS FOREST_COVER_LAYER_ID
+  FROM THE.FOREST_COVER FC1,
+       THE.FOREST_COVER_LAYER FCL,
+       THE.STOCKING_STANDARD_UNIT SSU,
+       THE.FORHEALTH_RSLT FHR1
+ WHERE FC1.OPENING_ID = TO_NUMBER($P{p_opening_id})
+   AND FC1.FOREST_COVER_ID = FCL.FOREST_COVER_ID
+   AND FC1.STOCKING_STANDARD_UNIT_ID = SSU.STOCKING_STANDARD_UNIT_ID(+)
+   AND FCL.FOREST_COVER_ID = FHR1.FOREST_COVER_ID
+   AND FCL.FOREST_COVER_LAYER_ID = FHR1.FOREST_COVER_LAYER_ID
+UNION
+SELECT FHR2.OBSERVATION_DATE,
+       SSU.STANDARDS_UNIT_ID,
+       FHR2.OPENING_ID,
+       FHR2.FORHEALTH_RSLT_ID,
+       FC2.STOCKING_STANDARD_UNIT_ID,
+       FC2.SILV_POLYGON_NO,
+       FC2.SILV_POLYGON_AREA,
+       FC2.SILV_POLYGON_NET_AREA,
+       FC2.REFERENCE_YEAR,
+       FC2.STOCKING_CLASS_CODE,
+       FC2.STOCKING_STATUS_CODE,
+       FC2.STOCKING_TYPE_CODE,
+       FHR2.INCIDENCE_PCT,
+       FHR2.INCIDENCE_AREA,
+       FHR2.REVISION_COUNT,
+       NULL,
+       NULL,
+       FHR2.SILV_DAMAGE_AGENT_CODE,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT
+         WHERE CLT.COLUMN_NAME = 'PEST_SPECIES_CODE' AND CLT.CODE_ARGUMENT = FHR2.SILV_DAMAGE_AGENT_CODE),
+       FHR2.FOREST_COVER_ID,
+       FHR2.FOREST_COVER_LAYER_ID
+  FROM THE.FOREST_COVER FC2,
+       THE.STOCKING_STANDARD_UNIT SSU,
+       THE.FORHEALTH_RSLT FHR2
+ WHERE FC2.OPENING_ID = TO_NUMBER($P{p_opening_id})
+   AND FC2.STOCKING_STANDARD_UNIT_ID = SSU.STOCKING_STANDARD_UNIT_ID(+)
+   AND FC2.FOREST_COVER_ID = FHR2.FOREST_COVER_ID
+   AND FHR2.FOREST_COVER_LAYER_ID IS NULL
+UNION
+SELECT FHR3.OBSERVATION_DATE,
+       NULL,
+       FHR3.OPENING_ID,
+       FHR3.FORHEALTH_RSLT_ID,
+       TO_NUMBER(NULL),
+       NULL,
+       TO_NUMBER(NULL),
+       TO_NUMBER(NULL),
+       TO_NUMBER(NULL),
+       NULL,
+       NULL,
+       NULL,
+       FHR3.INCIDENCE_PCT,
+       FHR3.INCIDENCE_AREA,
+       FHR3.REVISION_COUNT,
+       NULL,
+       NULL,
+       FHR3.SILV_DAMAGE_AGENT_CODE,
+       (SELECT CASE WHEN COUNT(*) = 1 THEN MAX(CLT.EXPANDED_RESULT) END FROM THE.CODE_LIST_TABLE CLT
+         WHERE CLT.COLUMN_NAME = 'PEST_SPECIES_CODE' AND CLT.CODE_ARGUMENT = FHR3.SILV_DAMAGE_AGENT_CODE),
+       FHR3.FOREST_COVER_ID,
+       FHR3.FOREST_COVER_LAYER_ID
+  FROM THE.FORHEALTH_RSLT FHR3
+ WHERE FHR3.OPENING_ID = TO_NUMBER($P{p_opening_id})
+   AND FHR3.FOREST_COVER_ID IS NULL
+   AND FHR3.FOREST_COVER_LAYER_ID IS NULL
+ ORDER BY 1, 6, 21, 2]]>
+	</queryString>
+	<field name="OBSERVATION_DATE" class="java.lang.String"/>
+	<field name="STANDARDS_UNIT_ID" class="java.lang.String"/>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="FORHEALTH_RSLT_ID" class="java.lang.String"/>
+	<field name="STOCKING_STANDARD_UNIT_ID" class="java.lang.String"/>
+	<field name="SILV_POLYGON_NO" class="java.lang.String"/>
+	<field name="SILV_POLYGON_AREA" class="java.lang.String"/>
+	<field name="SILV_POLYGON_NET_AREA" class="java.lang.String"/>
+	<field name="REFERENCE_YEAR" class="java.lang.String"/>
+	<field name="STOCKING_CLASS_CODE" class="java.lang.String"/>
+	<field name="STOCKING_STATUS_CODE" class="java.lang.String"/>
+	<field name="STOCKING_TYPE_CODE" class="java.lang.String"/>
+	<field name="INCIDENCE_PCT" class="java.lang.String"/>
+	<field name="INCIDENCE_AREA" class="java.lang.String"/>
+	<field name="REVISION_COUNT" class="java.lang.String"/>
+	<field name="FOREST_COVER_LAYER_CODE" class="java.lang.String"/>
+	<field name="LAYER_DESC" class="java.lang.String"/>
+	<field name="PEST_SPECIES_CD" class="java.lang.String"/>
+	<field name="PEST_SPECIES_DESC" class="java.lang.String"/>
+	<field name="FOREST_COVER_ID" class="java.lang.String"/>
+	<field name="FOREST_COVER_LAYER_ID" class="java.lang.String"/>
+	<columnHeader>
+		<band height="60" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="248130df-8958-420c-8604-aaf9dcd8bd3c" x="0" y="0" width="146" height="20"/>
+				<textElement>
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Forest Health Observations]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="89588266-2b39-4a99-9e07-5cf32f76d7e2" x="0" y="39" width="21" height="21"/>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[SU]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="7936a8e8-361d-4db0-88f8-bdc7f12a6359" x="24" y="39" width="19" height="21"/>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[No]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="548993c3-efef-4cfa-b180-860fe8f24347" x="46" y="39" width="60" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Status]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="027edea8-91e1-4db5-9db9-6894753567e4" x="108" y="39" width="40" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Type]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="b6fdf467-c00b-4f21-9c75-8471a2051918" x="151" y="39" width="53" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Class]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="18f0f2af-0b9e-402d-bfbd-3c2cede29a68" x="207" y="39" width="40" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Reference
+Year]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="ec496bf0-a2ab-4002-9dd6-180bd132b73c" x="250" y="39" width="48" height="21"/>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Observation
+Date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8ce752d1-e91c-4cb6-932a-f10903eaf0d8" x="301" y="39" width="56" height="21"/>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Area]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d6e0faec-46b8-41cd-b4e4-57c5bc89f2dd" x="360" y="39" width="100" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Layer]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="bc50853c-5b1a-48fc-902d-8e5663f4bdd3" x="463" y="39" width="129" height="21"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Damage
+Agent]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="83865932-9dea-46c6-93e5-18e56740df8e" x="595" y="39" width="24" height="21"/>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[%
+Incid]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="15a2cdab-5356-41f5-9b79-db4b8d4486d1" x="622" y="39" width="50" height="21"/>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Incidence
+Area (ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="270f5830-4d45-4f04-a475-08cfd202118f" x="43" y="22" width="161" height="14"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Stocking]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="5d09a669-7365-4a06-bae5-e69f0628b658" x="301" y="22" width="159" height="14"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Polygon]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="22" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="edd13961-c7b6-435e-a25b-80fb208115ef" x="0" y="0" width="21" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STANDARDS_UNIT_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e257bf97-293d-4764-ac21-96efff2f7da9" x="24" y="0" width="19" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_POLYGON_NO}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="7ea23eac-0a54-4258-acc2-b2dbdefe36f0" x="46" y="0" width="60" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STOCKING_STATUS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="130d74f2-d7a2-4790-9ac2-61ced61d794b" x="108" y="0" width="40" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STOCKING_TYPE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="021ad984-fbca-45d9-9bb1-86c2e5cb947d" x="151" y="0" width="53" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STOCKING_CLASS_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9138048b-d7d2-42d7-a558-f68b7a2ed9a8" x="207" y="0" width="40" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{REFERENCE_YEAR}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="6dc9c8d5-1962-4e00-80a8-b39f5ba03bfa" x="250" y="0" width="48" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBSERVATION_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d15b6bc5-89b3-454c-921a-2cc5b29c07ba" x="301" y="0" width="56" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_POLYGON_AREA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a7da5a09-59ab-47c3-bf5a-816221b633c2" x="360" y="0" width="17" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FOREST_COVER_LAYER_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a81fbf39-8962-4224-976d-7d8443a3ec5e" x="380" y="0" width="80" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LAYER_DESC}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="41b41f0f-8d96-4faa-af9a-03f7252f0b13" x="463" y="0" width="26" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PEST_SPECIES_CD}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="8a5866b1-6393-4318-baca-d8650ec2946d" x="492" y="0" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PEST_SPECIES_DESC}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="8ddecf83-ec30-46af-8ff3-eca57bc66ba1" x="595" y="0" width="24" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{INCIDENCE_PCT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="7bab233f-f643-4b75-b350-3662ff7775c3" x="622" y="0" width="50" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{INCIDENCE_AREA}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

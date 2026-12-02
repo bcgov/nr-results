@@ -6,12 +6,10 @@
     gap: 0.5rem;
   }
 
-  &__table-wrap {
-    overflow-x: auto;
-  }
-
-  .reports__location {
-    overflow-wrap: anywhere;
-    font-family: var(--cds-code-01-font-family, monospace);
+  // The report titles are buttons (pick a report); let long legacy titles wrap.
+  .cds--btn--ghost {
+    text-align: start;
+    white-space: normal;
+    height: auto;
   }
 }

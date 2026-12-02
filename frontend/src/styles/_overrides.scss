@@ -695,60 +695,6 @@ Light → dark token map (light values intentionally left in the page SCSS):
   }
 }
 
-/* ------------------ Dark-mode XML submission page -------------------
-The whole Data Submission screen (XmlSubmissionPage.scss) is built on its
-own fixed-LIGHT `--fds-*` tokens defined on the `.results-submit` root, so in
-dark mode it stayed a light page in a dark app. Re-point the ENTIRE token
-set at Carbon dark equivalents under g100 so every surface — gray backdrop,
-white header band, cards, dropzone, notifications, stepper, buttons,
-tables, confirmation — flips and stays consistent with the rest of the app.
-Light mode is untouched (this whole block is g100-scoped). A handful of
-surfaces hard-code a light value instead of reading a token; override those
-explicitly at the end.
---------------------------------------------------------------------- */
-:root[data-carbon-theme='g100'] .results-submit {
-  // Neutrals / layers
-  --fds-background:     var(--cds-background);
-  --fds-layer-01:       var(--cds-layer-01);
-  --fds-text-primary:   var(--cds-text-primary);
-  --fds-text-secondary: var(--cds-text-secondary);
-  --fds-border-subtle:  var(--cds-border-subtle-01);
-  --fds-border-strong:  var(--cds-border-strong-01);
-
-  // Interactive blue (primary/ghost buttons, links, stepper dots, dnd label)
-  --fds-interactive:       var(--cds-interactive);
-  --fds-interactive-hover: var(--cds-link-primary);
-  --fds-interactive-light: var(--cds-layer-hover-01);
-
-  // Status colours. Kept dark-theme bright because they're used well beyond
-  // the alert box — the invalid-file chip's border, for instance.
-  --fds-support-error:        var(--cds-support-error);
-  --fds-support-success:      var(--cds-support-success);
-
-  // The notification tints and their borders are deliberately NOT re-pointed
-  // here. The page defines them on .results-submit as the BC Gov pastels
-  // (#fff0f1 / #defbe6 / #c2e0ff and matching borders), and those are wanted
-  // in both themes — same call as the Carbon banners above. Leaving them
-  // alone means the light values simply carry through, with no second copy of
-  // the hexes to drift. The ink on top is corrected in the .notif block that
-  // follows this one.
-
-  // Tables
-  --fds-table-header: var(--cds-layer-accent-01);
-  --fds-table-zebra:  var(--results-zebra-stripe);
-
-  // Surfaces that hard-code a light value instead of reading a token:
-  .vtable tbody tr:nth-child(odd) td {
-    background: var(--cds-layer-01);
-  }
-  .file-chip--error {
-    background: var(--cds-layer-01);
-  }
-  .submit-overlay {
-    background: rgba(22, 22, 22, 0.72);
-  }
-}
-
 /* ---------------------------------------------------------------
 Tertiary (outline) buttons — hover wash.
 
@@ -1021,12 +967,7 @@ Deliberately NOT included:
     background: var(--cds-layer-hover-01);
   }
 
-  // The drop-zone label and the "Download issues (.csv)" link are the two
-  // action links on the Data Submission page — one rule so they can't drift
-  // apart the way they had (the download link carried an inline #005cb8 that
-  // no stylesheet could reach).
-  .ddfi__zone-label,
-  .results-submit .vtable-download {
+  .ddfi__zone-label {
     color: var(--cds-link-primary);
   }
 
@@ -1235,38 +1176,6 @@ background is, in either theme.
   .cds--data-table tbody tr:nth-child(even) td {
     background-color: transparent;
   }
-}
-
-/* ---------------------------------------------------------------
-Dark mode: Data Submission alert box (.notif).
-
-This one is not a Carbon notification — XmlSubmissionPage builds its own
-`.notif--error / --info / --success` div off the page's --fds-* tokens. Its
-tints now carry through from light mode (see the .results-submit block above), but
-its text and icon still read tokens that flip:
-
-  • .notif__title / .notif__msg use --fds-text-primary, which resolves to
-    --cds-text-primary — #f4f4f4 under g100, so the wording disappeared into
-    the pale panel while the panel itself looked right.
-  • the icon uses --fds-support-error / --fds-interactive, whose dark variants
-    are the brighter pair.
-
-Both are corrected on the alert only, so the surrounding page keeps its dark
-treatment — the same status tokens still paint the invalid-file chip's border
-elsewhere on the screen, and those belong bright.
-
---cds-*-inverse is the light-theme pair under g100 (text-inverse #161616,
-support-error-inverse #da1e28 — exactly what .results-submit names in light mode),
-so this matches without repeating the literals.
---------------------------------------------------------------- */
-:root[data-carbon-theme='g100'] .results-submit .notif,
-.cds--g100 .results-submit .notif {
-  --fds-text-primary: var(--cds-text-inverse);
-  --fds-text-secondary: var(--cds-text-inverse);
-  --fds-support-error: var(--cds-support-error-inverse);
-  --fds-support-success: var(--cds-support-success-inverse);
-  --fds-interactive: var(--cds-support-info-inverse);
-  color: var(--cds-text-inverse);
 }
 
 /* ---------------------------------------------------------------

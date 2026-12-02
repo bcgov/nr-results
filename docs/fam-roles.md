@@ -22,7 +22,7 @@ The name must match exactly. Trim the description if FAM limits its length.
 | 2 | `RESULTS_APPROVAL` | District approver / district manager. Approves or rejects amendments, standards proposals, amalgamations and s.108 relief applications; deletes and retires openings; maintains district options, for their own org unit. Includes all Declaration permissions. |
 | 3 | `RESULTS_PREVIEW` | District pre-approver. Pre-Approves / Not Approves inbox items and adds preview comments for approvers. Must be granted with another RESULTS role (e.g. Update or Declaration) to open the inbox. |
 | 4 | `RESULTS_DECLARATION` | Forest professional (licensee or ministry). Declares and undeclares milestones and manages s.108 attachments. Includes all Update permissions. |
-| 5 | `RESULTS_UPDATE` | Data entry (licensee or district). Creates and updates openings, tenures, stocking standards and amendments, activities, disturbances, forest cover, comments and attachments, annual silviculture, amalgamation submissions, standards proposals and treatment regimes, and uploads RESULTS XML submissions. |
+| 5 | `RESULTS_UPDATE` | Data entry (licensee or district). Creates and updates openings, tenures, stocking standards and amendments, activities, disturbances, forest cover, comments and attachments, annual silviculture, amalgamation submissions, standards proposals and treatment regimes. (RESULTS XML submissions go through ESF, which checks the user's WebADE roles.) |
 | 6 | `RESULTS_REPORTING` | Reporting user. Read-only access to searches, openings, the inbox, event tracking and reports, plus the client and treatment-regime lookups. |
 | 7 | `RESULTS_VIEW_ONLY` | Read-only access to RESULTS searches, openings, the inbox, data submissions, standards, event tracking and reports. Cannot change anything. |
 | 8 | `RESULTS_PROJECT_UPDATE` | Silviculture project manager. Creates and maintains projects, project units and unit bid prices (screens 520, 521, 525), and sets the project id on activities. |
@@ -108,9 +108,9 @@ alongside a main role.
 
 ## 5. Open points
 
-- **Region scope is partial.** The app reads `_REGION-` only when checking XML uploads (`XmlGrant`); on every other
-  screen a region-scoped user behaves as an unscoped HQ user. If the WebADE export shows region-level users who need
-  region rights on screens, that is a code change.
+- **Region scope is not used.** The only reader of `_REGION-` was the XML upload check (`XmlGrant`), removed with the
+  upload (December 2026: ESF stays); on every screen a region-scoped user behaves as an unscoped HQ user. If the
+  WebADE export shows region-level users who need region rights on screens, that is a code change.
 - **The licensee column follows legacy's pattern; the code doesn't enforce it.** Confirm the real role-by-organisation
   combinations from the WebADE export. The app would accept a licensee holding Approval or Preview, but legacy gives
   no sign of it.

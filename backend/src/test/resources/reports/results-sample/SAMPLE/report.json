@@ -1,0 +1,20 @@
+{
+  "id": "SAMPLE",
+  "title": "Engine sample - not a legacy report",
+  "group": "Test",
+  "formats": ["PDF", "CSV"],
+  "main": "SAMPLE.jrxml",
+  "subreports": ["SAMPLE_SUB.jrxml"],
+  "legacyLocation": "(none: unit-test fixture for the report engine)",
+  "prompts": [
+    {"name": "P_TITLE", "label": "Title", "type": "TEXT", "required": true},
+    {"name": "P_ROWS", "label": "Rows", "type": "LIST", "multi": true, "required": false,
+     "options": {"sql": "SELECT X AS row_value, 'Row ' || X AS row_label FROM SYSTEM_RANGE(1, 5) ORDER BY 1"}},
+    {"name": "P_OP", "label": "Row Operator", "type": "OPERATOR", "required": true, "default": ">="},
+    {"name": "P_MIN", "label": "Row Number", "type": "NUMBER", "required": false, "default": "1"},
+    {"name": "P_AS_OF", "label": "As Of Date (YYYY-MM-DD)", "type": "DATE", "required": false},
+    {"name": "P_COMMENTS", "label": "Include Comments Ind", "type": "LIST", "required": true, "default": "N",
+     "options": {"values": [{"value": "Y", "label": "Yes"}, {"value": "N", "label": "No"}]}},
+    {"name": "P_FLAG", "label": "Flag", "type": "BOOLEAN", "required": false}
+  ]
+}

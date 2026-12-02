@@ -1,0 +1,419 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4_files/Opening_Summary_Mltenr_01.jrxml (subreport of opening_summary_4,
+  RLSTCore01-Opening Details_Report), ported for the in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_LNDSTT_JR}
+  cursor is rewritten as plain SQL (nr-mof-db scripts/THE/PROCEDURES/V7.02522__RSLTRPT_OPENING_SUM_LNDSTT_JR.sql), helper functions inlined
+  (see the query comment). language groovy -> java; layout unchanged.
+  Groovy -> Java: the LS_* area fields and the *_TOTAL variables are java.math.BigDecimal summed with add() (Groovy
+  added the java.lang.Number fields numerically; the summed OPENING_LAND_STATUS columns are NOT NULL).
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_Mltenr_01" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="792" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_LNDSTT_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02522__RSLTRPT_OPENING_SUM_LNDSTT_JR.sql) as plain
+   SQL; RSLTRPT_GET_STCK_MLSTN_MET_IND (FUNCTIONS/V10.01599: 'N' when an SU milestone of the type is undeclared, else 'Y') inlined. */
+SELECT OP.OPENING_ID AS OPENING_ID,
+       (SELECT CASE WHEN COUNT(*) > 0 THEN 'N' ELSE 'Y' END FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SMS
+        WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SMS.STOCKING_STANDARD_UNIT_ID
+        AND SMS.SILV_MILESTONE_TYPE_CODE = 'PH' AND SMS.DECLARED_DATE IS NULL) AS POST_HARVEST_OBLIGATNS_MET_IND,
+       (SELECT CASE WHEN COUNT(*) > 0 THEN 'N' ELSE 'Y' END FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SMS
+        WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SMS.STOCKING_STANDARD_UNIT_ID
+        AND SMS.SILV_MILESTONE_TYPE_CODE = 'RG' AND SMS.DECLARED_DATE IS NULL) AS POST_REGEN_OBLIGATIONS_MET_IND,
+       (SELECT CASE WHEN COUNT(*) > 0 THEN 'N' ELSE 'Y' END FROM THE.STOCKING_STANDARD_UNIT SSU, THE.STOCKING_MILESTONE SMS
+        WHERE SSU.OPENING_ID = OP.OPENING_ID AND SSU.STOCKING_STANDARD_UNIT_ID = SMS.STOCKING_STANDARD_UNIT_ID
+        AND SMS.SILV_MILESTONE_TYPE_CODE = 'FG' AND SMS.DECLARED_DATE IS NULL) AS POST_FREEGROW_OBLIGATN_MET_IND,
+       LS.OPENING_LAND_STATUS_DATE AS OPENING_LAND_STATUS_DATE,
+       LS.NP_UNN_AREA AS LS_NP_UNN_AREA,
+       LS.NP_NAT_AREA AS LS_NAT_AREA,
+       LS.NP_FOR_AREA AS LS_FOR_AREA,
+       LS.NSR_NPL_AREA AS LS_NSR_NPL_AREA,
+       LS.NSR_PL_AREA AS LS_NSR_PL_AREA,
+       LS.NSR_NAT_AREA AS LS_NSR_NAT_AREA,
+       LS.SR_ART_AREA AS LS_SR_ART_AREA,
+       LS.SR_NAT_AREA AS LS_SR_NAT_AREA,
+       LS.MAT_AREA AS LS_MAT_AREA,
+       LS.NC_BR_AREA AS LS_NC_BR_AREA,
+       LS.FG_NORM_AREA AS LS_FG_NORM_AREA
+FROM THE.OPENING_LAND_STATUS LS,
+     THE.OPENING OP
+WHERE LS.OPENING_ID = OP.OPENING_ID
+AND OP.OPENING_ID = TO_NUMBER($P{p_opening_id})
+ORDER BY OP.OPENING_ID, LS.OPENING_LAND_STATUS_DATE DESC]]>
+	</queryString>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="POST_HARVEST_OBLIGATNS_MET_IND" class="java.lang.String"/>
+	<field name="POST_REGEN_OBLIGATIONS_MET_IND" class="java.lang.String"/>
+	<field name="POST_FREEGROW_OBLIGATN_MET_IND" class="java.lang.String"/>
+	<field name="OPENING_LAND_STATUS_DATE" class="java.lang.String"/>
+	<field name="LS_NP_UNN_AREA" class="java.math.BigDecimal"/>
+	<field name="LS_NAT_AREA" class="java.math.BigDecimal"/>
+	<field name="LS_FOR_AREA" class="java.math.BigDecimal"/>
+	<field name="LS_NSR_NPL_AREA" class="java.math.BigDecimal"/>
+	<field name="LS_NSR_PL_AREA" class="java.math.BigDecimal"/>
+	<field name="LS_NSR_NAT_AREA" class="java.math.BigDecimal"/>
+	<field name="LS_SR_ART_AREA" class="java.math.BigDecimal"/>
+	<field name="LS_SR_NAT_AREA" class="java.math.BigDecimal"/>
+	<field name="LS_MAT_AREA" class="java.math.BigDecimal"/>
+	<field name="LS_NC_BR_AREA" class="java.math.BigDecimal"/>
+	<field name="LS_FG_NORM_AREA" class="java.math.BigDecimal"/>
+	<variable name="NP_TOTAL" class="java.math.BigDecimal">
+		<variableExpression><![CDATA[$F{LS_NP_UNN_AREA}.add($F{LS_NAT_AREA}).add($F{LS_FOR_AREA})]]></variableExpression>
+	</variable>
+	<variable name="NSR_TOTAL" class="java.math.BigDecimal">
+		<variableExpression><![CDATA[$F{LS_NSR_NPL_AREA}.add($F{LS_NSR_PL_AREA}).add($F{LS_NSR_NAT_AREA})]]></variableExpression>
+	</variable>
+	<variable name="IMM_TOTAL" class="java.math.BigDecimal">
+		<variableExpression><![CDATA[$F{LS_SR_ART_AREA}.add($F{LS_SR_NAT_AREA})]]></variableExpression>
+	</variable>
+	<variable name="OTHER_TOTAL" class="java.math.BigDecimal">
+		<variableExpression><![CDATA[$F{LS_MAT_AREA}.add($F{LS_NC_BR_AREA})]]></variableExpression>
+	</variable>
+	<variable name="ALL_TOTAL" class="java.math.BigDecimal">
+		<variableExpression><![CDATA[$V{NP_TOTAL}.add($V{NSR_TOTAL}).add($V{IMM_TOTAL}).add($V{OTHER_TOTAL})]]></variableExpression>
+	</variable>
+	<pageHeader>
+		<band height="80" splitType="Stretch">
+			<staticText>
+				<reportElement x="0" y="0" width="100" height="20" uuid="e90563bc-0285-402d-b36d-4c0b8c4e5171"/>
+				<textElement>
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Land Status]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="20" width="229" height="20" uuid="5e3eb4ff-61fd-4479-8a28-1f21c2aba2f7"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[All Post Harvest Obligations declared and met on Opening:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="40" width="229" height="20" uuid="8e3ae881-8a82-40a3-847d-9cb199ef3ba3"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[All Regeneration Obligations declared and met on Opening:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="0" y="60" width="229" height="20" uuid="16562f6a-5c65-4ea5-be83-e5d2276d7cb5"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[All Fre Growing Obligations declared and met on Opening:]]></text>
+			</staticText>
+			<textField>
+				<reportElement x="229" y="20" width="28" height="20" uuid="5e845a76-9b7a-4820-83a3-8566a2ff313a"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{POST_HARVEST_OBLIGATNS_MET_IND}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="229" y="40" width="28" height="20" uuid="0175a685-8080-4ab5-9275-f2813435469a"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{POST_REGEN_OBLIGATIONS_MET_IND}]]></textFieldExpression>
+			</textField>
+			<textField>
+				<reportElement x="229" y="60" width="28" height="20" uuid="27d3d90a-a269-4e40-9641-e67e6d3aaffb"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{POST_FREEGROW_OBLIGATN_MET_IND}]]></textFieldExpression>
+			</textField>
+		</band>
+	</pageHeader>
+	<columnHeader>
+		<band height="24" splitType="Stretch">
+			<staticText>
+				<reportElement x="48" y="13" width="35" height="11" uuid="028360eb-9552-4728-b47e-9bddf2a1a4db"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[UNN]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="86" y="13" width="35" height="11" uuid="7dc293e3-f5bf-41ce-8035-29d4241aa771"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[NAT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="200" y="13" width="35" height="11" uuid="90beebf4-6b52-4892-98de-7ed0ded8e87a"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[NPL]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="162" y="13" width="35" height="11" uuid="74661a71-5b41-428d-a3b5-b05a04113bb8"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Total]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="1" y="3" width="44" height="21" uuid="dc0c51e9-75f9-4c26-8cdf-5a5b4113c899"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Status
+Date]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="124" y="13" width="35" height="11" uuid="2fd9afed-1e57-45ff-8628-2f59f407ab4e"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[FOR]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="238" y="13" width="35" height="11" uuid="4238b40c-875b-4a8f-8c13-0200daad6914"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[PL]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="276" y="13" width="35" height="11" uuid="02eaaeaa-22dd-413e-b3f3-7f762675c3fa"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[NAT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="390" y="13" width="35" height="11" uuid="13c45f53-caca-4f7c-9415-26014825cafd"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[NAT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="314" y="13" width="35" height="11" uuid="7942f8c0-cd99-4023-bcf6-cb9f7d5ce825"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Total]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="352" y="13" width="35" height="11" uuid="dcb38a99-7c66-4f6a-9694-3558a9511a61"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[ART]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="428" y="13" width="35" height="11" uuid="58902968-a9ea-43a9-8aff-ac4ca7f5e842"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Total]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="466" y="13" width="35" height="11" uuid="899c8804-8dc0-4c8a-9b79-1335a167d281"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[MAT]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="504" y="13" width="35" height="11" uuid="dbceae39-d06f-4bdc-9afd-7ea36f0dbc35"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[NCBR]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="542" y="13" width="35" height="11" uuid="fe8f2676-efa0-46c6-b239-9c613a380483"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Total]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="580" y="3" width="40" height="21" uuid="d182b778-93ea-4645-a2f1-d2a74dd4aaf5"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[All
+Total]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="623" y="3" width="40" height="21" uuid="67bffd21-0876-432f-ac57-dd51ac35549b"/>
+				<textElement textAlignment="Right">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[FG (HA)
+NAR]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="48" y="1" width="149" height="11" uuid="d89d1517-01b6-47d5-a82d-2be6678c1056"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[NP (ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="200" y="1" width="149" height="11" uuid="25728214-12dc-4152-8cb8-5a3f50dad7c7"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[NSR (ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="352" y="1" width="111" height="11" uuid="4f672e63-0ca9-422c-8363-46ea9eead1b7"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[IMM (ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement x="466" y="1" width="111" height="11" uuid="dfb8aa9d-51c5-4c10-ad65-bf893efc9faa"/>
+				<box>
+					<bottomPen lineWidth="1.0"/>
+				</box>
+				<textElement textAlignment="Center" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Other (ha)]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement x="0" y="0" width="45" height="20" uuid="94426eb4-6341-46fa-bc78-d19a0ec1fe18"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OPENING_LAND_STATUS_DATE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="48" y="0" width="35" height="20" uuid="df09d7cc-a7a0-4407-bcac-cec036c1e080"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_NP_UNN_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="86" y="0" width="35" height="20" uuid="fe8197f4-a23a-44f2-a106-bc1ff532e869"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_NAT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="124" y="0" width="35" height="20" uuid="2d01d101-4eb0-4df5-9f1e-35a68f79b1cf"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_FOR_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="162" y="0" width="35" height="20" uuid="f6caedfe-483f-4125-b1f5-f029c14eeac4"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{NP_TOTAL}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="200" y="0" width="35" height="20" uuid="423cd211-1822-4600-beaf-c1ffe612d0f9"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_NSR_NPL_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="239" y="0" width="35" height="20" uuid="08731b56-c143-4796-a5c0-1a2d0574e98c"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_NSR_PL_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="277" y="0" width="35" height="20" uuid="3519f329-7f98-4b27-bf6e-756d04a96e8e"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_NSR_NAT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="352" y="0" width="35" height="20" uuid="2e978f98-0be8-409c-bd46-0f7f989e25a1"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_SR_ART_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="390" y="0" width="35" height="20" uuid="62c8c601-5de6-42d1-af7f-55cd105b728f"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_SR_NAT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="428" y="0" width="35" height="20" uuid="840478ac-6bd3-4030-b3af-80bd5c1eee97"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{IMM_TOTAL}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="314" y="0" width="35" height="20" uuid="c0bbd7c1-310e-488b-ac72-cc12a0860ee8"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{NSR_TOTAL}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="466" y="0" width="35" height="20" uuid="283bc858-6a69-4aa9-8941-b2d86951aebc"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_MAT_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="504" y="0" width="35" height="20" uuid="c7d9755f-cd04-4663-a838-ac29ecbdc21b"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_NC_BR_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="542" y="0" width="35" height="20" uuid="6e8ccf4a-a67a-407a-a346-bd1f2decc9be"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{OTHER_TOTAL}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="580" y="0" width="40" height="20" uuid="f487e83a-c1ac-4d33-aa53-42ae6886b79f"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{ALL_TOTAL}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement x="623" y="0" width="40" height="20" uuid="7b1f23a6-b2c6-485c-a386-da6fe790c967"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{LS_FG_NORM_AREA}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

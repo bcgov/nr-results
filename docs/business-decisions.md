@@ -22,11 +22,11 @@ Already decided by the product owner; listed so they are not reopened.
 | Decision | Ruling | Source |
 |---|---|---|
 | Map screens (335/336/337/342) | **Live web maps** of the stored geometry over a BC Gov basemap; no rendered images, no render queue. Only the basemap licence is still to confirm (T10). | Q12, [maps.md](maps.md) |
-| XML submission records | **Object storage only** (`xml-submissions/` in the bucket); no new tables. Business rows still carry `RESULTS_SUBMISSION_ID` and `RESULTS_ELECTRONIC_SUBMISSION` is still written. | D6, [xml-submission.md](xml-submission.md) "Storage layout" |
+| XML submissions | **ESF stays** for the time being (December 2026): no in-app XML upload. Data Submission > XML Submission opens ESF in a new window (`VITE_ESF_URL`). The earlier ruling to keep upload records in object storage only is withdrawn with the upload. | D5, phase 9 |
 | RESULTS326 authorization | **Browser-level token** (per session, sessionStorage); the save must carry `authorized: true`. Accepted 2026-11-30. | S16 |
 | Roles | **FAM roles mirror WebADE 1:1**, same names; licensee grants scoped `_FOREST_CLIENT-nnnnnnnn`; screen and button access from the ported `ACTION_LNK` matrix. | D4 |
 | Identity | **IDIR - MFA and BCeID Business** through the BC Gov SSO standard realm. | D3 |
-| Cutover | **Hard cutover**: legacy switched off at go-live, no concurrent legacy writers. | D8 |
+| Cutover | **Hard cutover**: legacy `nr-results` switched off at go-live. ESF and the `nr-resultsvc` agents keep running and posting XML submissions to `THE`. | D8 |
 | Audit | **Java writes all audit rows** (`RESULTS_AUDIT_EVENT`, `RESULTS_AUDIT_DETAIL`); the triggers stay silent. Event reuse within the same second, as production. | D10, D11 |
 | Direct table access | No legacy PL/SQL packages; the app reads and writes `THE` tables. | D2 |
 | E-mail sender | BC Gov SMTP relay, after commit, kill switch `EMAIL_SEND_ENABLED`. | Q11 |
@@ -39,33 +39,25 @@ Owner: the RESULTS business lead (Q10). Grouped by area.
 
 ### B1. XML submissions ignore the submitted opening category (R1)
 
-**What it is.** In production, the code that reads the opening category from an ESF submission was commented out.
+**Withdrawn (December 2026): ESF stays.** XML submissions keep going through ESF and the `nr-resultsvc` agents, so
+this is ESF's behaviour and needs no ruling for this app.
+
+**What it was.** In production, the code that reads the opening category from an ESF submission was commented out.
 Every opening created by XML submission therefore becomes `FTML`, whatever the file says, and the category rules
 (errors 57, 279, 48-56, 181, 58/61) never run for submissions.
-
-**Today.** Kept as production: the category is discarded (`XmlOpeningAccumulator.KEEP_SUBMITTED_CATEGORY = false`;
-[xml-submission-opening.md](xml-submission-opening.md) "Kept on purpose").
-
-**Recommendation.** Ask the business, after a query on recent ESF-created openings shows how many are `FTML` that
-should not be. Keep until then.
-
-**If decided otherwise.** Code change (flip the constant): the submitted category is stored (upper-cased; FTSBF/FTML
-default when blank) and the category rules apply, so some files that are accepted today will be rejected. Openings
-already created stay `FTML` unless corrected by hand.
 
 ### B2. Activity area-tolerance check is off for 17 activity types (R2, R58)
 
 **What it is.** The check that an activity's treated area is within tolerance of the opening area receives a
 category that is always empty, so it never runs for 17 activity types, online or by XML (ESF error 257).
 
-**Today.** Kept: the check stays off for those types, online and in XML (316 passes the real category, as legacy)
-([activities.md](activities.md) §5; [xml-submission-activities.md](xml-submission-activities.md)).
+**Today.** Kept: the check stays off for those types (316 passes the real category, as legacy)
+([activities.md](activities.md) §5). XML submissions go through ESF, which keeps legacy's behaviour.
 
-**Recommendation.** Ask the business. Keep by default, because fixing it rejects saves and submissions that pass
-today.
+**Recommendation.** Ask the business. Keep by default, because fixing it rejects saves that pass today.
 
 **If decided otherwise.** Code change in the activities core: the tolerance applies to all types; some online saves
-and XML submissions start failing with the tolerance message. Communicate before switching it on.
+start failing with the tolerance message (ESF submissions are unchanged). Communicate before switching it on.
 
 ### B3. Approving an amalgamation never deletes the child openings (R3, R75)
 
@@ -113,17 +105,12 @@ Audit history from before the change stays as it is.
 
 ### B6. XML: planting stock silently dropped for some new planting activities (R78)
 
-**What it is.** A new planting activity submitted with geometry but no objectives, funding source or project is
+**Withdrawn (December 2026): ESF stays.** XML submissions keep going through ESF and the `nr-resultsvc` agents, so
+this is ESF's behaviour and needs no ruling for this app.
+
+**What it was.** A new planting activity submitted with geometry but no objectives, funding source or project is
 re-classified as "spatial only" after insert, so its planting stock (species, numbers) is not written. The submitter
-is not told.
-
-**Today.** Kept as legacy (`RESULTS_PROCESS_XML` C.6b).
-
-**Recommendation.** Ask the business. Fixing it looks safe (data that was lost is now kept) but changes what is
-stored for those submissions.
-
-**If decided otherwise.** Code change in the XML activity area: planting stock is written for those activities.
-Earlier submissions are not back-filled.
+is not told (`RESULTS_PROCESS_XML` C.6b).
 
 ### B7. Overdue-inbox digests from the daily batch (R84)
 
@@ -181,7 +168,7 @@ comment rows nobody can reach.
 | R67 | Forest cover edit (328) has no "Add Veteran" layer: veteran layers come only from loaded data | Kept | Ask whether users need it | Code change (new UI action) |
 | R26 | Tombstone "Opening is mandatory." fired whenever opening part 2 was blank, even with an Opening Id | Fixed (proposed): not applied (`TombstoneService.LEGACY_OPENING_REQUIRED = false`), so Opening Id alone works | Confirm the fix | Code change to restore the message |
 | R29, R30 | Deleting an opening fails with a database error when other records still refer to its cut blocks or amalgamation | Kept (fails as legacy) | Confirm; the error is rare and the cascade would otherwise delete other applications' data | Code change to refuse with a clear message instead |
-| S2 | XML licensee check (`CHECK_LICENSEE`) looks only at the last tenure row | Kept | Keep unless the business wants all tenures checked | Code change; more files may be refused |
+| S2 | XML licensee check (`CHECK_LICENSEE`) looks only at the last tenure row | **Withdrawn (December 2026): ESF stays.** ESF's behaviour | – | – |
 | S5 | s.108 Save/Submit use the RESULTS325 permission, so Update-role users see them disabled | Kept | Keep; confirm it matches how districts work | Grant data change (CSV) |
 | S8 | RESULTS501 Add New: legacy let View/Reporting users press it (form posted the base action); the matrix grants it only to Update and above | Changed: follows the matrix (hidden for View/Reporting) | Confirm | Grant data change (CSV) |
 | R5, R15 | Rules that never fire in legacy (some `edit_standard` rules; validators on 317, 321 edit, 521, 531 duplicate check) | Kept off: turning them on changes what users can save | Informational: the business may ask to turn individual rules on later | Code change per rule |
@@ -203,7 +190,7 @@ group. Reverting any one is a code change.
 | U1 | Uploads are capped at 100 MB (legacy container allowed 250 MB; 401 had 4 MB). |
 | T6 | Inbox Accept and Pre-Approve, and the 302/505 confirm popups, now work as designed (legacy: dead or script errors). Confirm the intended behaviour. |
 | M1, M2, M3 | New text for 18 missing message keys; corrected labels and arguments; s.108 e-mails show the opening id. Review the new texts in `messages/results.properties`. |
-| S1 | XML: a client the submitter does not hold is refused at upload (legacy silently used the user's first client). Part of the communications. |
+| S1 | ~~XML: a client the submitter does not hold is refused at upload~~ **Withdrawn (December 2026): ESF stays.** ESF keeps using the user's first client. |
 
 ---
 
@@ -221,12 +208,12 @@ crafted request could bypass them. The new API checks them on the server.
 on 310/311/312 writes with the key-changed test (S13); System Admin with Approval limited to own district for
 Delete/Retire (S11, kept); 311/312 child writes status checks (S12); 315/317/530/531 locks (S14); 320 Delete only for
 System Admin plus the s.108 and status checks (S15); 325/326 role, status and ownership (S16); inbox, 205, 210 and 108
-checks (S17); XML upload, 341, 345, 505, 525, 515, 510, 615 checks (S18).
+checks (S17); 341, 345, 505, 525, 515, 510, 615 checks (S18).
 
 **Recommendation.** Confirm as built. Points that need an explicit yes: S10 for comments (a licensee could comment on
 an opening they can only view; now refused; switch `CommentService.ENFORCE_UPDATE_FENCE`); S9 message
 `results.error.forbidden` on 305/401 status locks; S11; S17 standards approve/reject from the inbox applying 205's
-role/district rule; S18 XML role lists (also T7).
+role/district rule.
 
 **If decided otherwise.** Code change per rule. Loosening a check restores a legacy bypass.
 
@@ -242,18 +229,13 @@ CSV before cutover ([cutover.md](cutover.md) P7).
 
 **If decided otherwise.** Skipping it risks users gaining or losing buttons compared with legacy.
 
-### SEC3. Unscoped FAM grants and organisation matching (xml-submission.md "Open questions")
+### SEC3. Unscoped FAM grants and organisation matching (XML submissions)
 
-**What it is.** Legacy had roles "not secured by organisation", which matched any organisation. In FAM, a grant
-without a scope could be treated the same way.
+**Withdrawn (December 2026): ESF stays.** The question concerned the XML upload's security check (`XmlSecurity`),
+which was removed with the upload; ESF keeps its own checks.
 
-**Today.** An unscoped grant is **not** treated as a role for a specific organisation (it would bypass
-`USER_CAN_UPDATE_OPENING`); it still counts for the XML pre-parse role check, admin, and the "any org unit" checks.
-
-**Recommendation.** Keep (safer).
-
-**If decided otherwise.** Code change in `XmlSecurity`; unscoped users could write to any organisation's openings by
-XML.
+**What it was.** Legacy had roles "not secured by organisation", which matched any organisation. The upload did not
+treat an unscoped FAM grant as a role for a specific organisation (it would bypass `USER_CAN_UPDATE_OPENING`).
 
 ### SEC4. Ministry org unit and BCTS-as-client through FAM scopes (Q2)
 
@@ -270,18 +252,18 @@ XML.
 | # | Item (register) | Explanation | Today | Recommendation | If not done or decided otherwise |
 |---|---|---|---|---|---|
 | T1 | DB user and grants (Q4) | Direct table access needs its own user with table, sequence and view grants and enough sessions | SQL assumes `THE.` prefixes and the grants in [cutover.md](cutover.md) P1/P2/P4 | DBAs create it per environment | Nothing works |
-| T2 | ShedLock table (Q14) | Cluster lock for XML submission ids, the retry sweep and the daily batch | Code expects `THE.RESULTS_SHEDLOCK` | DDL in nr-mof-db ([cutover.md](cutover.md) P3) | Every XML upload fails; batch never runs |
+| T2 | ShedLock table (Q14) | Cluster lock for the daily notification batch | Code expects `THE.RESULTS_SHEDLOCK` | DDL in nr-mof-db ([cutover.md](cutover.md) P3) | Batch never runs |
 | T3 | Production NLS date format (Q4, R84) | Legacy's session date format decided the text of one audit value (`ATU_START_DATE`) and whether legacy's overdue digest ever fired | Audit assumes `dd-MMM-yy` | DBAs confirm from existing audit rows and the legacy batch connection | Audit text for that column differs from history; property not wired to a deploy variable (G4) |
-| T4 | BCGS grid (Q15) | XML mapsheet lookup reads `WHSE_BASEMAPPING.BCGS_20K_GRID` | Default table name, SRID assumed | DBAs/Spatial grant and confirm SRID | New openings with geometry fail by XML |
+| T4 | BCGS grid (Q15) | **Withdrawn (December 2026): ESF stays.** Only the removed XML upload read `WHSE_BASEMAPPING.BCGS_20K_GRID` | – | – | – |
 | T5 | S3 version of legacy packages in PROD (plsql-catalog "S3 drift") | The app reads attachments and map objects only from object storage | GUID columns, flat keys | Confirm `V202610091457.*` and the BLOB migration ran in PROD ([cutover.md](cutover.md) P6) | Old attachments unreadable |
 | T6 | ClamAV (Q6, confirmed: as nr-fsp-new) | Virus scan of every upload | Fail-closed by default | Platform: host, tools-namespace NetworkPolicy, `StreamMaxLength` ≥ 100 MB | Uploads refused ("scanner unavailable") or large files rejected by clamd |
-| T7 | ESF preferences (Q16, S18) | WebADE preferences for the ESF agent: submitter/declarer/admin role lists, schema versions, help URL | Submitter = Update and above, declarer = Declaration and above, admin = System Admin; schema version 5; help links off | Team confirms from legacy WebADE preferences | Property change (not wired to deploy variables, G4) |
-| T8 | ESF texts (Q9) | ESF-side XSD error texts and the submitter e-mail template lived in ESF | New texts (`results.xml.agent.*`, `xmlSubmissionOutcomeEmail`) | ESF team supplies the originals if wording parity matters | Users see new wording |
-| T9 | Spatial repair (Q8) | ESF repaired submitted geometry with `MOF_SPATIAL_VALIDATION`, which is in no repository | Oracle `SDO_UTIL.RECTIFY_GEOMETRY` + validation at 0.0005 m | Spatial team supplies the algorithm and tolerance, or accepts Oracle's | Some geometries legacy repaired may be rejected, or vice versa |
+| T7 | ESF preferences (Q16) | **Withdrawn (December 2026): ESF stays.** The ESF agent keeps its own WebADE preferences | – | – | – |
+| T8 | ESF texts (Q9) | **Withdrawn (December 2026): ESF stays.** ESF keeps its own texts and submitter e-mail | – | – | – |
+| T9 | Spatial repair (Q8) | **Withdrawn (December 2026): ESF stays.** ESF keeps repairing submitted geometry with `MOF_SPATIAL_VALIDATION` | – | – | – |
 | T10 | Basemap licence (Q12) | Live maps draw over the DataBC web-mercator tiles | Public BC Gov tile cache (`VITE_BASEMAP_URL` blank) | Confirm the licence covers this use | Set `VITE_BASEMAP_URL` to an approved service |
 | T11 | User directory for e-mail (Q13) | Decision e-mails go to the submitter, but the app only knows the signed-in user's address | Those e-mails log "address not found" and are not sent | Implement `MailUserDirectory` (e.g. CSS IDIR/BCeID lookup API) before go-live, or the business accepts the gap for hypercare | Submitters are not told of approvals/rejections by e-mail |
 | T12 | CSS integration (Q3, exists) | Client, identity providers, claim mappers, redirect URIs | Integration in place | Include the PROD vanity and default hosts ([cutover.md](cutover.md) P9) | Sign-in fails on that host |
 | T13 | Object storage per environment (Q7) | A new bucket per environment (not legacy's); endpoint, bucket and keys | GitHub environment config, unset in previews | Set with `scripts/setup-environments.sh`; copy legacy attachments into the new bucket, keys unchanged ([cutover.md](cutover.md) P14) | Old attachments unreadable or uploads fail |
-| T14 | Time zone and JCRS URL (Q16) | Date rules use the app clock; the Reports page links JCRS | `TZ=America/Vancouver` in the backend template; JCRS URL blank | Set `VITE_JCRS_REPORTS_URL` and `OPENING_SUMMARY_REPORT_URL` per environment | Reports links hidden / "not configured" |
-| T15 | ESF submission ids at cutover (xml-submission.md "Submission id") | New ids continue above `MAX(RESULTS_ELECTRONIC_SUBMISSION.RESULTS_SUBMISSION_ID)`; ESF ids that posted nothing are not in that table | Floor property `results.xml.submission-id.floor` = 0, not wired to a deploy variable (G3) | Stop ESF first and compare its last id ([cutover.md](cutover.md) §4 T-2 h) | Possible id reuse of an ESF id that never posted |
+| T14 | Time zone (Q16); reports | Date rules use the app clock. Reports no longer run on JCRS: the backend generates them ([reports.md](reports.md)), so there is no JCRS URL to set | `TZ=America/Vancouver` in the backend template | – | – |
+| T15 | ESF submission ids at cutover | **Withdrawn (December 2026): ESF stays.** ESF keeps allocating submission ids; this app allocates none | – | – | – |
 | T16 | SMTP relay | Mail goes to `apps.smtp.gov.bc.ca:25` without auth | Defaults in `application.properties` | Platform confirms the namespace's egress is allow-listed | No e-mail at all |

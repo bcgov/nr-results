@@ -1,0 +1,549 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4_files/Opening_Summary_FORHTH_03.jrxml (subreport of opening_summary_4,
+  RLSTCore01-Opening Details_Report), ported for the in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_STOCK_JR}
+  cursor is rewritten as plain SQL (nr-mof-db scripts/THE/PROCEDURES/V7.02528__RSLTRPT_OPENING_SUM_STOCK_JR.sql), helper functions inlined
+  (see the query comment). language groovy -> java; layout unchanged.
+  Groovy -> Java: STOCKING_LAYER_DESC "I".equals(...) (Groovy == on Strings); REGEN/EARLY/LATE_OFF_DUE
+  Groovy take(4) -> first 4 characters (a NULL due date gives "", where Groovy would have failed the fill).
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_Forhth_03" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="752" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_STOCK_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02528__RSLTRPT_OPENING_SUM_STOCK_JR.sql) as plain SQL.
+   Inlined: RSLTRPT_GET_SL_TREE_DATA (FUNCTIONS/V10.01592: species codes with "(min height)", species order, each followed
+   by a space; NULL when none), RSLTRPT_GET_STOCK_COMMENT_IND (V10.01600), RSLTRPT_GET_DATES_FOR_SU (V10.01553: the
+   milestone's due date, NULL unless exactly one row, as its SELECT INTO + WHEN OTHERS). */
+SELECT OP.OPENING_ID AS OPENING_ID,
+       SSU.STANDARDS_UNIT_ID AS SU_ID,
+       SSU.MAX_ALLOW_SOIL_DISTURBANCE_PCT,
+       SSU.NET_AREA AS NAR_AREA,
+       SSU.STANDARDS_REGIME_ID,
+       DECODE(SRA.STANDARDS_REGIME_ID, NULL, 'N', 'Y') ATTACHMENTS_YN,
+       SL.STOCKING_STANDARD_UNIT_ID AS SL_STOCKING_SKEY,
+       SL.STOCKING_LAYER_CODE AS SL_STOCKING_LAYER_ST,
+       (SELECT CASE WHEN COUNT(*) > 0 THEN
+                 LISTAGG(SLS.SILV_TREE_SPECIES_CODE || DECODE(SLS.MIN_HEIGHT, NULL, NULL, '(' || TRIM(TO_CHAR(SLS.MIN_HEIGHT)) || ')'), ' ')
+                   WITHIN GROUP (ORDER BY SLS.SPECIES_ORDER) || ' ' END
+        FROM THE.STOCKING_LAYER_SPECIES SLS
+        WHERE SLS.STOCKING_LAYER_ID = SL.STOCKING_LAYER_ID AND SLS.PREFERRED_IND = 'Y') AS SL_PREF_TREE_SPP_ST,
+       (SELECT CASE WHEN COUNT(*) > 0 THEN
+                 LISTAGG(SLS.SILV_TREE_SPECIES_CODE || DECODE(SLS.MIN_HEIGHT, NULL, NULL, '(' || TRIM(TO_CHAR(SLS.MIN_HEIGHT)) || ')'), ' ')
+                   WITHIN GROUP (ORDER BY SLS.SPECIES_ORDER) || ' ' END
+        FROM THE.STOCKING_LAYER_SPECIES SLS
+        WHERE SLS.STOCKING_LAYER_ID = SL.STOCKING_LAYER_ID AND SLS.PREFERRED_IND = 'N') AS SL_ACC_TREE_SPP_ST,
+       SL.MAX_CONIFER AS SL_MAX_DENSITY,
+       SL.MIN_POST_SPACING AS SL_MIN_POST_SPACING,
+       SL.MAX_POST_SPACING AS SL_MAX_POST_SPACING,
+       SL.TARGET_STOCKING AS SL_TARGET_STOCKING,
+       SL.MIN_STOCKING_STANDARD AS SL_MIN_STOCKING,
+       SL.MIN_PREF_STOCKING_STANDARD AS SL_MIN_PREF_STOCKING,
+       SL.MIN_HORIZONTAL_DISTANCE AS SL_MIN_HRZNTL_SPACING,
+       SL.RESIDUAL_BASAL_AREA AS BASAL_AREA,
+       SL.HGHT_RELATIVE_TO_COMP AS HGHT_TO,
+       SL.TREE_SIZE_UNIT_CODE AS REL_COMP,
+       SSU.VARIANCE_IND,
+       DECODE(STR.ADDITIONAL_STANDARDS, NULL, 'N', 'Y') AS ADDITIONAL_STANDARDS_IND,
+       (SELECT CASE WHEN COUNT('1') > 0 THEN 'Y' ELSE 'N' END FROM THE.STOCKING_COMMENT_LINK SCL
+        WHERE SCL.STOCKING_STANDARD_UNIT_ID = VSM.STOCKING_STANDARD_UNIT_ID) AS STOCKING_COMMENT_IND,
+       VSM.REGEN_OBLIGATION_IND,
+       DECODE(VSM.REGEN_OBLIGATION_IND, 'Y', VSM.REGEN_LATE_OFFSET_YRS, TO_NUMBER(NULL)) AS REGEN_DELAY_YEARS,
+       DECODE(VSM.REGEN_OBLIGATION_IND, 'Y', VSM.FREE_GROW_EARLY_OFFSET_YRS, VSM.NO_REGEN_EARLY_OFFSET_YRS) AS EARLY_FG_YEARS,
+       DECODE(VSM.REGEN_OBLIGATION_IND, 'Y', VSM.FREE_GROW_LATE_OFFSET_YRS, VSM.NO_REGEN_LATE_OFFSET_YRS) AS LATE_FG_YEARS,
+       VSM.REGEN_LATE_OFFSET_YRS,
+       VSM.NO_REGEN_EARLY_OFFSET_YRS,
+       VSM.NO_REGEN_LATE_OFFSET_YRS,
+       VSM.FREE_GROW_EARLY_OFFSET_YRS,
+       VSM.FREE_GROW_LATE_OFFSET_YRS,
+       DECODE(VSM.REGEN_OBLIGATION_IND, 'Y', D.RG_LATE, TO_DATE(NULL)) AS REGEN_DUE,
+       DECODE(VSM.REGEN_OBLIGATION_IND, 'Y', D.FG_EARLY, D.NR_EARLY) AS EARLY_FG_DUE,
+       DECODE(VSM.REGEN_OBLIGATION_IND, 'Y', D.FG_LATE, D.NR_LATE) AS LATE_FG_DUE,
+       D.RG_LATE AS REGEN_DUE_DATE,
+       D.FG_EARLY AS EARLY_FG_DUE_DATE,
+       D.FG_LATE AS LATE_FG_DUE_DATE,
+       D.NR_EARLY AS EARLY_NO_REGEN_DUE_DATE,
+       D.NR_LATE AS LATE_NO_REGEN_DUE_DATE,
+       STR.STANDARDS_REGIME_NAME,
+       STR.STANDARDS_OBJECTIVE,
+       STR.GEOGRAPHIC_DESCRIPTION,
+       STR.REGEN_OBLIGATION_IND AS STDRG_REGEN_OBLIGATION_IND,
+       STR.NO_REGEN_EARLY_OFFSET_YRS AS STDRG_NO_REGEN_EARLY_OFFSET_YR,
+       STR.NO_REGEN_LATE_OFFSET_YRS AS STDRG_NO_REGEN_LATE_OFFSET_YRS,
+       STR.REGEN_DELAY_OFFSET_YRS AS STDRG_REGEN_DELAY_OFFSET_YRS,
+       STR.FREE_GROWING_EARLY_OFFSET_YRS AS STDRG_FREE_GROW_EARLY_OFST_YRS,
+       STR.FREE_GROWING_LATE_OFFSET_YRS AS STDRG_FREE_GROW_LATE_OFFST_YRS,
+       STR.ADDITIONAL_STANDARDS,
+       STR.REJECT_NOTE
+FROM THE.STOCKING_LAYER SL,
+     THE.STOCKING_STANDARD_UNIT SSU,
+     THE.STANDARDS_REGIME STR,
+     THE.OPENING OP,
+     THE.V_STOCKING_MILESTONE VSM,
+     THE.STANDARDS_REGIME_ATTACHMENT SRA,
+     (SELECT SM.STOCKING_STANDARD_UNIT_ID,
+             CASE WHEN COUNT(CASE WHEN SM.SILV_MILESTONE_TYPE_CODE = 'RG' THEN 1 END) = 1 THEN MAX(CASE WHEN SM.SILV_MILESTONE_TYPE_CODE = 'RG' THEN SM.DUE_LATE_DATE END) END RG_LATE,
+             CASE WHEN COUNT(CASE WHEN SM.SILV_MILESTONE_TYPE_CODE = 'FG' THEN 1 END) = 1 THEN MAX(CASE WHEN SM.SILV_MILESTONE_TYPE_CODE = 'FG' THEN SM.DUE_EARLY_DATE END) END FG_EARLY,
+             CASE WHEN COUNT(CASE WHEN SM.SILV_MILESTONE_TYPE_CODE = 'FG' THEN 1 END) = 1 THEN MAX(CASE WHEN SM.SILV_MILESTONE_TYPE_CODE = 'FG' THEN SM.DUE_LATE_DATE END) END FG_LATE,
+             CASE WHEN COUNT(CASE WHEN SM.SILV_MILESTONE_TYPE_CODE = 'NR' THEN 1 END) = 1 THEN MAX(CASE WHEN SM.SILV_MILESTONE_TYPE_CODE = 'NR' THEN SM.DUE_EARLY_DATE END) END NR_EARLY,
+             CASE WHEN COUNT(CASE WHEN SM.SILV_MILESTONE_TYPE_CODE = 'NR' THEN 1 END) = 1 THEN MAX(CASE WHEN SM.SILV_MILESTONE_TYPE_CODE = 'NR' THEN SM.DUE_LATE_DATE END) END NR_LATE
+      FROM THE.STOCKING_MILESTONE SM
+      WHERE SM.STOCKING_STANDARD_UNIT_ID IN (SELECT S2.STOCKING_STANDARD_UNIT_ID FROM THE.STOCKING_STANDARD_UNIT S2 WHERE S2.OPENING_ID = TO_NUMBER($P{p_opening_id}))
+      GROUP BY SM.STOCKING_STANDARD_UNIT_ID) D
+WHERE SL.OPENING_ID = SSU.OPENING_ID
+AND SL.STOCKING_STANDARD_UNIT_ID = SSU.STOCKING_STANDARD_UNIT_ID
+AND SSU.STANDARDS_REGIME_ID = STR.STANDARDS_REGIME_ID(+)
+AND SSU.OPENING_ID = OP.OPENING_ID
+AND OP.OPENING_ID = TO_NUMBER($P{p_opening_id})
+AND VSM.STOCKING_STANDARD_UNIT_ID(+) = SSU.STOCKING_STANDARD_UNIT_ID
+AND SSU.STANDARDS_REGIME_ID = SRA.STANDARDS_REGIME_ID(+)
+AND D.STOCKING_STANDARD_UNIT_ID(+) = SSU.STOCKING_STANDARD_UNIT_ID
+ORDER BY OP.OPENING_ID, SL.STOCKING_STANDARD_UNIT_ID, SL.STOCKING_LAYER_CODE DESC]]>
+	</queryString>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="SU_ID" class="java.lang.String"/>
+	<field name="MAX_ALLOW_SOIL_DISTURBANCE_PCT" class="java.lang.String"/>
+	<field name="NAR_AREA" class="java.lang.String"/>
+	<field name="STANDARDS_REGIME_ID" class="java.lang.String"/>
+	<field name="ATTACHMENTS_YN" class="java.lang.String"/>
+	<field name="SL_STOCKING_SKEY" class="java.lang.String"/>
+	<field name="SL_STOCKING_LAYER_ST" class="java.lang.String"/>
+	<field name="SL_PREF_TREE_SPP_ST" class="java.lang.String"/>
+	<field name="SL_ACC_TREE_SPP_ST" class="java.lang.String"/>
+	<field name="SL_MAX_DENSITY" class="java.lang.String"/>
+	<field name="SL_MIN_POST_SPACING" class="java.lang.String"/>
+	<field name="SL_MAX_POST_SPACING" class="java.lang.String"/>
+	<field name="SL_TARGET_STOCKING" class="java.lang.String"/>
+	<field name="SL_MIN_STOCKING" class="java.lang.String"/>
+	<field name="SL_MIN_PREF_STOCKING" class="java.lang.String"/>
+	<field name="SL_MIN_HRZNTL_SPACING" class="java.lang.String"/>
+	<field name="BASAL_AREA" class="java.lang.String"/>
+	<field name="HGHT_TO" class="java.lang.String"/>
+	<field name="REL_COMP" class="java.lang.String"/>
+	<field name="VARIANCE_IND" class="java.lang.String"/>
+	<field name="ADDITIONAL_STANDARDS_IND" class="java.lang.String"/>
+	<field name="STOCKING_COMMENT_IND" class="java.lang.String"/>
+	<field name="REGEN_OBLIGATION_IND" class="java.lang.String"/>
+	<field name="REGEN_DELAY_YEARS" class="java.lang.String"/>
+	<field name="EARLY_FG_YEARS" class="java.lang.String"/>
+	<field name="LATE_FG_YEARS" class="java.lang.String"/>
+	<field name="REGEN_LATE_OFFSET_YRS" class="java.lang.String"/>
+	<field name="NO_REGEN_EARLY_OFFSET_YRS" class="java.lang.String"/>
+	<field name="NO_REGEN_LATE_OFFSET_YRS" class="java.lang.String"/>
+	<field name="FREE_GROW_EARLY_OFFSET_YRS" class="java.lang.String"/>
+	<field name="FREE_GROW_LATE_OFFSET_YRS" class="java.lang.String"/>
+	<field name="REGEN_DUE" class="java.lang.String"/>
+	<field name="EARLY_FG_DUE" class="java.lang.String"/>
+	<field name="LATE_FG_DUE" class="java.lang.String"/>
+	<field name="REGEN_DUE_DATE" class="java.lang.String"/>
+	<field name="EARLY_FG_DUE_DATE" class="java.lang.String"/>
+	<field name="LATE_FG_DUE_DATE" class="java.lang.String"/>
+	<field name="EARLY_NO_REGEN_DUE_DATE" class="java.lang.String"/>
+	<field name="LATE_NO_REGEN_DUE_DATE" class="java.lang.String"/>
+	<field name="STANDARDS_REGIME_NAME" class="java.lang.String"/>
+	<field name="STANDARDS_OBJECTIVE" class="java.lang.String"/>
+	<field name="GEOGRAPHIC_DESCRIPTION" class="java.lang.String"/>
+	<field name="STDRG_REGEN_OBLIGATION_IND" class="java.lang.String"/>
+	<field name="STDRG_NO_REGEN_EARLY_OFFSET_YR" class="java.lang.String"/>
+	<field name="STDRG_NO_REGEN_LATE_OFFSET_YRS" class="java.lang.String"/>
+	<field name="STDRG_REGEN_DELAY_OFFSET_YRS" class="java.lang.String"/>
+	<field name="STDRG_FREE_GROW_EARLY_OFST_YRS" class="java.lang.String"/>
+	<field name="STDRG_FREE_GROW_LATE_OFFST_YRS" class="java.lang.String"/>
+	<field name="ADDITIONAL_STANDARDS" class="java.lang.String"/>
+	<field name="REJECT_NOTE" class="java.lang.String"/>
+	<variable name="STOCKING_LAYER_DESC" class="java.lang.String">
+		<variableExpression><![CDATA["I".equals($F{SL_STOCKING_LAYER_ST}) ? "" : $F{SL_STOCKING_LAYER_ST}]]></variableExpression>
+	</variable>
+	<variable name="REGEN_OFF_DUE" class="java.lang.String">
+		<variableExpression><![CDATA[$F{REGEN_DELAY_YEARS} +":"+ ($F{REGEN_DUE} == null ? "" : $F{REGEN_DUE}.substring(0, Math.min(4, $F{REGEN_DUE}.length())))]]></variableExpression>
+	</variable>
+	<variable name="EARLY_OFF_DUE" class="java.lang.String">
+		<variableExpression><![CDATA[$F{EARLY_FG_YEARS} + ":" + ($F{EARLY_FG_DUE} == null ? "" : $F{EARLY_FG_DUE}.substring(0, Math.min(4, $F{EARLY_FG_DUE}.length())))]]></variableExpression>
+	</variable>
+	<variable name="LATE_OFF_DUE" class="java.lang.String">
+		<variableExpression><![CDATA[$F{LATE_FG_YEARS} + ":" + ($F{LATE_FG_DUE} == null ? "" : $F{LATE_FG_DUE}.substring(0, Math.min(4, $F{LATE_FG_DUE}.length())))]]></variableExpression>
+	</variable>
+	<variable name="HEIGHT_REL_TO_COMP" class="java.lang.String">
+		<variableExpression><![CDATA[$F{HGHT_TO}+$F{REL_COMP}]]></variableExpression>
+	</variable>
+	<columnHeader>
+		<band height="49" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="a6a03f84-2e5b-49a1-87a4-54ae5eecb1c2" x="0" y="0" width="225" height="21"/>
+				<textElement verticalAlignment="Top">
+					<font size="10" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Free Growing Stocking Standards]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="b23951e6-a68b-461b-8939-44dad3ed57d0" x="0" y="28" width="16" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[SU]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="913c3213-e51c-46eb-9233-a4fa308109f7" x="18" y="28" width="13" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[L]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="0a995a82-5a44-4a17-8b8a-679873636f75" x="32" y="28" width="40" height="21"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Standards
+ID]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d1210859-49c2-4898-93e0-ac9c500ff3cb" x="75" y="28" width="14" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Att Ind]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="d67751bc-58d1-44f9-8fe6-2e9781f97d5c" x="93" y="28" width="22" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[NAR (ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="0277ba01-c020-44a5-9107-d39529b464e1" x="119" y="28" width="23" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Max Dist]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="0b989fa4-1831-4420-a65b-7ab057fd67ca" x="143" y="28" width="36" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Preferred
+Species]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="50a5aa8a-aa9c-4154-bc65-9a923f60e302" x="200" y="28" width="55" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Acceptable Species]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8c973517-908e-43cf-b1c4-c4f1bbdd0b7d" x="259" y="28" width="21" height="21"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Basl Area]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a1328714-6a0d-4503-8038-743b82b56059" x="292" y="28" width="19" height="21"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Max Den]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="1e775e51-5baf-4492-a642-2cdf688f210a" x="318" y="28" width="21" height="21"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Trqt]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="24cc3aca-0bab-4784-a828-d25ebcf951ca" x="346" y="28" width="17" height="21"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Min]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="ed64e9a7-51a0-458f-89f8-9634e5157068" x="382" y="28" width="30" height="21"/>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Min Pref]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="2f4dca19-37c3-49d9-afd0-d5fcef276e2e" x="424" y="28" width="27" height="21"/>
+				<textElement textAlignment="Right" verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Min Hor]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="c534290b-271c-44e5-a6f7-f47e596744d4" x="463" y="28" width="20" height="21"/>
+				<textElement textAlignment="Right" verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Min]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="494c3bfa-780b-4651-92ac-dcbaa194446c" x="486" y="28" width="23" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Max]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="9e4116f6-4509-4b75-ab1b-70df3674f39d" x="509" y="28" width="20" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Amd]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="3742085d-86b2-4d67-8615-de3802520381" x="529" y="28" width="20" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Add Std]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="26d429ed-71ce-4054-80fd-ac6f314859bb" x="549" y="28" width="19" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Cmt]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="45583f14-3f95-4d83-94eb-acec4bae4f7d" x="568" y="28" width="16" height="21"/>
+				<textElement verticalAlignment="Bottom">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Req Obl]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="14e624d4-fc83-422b-b12b-d810dfa92552" x="585" y="28" width="40" height="21"/>
+				<textElement textAlignment="Center" verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Regen
+Off : Due]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="da83a7b5-4704-459b-ac85-4e069f930fdd" x="628" y="28" width="40" height="21"/>
+				<textElement textAlignment="Center" verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Early
+Off : Due]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="23af3d01-5303-4e1e-b91f-c104e335122a" x="671" y="28" width="40" height="21"/>
+				<textElement textAlignment="Center" verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Late
+Off : Due]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="15df6e3f-c824-4e06-bd47-319d4de9bdbd" x="714" y="28" width="35" height="21"/>
+				<textElement textAlignment="Center" verticalAlignment="Top">
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Hght Rel
+To Comp]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a6fd36b4-575b-42a6-a57c-f05da5e64c5d" x="323" y="9" width="82" height="19"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[------WSS/ha ------]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="8d7b76f5-3407-45dd-9aea-39b9dfb64463" x="453" y="9" width="58" height="20"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Post Space]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="7bf94521-b636-4c6d-9f42-997ca4a43fd9" x="623" y="9" width="88" height="19"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font size="8" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[Free Grow]]></text>
+			</staticText>
+		</band>
+	</columnHeader>
+	<detail>
+		<band height="20" splitType="Stretch">
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="88b47566-800c-459e-9e3c-3ec9e3a7d272" x="0" y="0" width="16" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SU_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="026064f7-a741-4dac-868c-ceba2bf8e5d3" x="18" y="0" width="13" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{STOCKING_LAYER_DESC}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a0166ada-cd55-4b05-aadc-802d962cf630" x="32" y="0" width="40" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STANDARDS_REGIME_ID}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c40889ae-2cf6-4e33-88ba-8d9039ea0f3e" x="75" y="0" width="14" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ATTACHMENTS_YN}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement uuid="aa3eeff8-2ec4-4a97-b476-5cc0914b8f30" x="93" y="0" width="22" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{NAR_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="###0.0" isBlankWhenNull="true">
+				<reportElement uuid="07d89cee-b805-45a9-ba8c-8b6d887bd7ef" x="119" y="0" width="23" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAX_ALLOW_SOIL_DISTURBANCE_PCT}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="03f90710-22a8-4eca-b986-807ad28c77f5" x="143" y="0" width="55" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SL_PREF_TREE_SPP_ST}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="bb9e61f8-c131-46bd-8df0-04cd8eda1d9c" x="200" y="0" width="55" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SL_ACC_TREE_SPP_ST}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="2565af30-185a-45a4-91f6-3246f2ea0aa1" x="257" y="0" width="23" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{BASAL_AREA}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0" isBlankWhenNull="true">
+				<reportElement uuid="09f73d91-e8ee-4e5c-b2f9-33ebf49db09d" x="280" y="0" width="31" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SL_MAX_DENSITY}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0" isBlankWhenNull="true">
+				<reportElement uuid="0120c7a5-475e-4d82-bace-1bbd57d34be9" x="311" y="0" width="28" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SL_TARGET_STOCKING}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0" isBlankWhenNull="true">
+				<reportElement uuid="31ff7cbc-ffc5-4dd3-bf35-1b22baaf87ff" x="339" y="0" width="24" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SL_MIN_STOCKING}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0" isBlankWhenNull="true">
+				<reportElement uuid="40fa40ac-2847-4d98-8381-b408c31d6daf" x="382" y="0" width="30" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SL_MIN_PREF_STOCKING}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0.0" isBlankWhenNull="true">
+				<reportElement uuid="a16f1dac-d3cd-48c9-b36a-3cd22d050b80" x="424" y="0" width="27" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SL_MIN_HRZNTL_SPACING}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0" isBlankWhenNull="true">
+				<reportElement uuid="704083dc-b9e9-43ce-b534-1ec83c4ab5ce" x="460" y="0" width="23" height="20"/>
+				<textElement textAlignment="Right">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SL_MIN_POST_SPACING}]]></textFieldExpression>
+			</textField>
+			<textField pattern="#,##0" isBlankWhenNull="true">
+				<reportElement uuid="679ac0b4-2414-43fb-bad7-720a018924d7" x="486" y="0" width="23" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SL_MAX_POST_SPACING}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d7283187-fdfa-4d90-9c47-9e8ec765bd87" x="509" y="0" width="20" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{VARIANCE_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a0e53843-29d0-450b-a5b5-24cca8e0ba18" x="529" y="0" width="20" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ADDITIONAL_STANDARDS_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="75ea6dfc-092e-4e24-b733-a04cc440e67c" x="549" y="0" width="19" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STOCKING_COMMENT_IND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c0c2eb14-3780-4e8c-8b85-24e98ef8f4bc" x="568" y="0" width="16" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{REGEN_OBLIGATION_IND}]]></textFieldExpression>
+			</textField>
+			<textField pattern="" isBlankWhenNull="true">
+				<reportElement uuid="ae7a69c1-39de-41e2-947d-c35cce87d625" x="585" y="0" width="40" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{REGEN_OFF_DUE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="" isBlankWhenNull="true">
+				<reportElement uuid="dec56f98-8a05-4e02-8aa5-0be8ad017ba1" x="628" y="0" width="40" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{EARLY_OFF_DUE}]]></textFieldExpression>
+			</textField>
+			<textField pattern="" isBlankWhenNull="true">
+				<reportElement uuid="a56e13f6-0aca-45ff-8ea8-eec9d35d007f" x="671" y="0" width="40" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{LATE_OFF_DUE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5876a413-bef7-40d9-8538-a4a1ec1f0ceb" x="714" y="0" width="35" height="20"/>
+				<textElement textAlignment="Center">
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$V{HEIGHT_REL_TO_COMP}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

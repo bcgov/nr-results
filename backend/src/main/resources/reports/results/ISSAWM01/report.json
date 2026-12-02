@@ -1,0 +1,23 @@
+{
+  "id": "ISSAWM01",
+  "title": "RSLTMilestone01-Regeneration/Free Growing Report",
+  "group": "Milestones",
+  "formats": ["PDF"],
+  "main": "ISSAWM01.jrxml",
+  "subreports": [],
+  "legacyLocation": "JCRS/RESULTS/Reports/ISSAWM01",
+  "prompts": [
+    {"name": "p_silv_milestone_type_code", "label": "Silviculture Type Code", "type": "LIST", "required": true, "options": {"values": [{"value": "RG", "label": "RG"}, {"value": "FG", "label": "FG"}]}},
+    {"name": "pm_org_unit", "label": "Org Unit Multi", "type": "LIST", "multi": true, "options": {"sql": "SELECT TO_CHAR(ORG_UNIT_NO) AS ORG_UNIT_NO, ORG_UNIT_NAME FROM ( Select '-1' as ORG_UNIT_NO, '-All-' as ORG_UNIT_NAME, 0 as Sort1, 'A' AS SORT_ORDER From Dual Union SELECT TO_CHAR(ORG.ORG_UNIT_NO) AS ORG_UNIT_NO, DECODE((SELECT COUNT(*) FROM ORG_UNIT ORG1 WHERE ORG1.ORG_UNIT_NO = ORG1.ORG_UNIT_NO AND SYSDATE BETWEEN ORG1.EFFECTIVE_DATE AND ORG1.EXPIRY_DATE),0,'*',NULL) || ORG.ORG_UNIT_CODE || ' -- ' || ORG.ORG_UNIT_NAME || ' [' || ORG.ROLLUP_REGION_CODE || ']' AS ORG_UNIT_NAME, 2 as Sort1, ORG.ROLLUP_REGION_CODE || '-' || ORG.ORG_UNIT_CODE AS SORT_ORDER FROM ORG_UNIT ORG WHERE SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE AND ORG.ORG_LEVEL_CODE = 'D' AND ORG.ORG_UNIT_CODE = ORG.ROLLUP_DIST_CODE UNION SELECT TO_CHAR(ORG.ORG_UNIT_NO) AS ORG_UNIT_NO, ORG.ORG_UNIT_CODE || ' - ' || ORG.ORG_UNIT_NAME AS ORG_UNIT_NAME, 1 as Sort1, ORG.ROLLUP_REGION_CODE AS SORT_ORDER FROM ORG_UNIT ORG WHERE SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE AND ORG.ORG_LEVEL_CODE = 'R' AND ORG.ORG_UNIT_CODE = ORG.ROLLUP_REGION_CODE ) ORDER BY Sort1, SORT_ORDER"}},
+    {"name": "p_client_name", "label": "Client Name", "type": "TEXT"},
+    {"name": "p_client_number", "label": "Client Number", "type": "TEXT"},
+    {"name": "p_client_locn_code", "label": "Client Location", "type": "LIST", "options": {"sql": "SELECT DISTINCT client_locn_code, client_locn_code AS client_locn_label FROM client_location ORDER BY 1"}},
+    {"name": "p_forest_file_id", "label": "Forest File", "type": "TEXT"},
+    {"name": "pm_open_category", "label": "Opening Category Multi", "type": "LIST", "multi": true, "options": {"sql": "Select '*' OPEN_CATEGORY_CODE, '-All-' DESCRIPTION from dual union SELECT OCC.OPEN_CATEGORY_CODE, DECODE((SELECT COUNT(*) FROM OPEN_CATEGORY_CODE OCC1 WHERE OCC1.OPEN_CATEGORY_CODE = OCC.OPEN_CATEGORY_CODE AND SYSDATE BETWEEN OCC1.EFFECTIVE_DATE AND OCC1.EXPIRY_DATE),0,'*',NULL) || OCC.OPEN_CATEGORY_CODE || ' - ' || OCC.DESCRIPTION AS DESCRIPTION FROM OPEN_CATEGORY_CODE OCC order by 1"}},
+    {"name": "p_due_start_year_C", "label": "Due Start Year", "type": "DATE"},
+    {"name": "p_due_end_year_C", "label": "Due End Year", "type": "DATE"},
+    {"name": "p_received_start_year_C", "label": "Received Start Year", "type": "DATE"},
+    {"name": "p_received_end_year_C", "label": "Received End Year", "type": "DATE"},
+    {"name": "p_declare_ind", "label": "Declared Ind", "type": "LIST", "options": {"values": [{"value": "Y", "label": "Yes"}, {"value": "N", "label": "No"}]}}
+  ]
+}

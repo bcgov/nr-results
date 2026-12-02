@@ -32,7 +32,6 @@ import OpeningLayout from './pages/opening/OpeningLayout';
 import AddOpeningPage from './pages/opening/add/AddOpeningPage';
 import InboxRoutes from './pages/inbox/InboxRoutes';
 import Frpa108Routes from './pages/frpa108/Frpa108Routes';
-import XmlSubmissionRoutes from './pages/submission/xml/XmlSubmissionRoutes';
 import ProjectSearchRoutes from './pages/projects/ProjectSearchRoutes';
 import MaintainProjectRoutes from './pages/projects/MaintainProjectRoutes';
 import ActivityCodesPage from './pages/admin/activityCodes/ActivityCodesPage';
@@ -64,7 +63,6 @@ const LEGACY_SCREEN: Record<string, string> = {
   '/inbox': 'RESULTS201 Inbox Search',
   '/projects/search': 'RESULTS520 Projects Search',
   '/projects/maintain': 'RESULTS525 Maintain Project',
-  '/submission/xml': 'ESF XML Submission',
   '/submission/annual-silviculture': 'RESULTS341 Annual Silviculture Accomplishments',
   '/submission/amalgamation': 'RESULTS345 Opening Amalgamation',
   '/submission/frpa-108': 'RESULTS108 FRPA 108 Application',
@@ -74,7 +72,7 @@ const LEGACY_SCREEN: Record<string, string> = {
   '/admin/district-options': 'RESULTS515 District Options',
   '/event-tracking/openings': 'RESULTS610/615 Event Tracking',
   '/event-tracking/standards': 'RESULTS610/615 Event Tracking',
-  '/reports': 'JCRS Reports',
+  '/reports': 'Reports',
 };
 
 /** Screens ported so far, by menu path. Every other menu path shows PendingScreenPage. */
@@ -83,7 +81,6 @@ const NESTED_LEAVES = new Set([
   '/admin/treatment-regimes',
   '/inbox',
   '/submission/frpa-108',
-  '/submission/xml',
   '/submission/annual-silviculture',
   '/submission/amalgamation',
   '/projects/search',
@@ -98,8 +95,7 @@ const SCREENS: Record<string, FC> = {
   '/inbox': InboxRoutes,
   // RESULTS108 FRPA s.108 relief application.
   '/submission/frpa-108': Frpa108Routes,
-  // XML upload (ESF replacement), RESULTS341, RESULTS345.
-  '/submission/xml': XmlSubmissionRoutes,
+  // RESULTS341, RESULTS345.
   '/submission/annual-silviculture': AnnualSilvRoutes,
   '/submission/amalgamation': AmalgamationRequestRoutes,
   // Opening shell (tombstone criteria; legacy menu Openings). Tabs: route '/openings/:openingId/*' below.
@@ -151,7 +147,7 @@ const Guarded: FC<{ children: ReactNode }> = ({ children }) => {
   const { can } = useMe();
   const location = useLocation();
   const hasRole = (r: string) => hasAuthority(user, r as ROLE_TYPE);
-  if (!isPathAllowed(location.pathname, can, hasRole)) {
+  if (!isPathAllowed(location.pathname, can, hasRole, user?.idpProvider === 'IDIR')) {
     return withLayout(<ForbiddenPage />);
   }
   return <>{children}</>;

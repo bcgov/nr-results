@@ -43,7 +43,7 @@ export const LayoutSideNav: FC = () => {
   const { can } = useMe();
   const hasRole = (r: string) => hasAuthority(user, r as ROLE_TYPE);
 
-  const sections = getMenuSections(can, hasRole);
+  const sections = getMenuSections(can, hasRole, user?.idpProvider === 'IDIR');
 
   // The section the user opened from the rail, if any. It takes precedence
   // over the route's own section so the nav expands showing what was clicked,
@@ -75,19 +75,33 @@ export const LayoutSideNav: FC = () => {
     </SideNavLink>
   );
 
-  const renderItem = (item: MenuLeaf) => (
-    <SideNavMenuItem
-      data-testid={`side-nav-link-${item.id}`}
-      key={item.id}
-      as={Link}
-      to={item.path}
-      isActive={item.path === location.pathname}
-    >
-      <span className="side-nav-item__label" title={item.label}>
-        {item.label}
-      </span>
-    </SideNavMenuItem>
-  );
+  const renderItem = (item: MenuLeaf) =>
+    item.href !== undefined ? (
+      // Another application (legacy menu links opened a new window).
+      <SideNavMenuItem
+        data-testid={`side-nav-link-${item.id}`}
+        key={item.id}
+        href={item.href}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <span className="side-nav-item__label" title={`${item.label} (opens in a new window)`}>
+          {item.label}
+        </span>
+      </SideNavMenuItem>
+    ) : (
+      <SideNavMenuItem
+        data-testid={`side-nav-link-${item.id}`}
+        key={item.id}
+        as={Link}
+        to={item.path}
+        isActive={item.path === location.pathname}
+      >
+        <span className="side-nav-item__label" title={item.label}>
+          {item.label}
+        </span>
+      </SideNavMenuItem>
+    );
 
   const renderSection = (section: MenuSection) => (
     <SideNavMenu

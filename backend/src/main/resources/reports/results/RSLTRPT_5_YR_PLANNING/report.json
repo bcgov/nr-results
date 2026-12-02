@@ -1,0 +1,87 @@
+{
+  "id": "RSLTRPT_5_YR_PLANNING",
+  "title": "RLSTActivity02 - Silviculture Five Year Planning Report",
+  "group": "Activity",
+  "formats": [
+    "PDF"
+  ],
+  "main": "RSLTRPT_5_YR_PLANNING.jrxml",
+  "subreports": [],
+  "legacyLocation": "JCRS/RESULTS/Reports/RSLTRPT_5_YR_PLANNING.rpt",
+  "prompts": [
+    {
+      "name": "P_ORG",
+      "label": "Org Unit",
+      "type": "LIST",
+      "required": true,
+      "default": "*",
+      "options": {
+        "sql": "SELECT\n       ORG_UNIT_CODE,\n       ORG_UNIT_NAME\nFROM (\nSELECT\n       ORG.ORG_UNIT_CODE,\n       ORG.ORG_UNIT_CODE || ' -- ' || ORG.ORG_UNIT_NAME || ' [' || ORG.ROLLUP_REGION_CODE || ']' AS ORG_UNIT_NAME,\n       ORG.ROLLUP_REGION_CODE || '-' || ORG.ORG_UNIT_CODE AS SORT_ORDER\nFROM   ORG_UNIT ORG\nWHERE  SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE\nAND    ORG.ORG_LEVEL_CODE = 'D'\nAND    ORG.ORG_UNIT_CODE  = ORG.ROLLUP_DIST_CODE\nUNION\nSELECT\n       ORG.ORG_UNIT_CODE,\n       ORG.ORG_UNIT_CODE || ' - ' || ORG.ORG_UNIT_NAME AS ORG_UNIT_NAME,\n       ORG.ROLLUP_REGION_CODE AS SORT_ORDER\nFROM   ORG_UNIT ORG\nWHERE  SYSDATE BETWEEN ORG.EFFECTIVE_DATE AND ORG.EXPIRY_DATE\nAND    ORG.ORG_LEVEL_CODE = 'R'\nAND    ORG.ORG_UNIT_CODE  = ORG.ROLLUP_REGION_CODE\nUNION\nSELECT\n       '*' AS ORG_UNIT_CODE,\n       '-ALL-' AS ORG_UNIT_NAME,\n       '*' AS SORT_ORDER\nFROM   DUAL\n)\nORDER BY SORT_ORDER"
+      }
+    },
+    {
+      "name": "P_ADMIN_ZONE",
+      "label": "Admin Zone",
+      "type": "LIST",
+      "required": true,
+      "default": "*",
+      "options": {
+        "sql": "SELECT '*' AS dist_admin_zone\n          , '-ALL-' AS admin_zone_desc\n       FROM DUAL\n     UNION\n     SELECT saz.dist_admin_zone AS dist_admin_zone\n          , (saz.dist_admin_zone ||' - '||saz.admin_zone_desc) AS admin_zone_desc\n       FROM silv_admin_zone saz\n     ORDER BY 2"
+      }
+    },
+    {
+      "name": "p_client_number",
+      "label": "Client Number",
+      "type": "TEXT"
+    },
+    {
+      "name": "P_MAN_UNIT",
+      "label": "Management Unit",
+      "type": "LIST",
+      "required": true,
+      "default": "*",
+      "options": {
+        "sql": "SELECT \n       DECODE(FMU.MGMT_UNIT_ID,NULL,FMU.MGMT_UNIT_TYPE_CODE,\n                                    FMU.MGMT_UNIT_TYPE_CODE || '-' || FMU.MGMT_UNIT_ID) AS MGMT_UNIT_ID,\n       DECODE(FMU.MGMT_UNIT_ID,NULL,DECODE((SELECT COUNT(*) FROM FOREST_MGMT_UNIT FMU1 WHERE FMU1.MGMT_UNIT_TYPE_CODE = FMU.MGMT_UNIT_TYPE_CODE AND SYSDATE BETWEEN FMU1.EFFECTIVE_DATE AND FMU1.EXPIRY_DATE),0,'*'),\n                                    DECODE((SELECT COUNT(*) FROM FOREST_MGMT_UNIT FMU1 WHERE FMU1.MGMT_UNIT_TYPE_CODE = FMU.MGMT_UNIT_TYPE_CODE AND FMU1.MGMT_UNIT_ID = FMU.MGMT_UNIT_ID AND SYSDATE BETWEEN FMU1.EFFECTIVE_DATE AND FMU1.EXPIRY_DATE),0,'*')) || \n       DECODE(FMU.MGMT_UNIT_ID,NULL,FMU.MGMT_UNIT_TYPE_CODE,\n                                    FMU.MGMT_UNIT_TYPE_CODE || '-' || FMU.MGMT_UNIT_ID) || ' - ' || \n       FMU.DESCRIPTION\n       AS DESCRIPTION\nFROM   FOREST_MGMT_UNIT FMU\nUNION\nSELECT\n       '*' AS THE_CODE,\n       '-ALL-' AS DESCRIPTION\nFROM   DUAL\nORDER BY 1"
+      }
+    },
+    {
+      "name": "P_OPEN_CATEGORY",
+      "label": "Opening Category",
+      "type": "LIST",
+      "required": true,
+      "default": "*",
+      "options": {
+        "sql": "SELECT OCC.OPEN_CATEGORY_CODE, \n       DECODE((SELECT COUNT(*) FROM OPEN_CATEGORY_CODE OCC1 WHERE OCC1.OPEN_CATEGORY_CODE = OCC.OPEN_CATEGORY_CODE AND SYSDATE BETWEEN OCC1.EFFECTIVE_DATE AND OCC1.EXPIRY_DATE),0,'*',NULL) || \n       OCC.OPEN_CATEGORY_CODE || ' - ' || OCC.DESCRIPTION\n       AS DESCRIPTION\nFROM OPEN_CATEGORY_CODE OCC\nUNION\nSELECT\n       '*' AS THE_CODE,\n       '-ALL-' AS DESCRIPTION\nFROM   DUAL\nORDER BY 1"
+      }
+    },
+    {
+      "name": "P_BASE_CODE",
+      "label": "Silviculture Base Code",
+      "type": "LIST",
+      "required": true,
+      "default": "*",
+      "options": {
+        "sql": "SELECT SBC.SILV_BASE_CODE, \n       DECODE((SELECT COUNT(*) FROM SILV_BASE_CODE SBC1 WHERE SBC1.SILV_BASE_CODE = SBC.SILV_BASE_CODE AND SYSDATE BETWEEN SBC1.EFFECTIVE_DATE AND SBC1.EXPIRY_DATE),0,'*',NULL) || \n       SBC.SILV_BASE_CODE || ' - ' || SBC.DESCRIPTION \n       AS DESCRIPTION\nFROM   SILV_BASE_CODE SBC\nUNION\nSELECT\n       '*' AS THE_CODE,\n       '-ALL-' AS DESCRIPTION\nFROM   DUAL\nORDER BY 1"
+      }
+    },
+    {
+      "name": "P_SILV_FUND_SRCE_CODE",
+      "label": "Funding Source",
+      "type": "LIST",
+      "required": true,
+      "default": "*",
+      "options": {
+        "sql": "SELECT SFC.SILV_FUND_SRCE_CODE, \n       DECODE((SELECT COUNT(*) FROM SILV_FUND_SRCE_CODE SFC1 WHERE SFC1.SILV_FUND_SRCE_CODE = SFC.SILV_FUND_SRCE_CODE AND SYSDATE BETWEEN SFC1.EFFECTIVE_DATE AND SFC1.EXPIRY_DATE),0,'*',NULL) || \n       SFC.SILV_FUND_SRCE_CODE || ' - ' || SFC.DESCRIPTION \n       AS DESCRIPTION\nFROM   SILV_FUND_SRCE_CODE SFC\nUNION\nSELECT\n       '*' AS THE_CODE,\n       '-ALL-' AS DESCRIPTION\nFROM   DUAL\nORDER BY 1"
+      }
+    },
+    {
+      "name": "P_DATE_TYPE_FROM",
+      "label": "Planned Fiscal Start Date From",
+      "type": "LIST",
+      "required": true,
+      "options": {
+        "sql": "SELECT TO_CHAR(ADD_MONTHS(SYSDATE,((ROWNUM - 48) * 12)), 'YYYY')  as value\n     , (   TO_CHAR(ADD_MONTHS(SYSDATE,((ROWNUM - 49) * 12)), 'YYYY')\n        || '/'\n        || TO_CHAR(ADD_MONTHS(SYSDATE,((ROWNUM - 48) * 12)), 'YYYY')) AS description\n  FROM org_unit\n WHERE ROWNUM <= 80\nORDER BY 2"
+      }
+    }
+  ]
+}

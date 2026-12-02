@@ -1,0 +1,2547 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 subreport Opening_Summary_ATU_Details (opening_summary_4_files/Opening_Summary_ATU_Details.jrxml.data), ported for the
+  in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_ATU_DTL_JR} cursor is rewritten as plain SQL (nr-mof-db
+  scripts/THE/PROCEDURES/V7.02509__RSLTRPT_OPENING_SUM_ATU_DTL_JR.sql; inlined helpers are listed in the query comment). Groovy expressions converted to Java;
+  layout unchanged. Parameter: p_opening_id (String) from opening_summary_4.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_ATU_Details" language="java" pageWidth="792" pageHeight="612" orientation="Landscape" columnWidth="555" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_ATU_DTL_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02509__RSLTRPT_OPENING_SUM_ATU_DTL_JR.sql) as plain SQL.
+   Inlined: SIL_GET_SPAR_REQUEST_ID(skey, item, 'Y') (FUNCTIONS/V10.01686; first cursor row -> ROWNUM = 1),
+   RESULTS_SILVICULTURE_PROJECT.GET_PROJECT_ID / BUILD_PROJECT_ID (PACKAGE_BODIES/V9.00878),
+   SIL_DATE_CONVERSION.CONVERT_TO_CHAR(d, NULL, 'Y') = TO_CHAR(d, 'YYYY-MM-DD') (PACKAGE_BODIES/V9.01072).
+   Fixed (WP1 round 2): a blank opening id no longer lists every ATU in the database; the unused
+   CURRENT_SERVER call is dropped. */
+SELECT atu.activity_treatment_unit_id
+     , TO_CHAR(atu.activity_treatment_unit_id) AS atu_id
+     , atu.activity_licensee_id AS activity_licensee_id
+     , atu.silv_base_code AS activity_base
+     , (atu.silv_base_code || ' - ' || sbc.description) AS activity_base_desc
+     , DECODE(atu.atu_completion_date, NULL, atu.plan_silv_technique_code, atu.silv_technique_code) AS technique_code
+     , stc.description AS technique_code_desc
+     , (DECODE(atu.atu_completion_date, NULL, atu.plan_silv_technique_code, atu.silv_technique_code)
+        || ' - ' || DECODE(atu.atu_completion_date, NULL, stc.description, stc2.description)) AS technique_desc
+     , DECODE(atu.atu_completion_date, NULL, atu.plan_silv_method_code, atu.silv_method_code) AS method_code
+     , smc.description AS method_code_desc
+     , (DECODE(atu.atu_completion_date, NULL, atu.plan_silv_method_code, atu.silv_method_code)
+        || ' - ' || DECODE(atu.atu_completion_date, NULL, smc.description, smc2.description)) AS method_desc
+     , DECODE(atu.atu_completion_date, NULL, atu.plan_silv_objective_code_1, atu.silv_objective_code_1) AS objective_code_1
+     , DECODE(atu.atu_completion_date, NULL, atu.plan_silv_objective_code_2, atu.silv_objective_code_2) AS objective_code_2
+     , DECODE(atu.atu_completion_date, NULL, atu.plan_silv_objective_code_3, atu.silv_objective_code_3) AS objective_code_3
+     , DECODE(atu.atu_completion_date, NULL, atu.plan_silv_fund_srce_code, atu.silv_fund_srce_code) AS funding_source
+     , sfsc.description AS funding_source_desc
+     , (DECODE(atu.atu_completion_date, NULL, atu.plan_silv_fund_srce_code, atu.silv_fund_srce_code)
+        || ' - ' || DECODE(atu.atu_completion_date, NULL, sfsc.description, sfsc2.description)) AS funding_desc
+     , TO_CHAR(atu.planned_date, 'YYYY-MM-DD') AS planned_date
+     , atu.planned_treatment_amount AS planned_amount
+     , atu.silv_activity_measurement_code AS silv_activity_measurement_code
+     , atu.planned_treatment_cost AS planned_cost
+     , TO_CHAR(atu.atu_completion_date, 'YYYY-MM-DD') AS completion_date
+     , atu.treatment_amount AS treatment_amount
+     , atu.actual_treatment_cost AS actual_cost
+     , atu.fia_project_id AS inter_agency_no
+     , (SELECT CASE WHEN p.silv_base_code IS NOT NULL AND p.fiscal_year IS NOT NULL AND o.org_unit_code IS NOT NULL
+                         AND p.project_sequence IS NOT NULL
+                    THEN p.silv_base_code || TO_CHAR(p.fiscal_year) || o.org_unit_code || p.project_sequence END
+          FROM THE.silviculture_project p, THE.org_unit o
+         WHERE p.silviculture_project_id = atu.silviculture_project_id
+           AND o.org_unit_no = p.org_unit_no
+           AND ROWNUM = 1) AS project_id_formatted
+     , atu.silviculture_project_id AS project_id
+     , (SELECT DECODE(COUNT(1), 0, 'N', 'Y') FROM THE.activity_tu_comment_link
+         WHERE activity_treatment_unit_id = atu.activity_treatment_unit_id) AS comments
+     , (SELECT DECODE(COUNT(1), 0, 'N', 'Y') FROM THE.activity_treatment_geometry
+         WHERE activity_treatment_unit_id = atu.activity_treatment_unit_id) AS map_exists
+     , atu.results_ind
+     , atu.inter_tree_target_distance AS target_inter_tree_distance_js
+     , atu.inter_tree_variation AS allow_inter_tree_variation
+     , atu.max_trees_per_plot AS allow_trees_per_plot
+     , atu.max_trees_per_ha AS allow_trees_per_ha
+     , atu.act_planted_no AS total_planted
+     , atu.inter_tree_target_distance AS inter_tree_spacing
+     , atu.inter_tree_min_distance AS min_accept_inter_tree_distance
+     , atu.min_acceptable_density AS min_accept_density
+     , atu.total_stems_per_ha AS total_stems_per_ha
+     , atu.stems_to_prune AS stems_per_ha_to_prune
+     , atu.inter_tree_target_distance AS target_inter_tree_distance_pr
+     , atu.inter_tree_min_distance AS min_inter_tree_distance
+     , atu.prune_height AS hght_above_ground
+     , atu.pruning_min_crown_pct AS min_pct_live_crown
+     , atu.target_prepared_spots AS target_prepared_spots
+     , DECODE(atu.atu_completion_date, NULL, atu.survey_planned_num_plots, atu.survey_actual_num_plots) AS num_of_plots
+     , atu.survey_min_plots_per_stratum AS min_plots_per_stratum
+     , plspecies.sortplspeciesby, plspecies.plant_rslt_seq_no
+     , plspecies.silv_tree_species_code, plspecies.description
+     , plspecies.number_planted, plspecies.seedlot_no
+     , plspecies.planted_no_beyond_xfer_limit, plspecies.bid_price_per_tree
+     , plspecies.request_skey, plspecies.item_id, plspecies.request_id
+     , plspecies.seedling_container_code, plspecies.seedling_stock_age_code
+     , plspecies.seedling_stock_type_code, plspecies.revision_count
+     , plspecies.activity_treatment_unit_id AS pl_activity_treatment_unit_id
+     , plspecies.results_ind_pl
+     , dsspecies.sortdsspeciesby
+     , dsspecies.plant_rslt_seq_no AS plant_rslt_seq_no_ds
+     , dsspecies.silv_tree_species_code AS silv_tree_species_code_ds
+     , dsspecies.description AS description_ds
+     , dsspecies.number_planted AS number_planted_ds
+     , dsspecies.seedlot_no AS seedlot_no_ds
+     , dsspecies.planted_no_beyond_xfer_limit AS no_beyond_xfer_limit_ds
+     , DECODE(atu.results_ind, 'Y', TO_CHAR(atu.atu_completion_date, 'YYYY-MM-DD'), TO_CHAR(atu.planned_date, 'YYYY-MM-DD')) AS sort_by
+  FROM THE.activity_treatment_unit atu
+     , THE.silv_base_code sbc
+     , THE.silv_technique_code stc
+     , THE.silv_method_code smc
+     , THE.silv_fund_srce_code sfsc
+     , THE.silv_technique_code stc2
+     , THE.silv_method_code smc2
+     , THE.silv_fund_srce_code sfsc2
+     , (SELECT pr.silv_tree_species_code sortplspeciesby
+             , pr.plant_rslt_seq_no plant_rslt_seq_no
+             , pr.silv_tree_species_code silv_tree_species_code
+             , pr.silv_tree_species_code || ' - ' || stsc.description description
+             , pr.number_planted number_planted
+             , NVL(pr.seedlot_number, pr.veg_lot_id) seedlot_no
+             , pr.planted_no_beyond_xfer_limit, pr.bid_price_per_tree
+             , pr.request_skey, pr.item_id
+             , (SELECT DECODE(r2.request_type_code
+                            , 'SRQ', TO_CHAR(r2.sowing_year) || o2.org_unit_code || LPAD(TO_CHAR(r2.request_sequence), 4, '0')
+                            , r2.request_type_code || TO_CHAR(r2.request_year) || LPAD(TO_CHAR(r2.request_sequence), 4, '0') || ri.item_id)
+                  FROM THE.spar_request r2, THE.request_item ri, THE.org_unit o2
+                 WHERE ri.request_skey = pr.request_skey
+                   AND ri.item_id = pr.item_id
+                   AND r2.request_skey = ri.request_skey
+                   AND r2.org_unit_no = o2.org_unit_no(+)
+                   AND ROWNUM = 1) request_id
+             , r.seedling_container_code, r.seedling_stock_age_code
+             , r.seedling_stock_type_code, pr.revision_count revision_count
+             , pr.activity_treatment_unit_id, pr.results_ind AS results_ind_pl
+          FROM THE.planting_rslt pr
+             , THE.silv_tree_species_code stsc
+             , THE.spar_request r
+             , THE.activity_treatment_unit atu2
+         WHERE pr.silv_tree_species_code = stsc.silv_tree_species_code
+           AND r.request_skey(+) = pr.request_skey
+           AND atu2.activity_treatment_unit_id = pr.activity_treatment_unit_id
+           AND atu2.silv_base_code = 'PL') plspecies
+     , (SELECT pr.silv_tree_species_code sortdsspeciesby
+             , pr.plant_rslt_seq_no plant_rslt_seq_no
+             , pr.silv_tree_species_code silv_tree_species_code
+             , pr.silv_tree_species_code || ' - ' || stsc.description description
+             , pr.number_planted number_planted
+             , NVL(pr.seedlot_number, pr.veg_lot_id) seedlot_no
+             , pr.planted_no_beyond_xfer_limit
+             , pr.activity_treatment_unit_id, pr.results_ind AS results_ind_ds
+          FROM THE.planting_rslt pr
+             , THE.silv_tree_species_code stsc
+             , THE.spar_request r
+             , THE.activity_treatment_unit atu2
+         WHERE pr.silv_tree_species_code = stsc.silv_tree_species_code
+           AND r.request_skey(+) = pr.request_skey
+           AND atu2.activity_treatment_unit_id = pr.activity_treatment_unit_id
+           AND atu2.silv_base_code = 'DS') dsspecies
+ WHERE atu.silv_base_code = sbc.silv_base_code(+)
+   AND atu.plan_silv_technique_code = stc.silv_technique_code(+)
+   AND atu.plan_silv_method_code = smc.silv_method_code(+)
+   AND atu.plan_silv_fund_srce_code = sfsc.silv_fund_srce_code(+)
+   AND atu.silv_technique_code = stc2.silv_technique_code(+)
+   AND atu.silv_method_code = smc2.silv_method_code(+)
+   AND atu.silv_fund_srce_code = sfsc2.silv_fund_srce_code(+)
+   AND atu.activity_treatment_unit_id = plspecies.activity_treatment_unit_id(+)
+   AND atu.results_ind = plspecies.results_ind_pl(+)
+   AND atu.activity_treatment_unit_id = dsspecies.activity_treatment_unit_id(+)
+   AND atu.results_ind = dsspecies.results_ind_ds(+)
+   AND atu.opening_id = TO_NUMBER($P{p_opening_id})
+ ORDER BY DECODE(atu.results_ind, 'Y', TO_CHAR(atu.atu_completion_date, 'YYYY-MM-DD'), TO_CHAR(atu.planned_date, 'YYYY-MM-DD'))
+        , atu.activity_treatment_unit_id
+        , plspecies.sortplspeciesby
+        , dsspecies.sortdsspeciesby]]>
+	</queryString>
+	<field name="ACTIVITY_TREATMENT_UNIT_ID" class="java.lang.String"/>
+	<field name="ATU_ID" class="java.lang.String"/>
+	<field name="ACTIVITY_LICENSEE_ID" class="java.lang.String"/>
+	<field name="ACTIVITY_BASE" class="java.lang.String"/>
+	<field name="ACTIVITY_BASE_DESC" class="java.lang.String"/>
+	<field name="TECHNIQUE_CODE" class="java.lang.String"/>
+	<field name="TECHNIQUE_CODE_DESC" class="java.lang.String"/>
+	<field name="TECHNIQUE_DESC" class="java.lang.String"/>
+	<field name="METHOD_CODE" class="java.lang.String"/>
+	<field name="METHOD_CODE_DESC" class="java.lang.String"/>
+	<field name="METHOD_DESC" class="java.lang.String"/>
+	<field name="OBJECTIVE_CODE_1" class="java.lang.String"/>
+	<field name="OBJECTIVE_CODE_2" class="java.lang.String"/>
+	<field name="OBJECTIVE_CODE_3" class="java.lang.String"/>
+	<field name="FUNDING_SOURCE" class="java.lang.String"/>
+	<field name="FUNDING_SOURCE_DESC" class="java.lang.String"/>
+	<field name="FUNDING_DESC" class="java.lang.String"/>
+	<field name="PLANNED_DATE" class="java.lang.String"/>
+	<field name="PLANNED_AMOUNT" class="java.lang.String"/>
+	<field name="SILV_ACTIVITY_MEASUREMENT_CODE" class="java.lang.String"/>
+	<field name="PLANNED_COST" class="java.lang.String"/>
+	<field name="COMPLETION_DATE" class="java.lang.String"/>
+	<field name="TREATMENT_AMOUNT" class="java.lang.String"/>
+	<field name="ACTUAL_COST" class="java.lang.String"/>
+	<field name="INTER_AGENCY_NO" class="java.lang.String"/>
+	<field name="PROJECT_ID_FORMATTED" class="java.lang.String"/>
+	<field name="PROJECT_ID" class="java.lang.String"/>
+	<field name="COMMENTS" class="java.lang.String"/>
+	<field name="MAP_EXISTS" class="java.lang.String"/>
+	<field name="RESULTS_IND" class="java.lang.String"/>
+	<field name="TARGET_INTER_TREE_DISTANCE_JS" class="java.lang.String"/>
+	<field name="ALLOW_INTER_TREE_VARIATION" class="java.lang.String"/>
+	<field name="ALLOW_TREES_PER_PLOT" class="java.lang.String"/>
+	<field name="ALLOW_TREES_PER_HA" class="java.lang.String"/>
+	<field name="TOTAL_PLANTED" class="java.lang.String"/>
+	<field name="INTER_TREE_SPACING" class="java.lang.String"/>
+	<field name="MIN_ACCEPT_INTER_TREE_DISTANCE" class="java.lang.String"/>
+	<field name="MIN_ACCEPT_DENSITY" class="java.lang.String"/>
+	<field name="TOTAL_STEMS_PER_HA" class="java.lang.String"/>
+	<field name="STEMS_PER_HA_TO_PRUNE" class="java.lang.String"/>
+	<field name="TARGET_INTER_TREE_DISTANCE_PR" class="java.lang.String"/>
+	<field name="MIN_INTER_TREE_DISTANCE" class="java.lang.String"/>
+	<field name="HGHT_ABOVE_GROUND" class="java.lang.String"/>
+	<field name="MIN_PCT_LIVE_CROWN" class="java.lang.String"/>
+	<field name="TARGET_PREPARED_SPOTS" class="java.lang.String"/>
+	<field name="NUM_OF_PLOTS" class="java.lang.String"/>
+	<field name="MIN_PLOTS_PER_STRATUM" class="java.lang.String"/>
+	<field name="SORTPLSPECIESBY" class="java.lang.String"/>
+	<field name="PLANT_RSLT_SEQ_NO" class="java.lang.String"/>
+	<field name="SILV_TREE_SPECIES_CODE" class="java.lang.String"/>
+	<field name="DESCRIPTION" class="java.lang.String"/>
+	<field name="NUMBER_PLANTED" class="java.lang.String"/>
+	<field name="SEEDLOT_NO" class="java.lang.String"/>
+	<field name="PLANTED_NO_BEYOND_XFER_LIMIT" class="java.lang.String"/>
+	<field name="BID_PRICE_PER_TREE" class="java.lang.String"/>
+	<field name="REQUEST_SKEY" class="java.lang.String"/>
+	<field name="ITEM_ID" class="java.lang.String"/>
+	<field name="REQUEST_ID" class="java.lang.String"/>
+	<field name="SEEDLING_CONTAINER_CODE" class="java.lang.String"/>
+	<field name="SEEDLING_STOCK_AGE_CODE" class="java.lang.String"/>
+	<field name="SEEDLING_STOCK_TYPE_CODE" class="java.lang.String"/>
+	<field name="REVISION_COUNT" class="java.lang.String"/>
+	<field name="PL_ACTIVITY_TREATMENT_UNIT_ID" class="java.lang.String"/>
+	<field name="RESULTS_IND_PL" class="java.lang.String"/>
+	<field name="SORTDSSPECIESBY" class="java.lang.String"/>
+	<field name="PLANT_RSLT_SEQ_NO_DS" class="java.lang.String"/>
+	<field name="SILV_TREE_SPECIES_CODE_DS" class="java.lang.String"/>
+	<field name="DESCRIPTION_DS" class="java.lang.String"/>
+	<field name="NUMBER_PLANTED_DS" class="java.lang.String"/>
+	<field name="SEEDLOT_NO_DS" class="java.lang.String"/>
+	<field name="NO_BEYOND_XFER_LIMIT_DS" class="java.lang.String"/>
+	<field name="SORT_BY" class="java.lang.String"/>
+	<group name="Activity_Base">
+		<groupExpression><![CDATA[$F{ACTIVITY_BASE}]]></groupExpression>
+	</group>
+	<pageHeader>
+		<band height="20" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="0cab1a17-4cc4-48ba-8551-d6dbeac8833b" x="0" y="0" width="100" height="20"/>
+				<textElement>
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[ATU Details]]></text>
+			</staticText>
+		</band>
+	</pageHeader>
+	<detail>
+		<band height="234" splitType="Stretch">
+			<printWhenExpression><![CDATA["JS".equals($F{ACTIVITY_BASE})]]></printWhenExpression>
+			<staticText>
+				<reportElement uuid="763201ff-13ac-4678-8e5d-55300373762d" x="0" y="11" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ATU ID:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5c1280d-49dd-4b63-aa28-d1f96b7c80eb" x="68" y="11" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ATU_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="ed42d601-a6dc-4499-9240-672029aecf20" x="0" y="31" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Activity Base:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="df94a3c7-6995-4b44-a87b-1df8c299bced" x="68" y="31" width="159" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_BASE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c5168992-2461-4d0b-9658-3fecd9f0bbde" x="0" y="51" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Objectives:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c924f0e8-d2bf-48a2-8f9c-5515ccb53102" x="68" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_1}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="880415e8-ce81-47af-9840-4201051d6bc1" x="107" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_2}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9e7c5620-9bb9-4519-a793-14e36c685266" x="143" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_3}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="fe01d6b7-fb7d-48c7-92d5-1b2fd34b277b" x="0" y="71" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5388cf5a-a479-41c3-be92-7a5556628d7d" x="68" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a80ce4c2-32a6-4eb2-b5b7-d07ab4f5c096" x="0" y="91" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Completion Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="95c84c9d-dcf3-4f5e-bc0d-fec2e3f192db" x="68" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="7e463a46-9dbe-46df-be0f-a77630735aba" x="0" y="111" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Inter-Agency No:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="43a2646c-5c77-4dc5-ba9a-5afea87640d9" x="68" y="111" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{INTER_AGENCY_NO}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c0712017-765e-4cd3-a076-bfda37508c4e" x="0" y="131" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Comments:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="362b6d1e-b3a2-4292-99bb-7ba162c00919" x="68" y="131" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMMENTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="250e276c-fd68-48e6-9e7c-6571b6e4a482" x="0" y="151" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Map:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9a3179da-cf08-4547-9fdc-665c01b5918d" x="68" y="151" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAP_EXISTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="89b1e458-bfad-49af-8a45-a3fdc06d9b88" x="243" y="11" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Licensee Activity Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3dcb07a5-5558-47a6-afd3-3ab0bb739d1a" x="331" y="11" width="147" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_LICENSEE_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d43b6713-6f31-4315-ab58-e5344306ce12" x="243" y="31" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Technique:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="19c751d4-72e1-403e-bfe0-1f2324b94cab" x="331" y="31" width="208" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TECHNIQUE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1d5edcd8-2278-49c9-861c-facc3c0a38ba" x="243" y="71" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5739aed-055b-4e11-98bc-4618dc093b06" x="331" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="602f9acb-b7be-4173-9278-ad71de54d54c" x="243" y="91" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Treatment Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="48638c17-d0b8-4540-95b5-716087fc8f60" x="331" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TREATMENT_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="66852dc4-1e31-4dc1-b7ab-87a4c12b6c23" x="243" y="111" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Project Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="085912c8-dd88-42b1-96c9-53b0c8fe17ec" x="331" y="111" width="147" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PROJECT_ID_FORMATTED}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="deb9fc4f-06b8-4909-9d4a-5773ff2333ac" x="539" y="31" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Method:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="db76ee1a-6c24-44ca-bb29-dbbe3ce33d4c" x="604" y="31" width="148" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{METHOD_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1ee035ba-6e0f-4c5a-9a58-39afe6ac5113" x="539" y="51" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Funding Source:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b866b7ec-4e20-41ff-b29c-cb9b7e92e8eb" x="604" y="51" width="148" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FUNDING_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="6407b96c-8025-4e2e-b9b0-5903fae3bede" x="539" y="71" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Cost($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1a0b4a03-db97-4014-9eef-7d143de7558e" x="604" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="77c18ad6-2742-4805-8c44-1780d11b6685" x="539" y="91" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Actual Costs ($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bd1147df-9d05-4289-a199-ece2747a5dff" x="604" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTUAL_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c64ed45b-d884-4b7c-8f1f-d52c9c747276" x="0" y="194" width="130" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Target Inter-tree Distance (m):]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="2620e54d-1915-477f-af6d-07f1cded3124" x="0" y="214" width="130" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Allowable Trees Per Plot:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="297a3e4e-4ec9-4887-8111-4f569cf2c6ae" x="243" y="194" width="166" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Allow Variation in Inter-tree Distance (m):]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a42cc5e2-1536-4c49-89be-d39f03eaa05e" x="243" y="214" width="166" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Per Ha:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="3a1e4809-7392-4efe-9c1f-bff45ad01d48" x="0" y="176" width="130" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Spacing Specifications:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="f00c5fe7-f60c-45e6-98a3-1eb202108ecf" x="130" y="194" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TARGET_INTER_TREE_DISTANCE_JS}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1978f982-1d4d-4575-8eb8-c0c80096d77a" x="130" y="214" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ALLOW_TREES_PER_PLOT}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3cea4834-05ef-4f0a-bad4-d3683af9c472" x="409" y="214" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ALLOW_TREES_PER_HA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="405c6127-0f2f-4ea5-8bdc-43cc6e089856" x="408" y="194" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ALLOW_INTER_TREE_VARIATION}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement uuid="e1b0ffd4-bfff-4d30-9859-03e68774ae60" x="0" y="5" width="792" height="1" isRemoveLineWhenBlank="true"/>
+			</line>
+		</band>
+		<band height="280" splitType="Stretch">
+			<printWhenExpression><![CDATA["PL".equals($F{ACTIVITY_BASE})]]></printWhenExpression>
+			<staticText>
+				<reportElement uuid="763201ff-13ac-4678-8e5d-55300373762d" isPrintRepeatedValues="false" x="0" y="11" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ATU ID:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5c1280d-49dd-4b63-aa28-d1f96b7c80eb" isPrintRepeatedValues="false" x="68" y="11" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ATU_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="ed42d601-a6dc-4499-9240-672029aecf20" isPrintRepeatedValues="false" x="0" y="31" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Activity Base:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="df94a3c7-6995-4b44-a87b-1df8c299bced" isPrintRepeatedValues="false" x="68" y="31" width="159" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_BASE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c5168992-2461-4d0b-9658-3fecd9f0bbde" isPrintRepeatedValues="false" x="0" y="51" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Objectives:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c924f0e8-d2bf-48a2-8f9c-5515ccb53102" isPrintRepeatedValues="false" x="68" y="51" width="25" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_1}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="880415e8-ce81-47af-9840-4201051d6bc1" isPrintRepeatedValues="false" x="107" y="51" width="25" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_2}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9e7c5620-9bb9-4519-a793-14e36c685266" isPrintRepeatedValues="false" x="143" y="51" width="25" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_3}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="fe01d6b7-fb7d-48c7-92d5-1b2fd34b277b" isPrintRepeatedValues="false" x="0" y="71" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5388cf5a-a479-41c3-be92-7a5556628d7d" isPrintRepeatedValues="false" x="68" y="71" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a80ce4c2-32a6-4eb2-b5b7-d07ab4f5c096" isPrintRepeatedValues="false" x="0" y="91" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Completion Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="95c84c9d-dcf3-4f5e-bc0d-fec2e3f192db" isPrintRepeatedValues="false" x="68" y="91" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="7e463a46-9dbe-46df-be0f-a77630735aba" isPrintRepeatedValues="false" x="0" y="111" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Inter-Agency No:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="43a2646c-5c77-4dc5-ba9a-5afea87640d9" isPrintRepeatedValues="false" x="68" y="111" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{INTER_AGENCY_NO}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c0712017-765e-4cd3-a076-bfda37508c4e" isPrintRepeatedValues="false" x="0" y="131" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Comments:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="362b6d1e-b3a2-4292-99bb-7ba162c00919" isPrintRepeatedValues="false" x="68" y="131" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMMENTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="250e276c-fd68-48e6-9e7c-6571b6e4a482" isPrintRepeatedValues="false" x="0" y="151" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Map:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9a3179da-cf08-4547-9fdc-665c01b5918d" isPrintRepeatedValues="false" x="68" y="151" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAP_EXISTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="89b1e458-bfad-49af-8a45-a3fdc06d9b88" isPrintRepeatedValues="false" x="243" y="11" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Licensee Activity Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3dcb07a5-5558-47a6-afd3-3ab0bb739d1a" isPrintRepeatedValues="false" x="331" y="11" width="147" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_LICENSEE_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d43b6713-6f31-4315-ab58-e5344306ce12" isPrintRepeatedValues="false" x="243" y="31" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Technique:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="19c751d4-72e1-403e-bfe0-1f2324b94cab" isPrintRepeatedValues="false" x="331" y="31" width="208" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TECHNIQUE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1d5edcd8-2278-49c9-861c-facc3c0a38ba" isPrintRepeatedValues="false" x="243" y="71" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5739aed-055b-4e11-98bc-4618dc093b06" isPrintRepeatedValues="false" x="331" y="71" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_AMOUNT}+" HA"]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="602f9acb-b7be-4173-9278-ad71de54d54c" isPrintRepeatedValues="false" x="243" y="91" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Treatment Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="48638c17-d0b8-4540-95b5-716087fc8f60" isPrintRepeatedValues="false" x="331" y="91" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TREATMENT_AMOUNT}+" HA"]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="66852dc4-1e31-4dc1-b7ab-87a4c12b6c23" isPrintRepeatedValues="false" x="243" y="111" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Project Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="085912c8-dd88-42b1-96c9-53b0c8fe17ec" isPrintRepeatedValues="false" x="331" y="111" width="147" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PROJECT_ID_FORMATTED}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="deb9fc4f-06b8-4909-9d4a-5773ff2333ac" isPrintRepeatedValues="false" x="539" y="31" width="65" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Method:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="db76ee1a-6c24-44ca-bb29-dbbe3ce33d4c" isPrintRepeatedValues="false" x="604" y="31" width="148" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{METHOD_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1ee035ba-6e0f-4c5a-9a58-39afe6ac5113" isPrintRepeatedValues="false" x="539" y="51" width="65" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Funding Source:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b866b7ec-4e20-41ff-b29c-cb9b7e92e8eb" isPrintRepeatedValues="false" x="604" y="51" width="148" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FUNDING_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="6407b96c-8025-4e2e-b9b0-5903fae3bede" isPrintRepeatedValues="false" x="539" y="71" width="65" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Cost($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1a0b4a03-db97-4014-9eef-7d143de7558e" isPrintRepeatedValues="false" x="604" y="71" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="77c18ad6-2742-4805-8c44-1780d11b6685" isPrintRepeatedValues="false" x="539" y="91" width="65" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Actual Costs ($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bd1147df-9d05-4289-a199-ece2747a5dff" isPrintRepeatedValues="false" x="604" y="91" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTUAL_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c64ed45b-d884-4b7c-8f1f-d52c9c747276" isPrintRepeatedValues="false" x="0" y="194" width="130" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Total Planted]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="4c7a0ac1-627b-4d03-9bf7-ade7b2c51e53" isPrintRepeatedValues="false" x="130" y="194" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TOTAL_PLANTED}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="2620e54d-1915-477f-af6d-07f1cded3124" isPrintRepeatedValues="false" x="0" y="214" width="130" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Min. Accept. Inter-tree Spacing:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1ce443d9-1165-432e-8534-08ec3c19aa38" isPrintRepeatedValues="false" x="130" y="214" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MIN_ACCEPT_INTER_TREE_DISTANCE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="297a3e4e-4ec9-4887-8111-4f569cf2c6ae" isPrintRepeatedValues="false" x="243" y="194" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Inter-tree Spacing:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a77ffcc1-bf84-4130-b8d8-cdeb15fc2829" isPrintRepeatedValues="false" x="331" y="194" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{INTER_TREE_SPACING}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a42cc5e2-1536-4c49-89be-d39f03eaa05e" isPrintRepeatedValues="false" x="243" y="214" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Min. Accept. Spacing:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d2273931-fcdd-4057-8290-fb89cc660d7a" isPrintRepeatedValues="false" x="331" y="214" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MIN_ACCEPT_DENSITY}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="efc3bc77-bd53-4cd6-947f-7068154d5154" isPrintRepeatedValues="false" mode="Opaque" x="0" y="238" width="143" height="42" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Species]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="5370e5eb-a435-49be-b23d-0c6b49a575a4" isPrintRepeatedValues="false" mode="Opaque" x="146" y="238" width="52" height="42" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Number
+Planted]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="9c67df49-e4f0-4676-97c0-27164f87199a" isPrintRepeatedValues="false" mode="Opaque" x="201" y="238" width="76" height="42" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Number
+Beyond
+Transfer Limit]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="0e4d5b05-192a-4ad7-aa65-7e420d913287" isPrintRepeatedValues="false" mode="Opaque" x="280" y="238" width="76" height="42" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Request
+Id]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="999851f3-d37e-479b-81fc-b1319e3cfa73" isPrintRepeatedValues="false" mode="Opaque" x="359" y="238" width="50" height="42" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Lot]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="597585dc-c2cc-4e91-8c27-c813bf57d6e7" isPrintRepeatedValues="false" mode="Opaque" x="412" y="261" width="30" height="19" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Type]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="75b47397-efcc-41aa-b6f3-ad2051dbdb85" isPrintRepeatedValues="false" mode="Opaque" x="445" y="261" width="30" height="19" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Cntr]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="1d55cdba-182e-4836-8c87-5835e39f38a6" isPrintRepeatedValues="false" mode="Opaque" x="478" y="261" width="30" height="19" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Age]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="19623891-273a-4c93-b21d-88bb62c822eb" isPrintRepeatedValues="false" mode="Opaque" x="511" y="238" width="50" height="42" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Bid Price
+Per Tree
+($)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="59645f28-6724-4419-8b29-5098ad80fdd1" isPrintRepeatedValues="false" mode="Opaque" x="412" y="238" width="96" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement textAlignment="Center" verticalAlignment="Middle">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Stock]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="3a1e4809-7392-4efe-9c1f-bff45ad01d48" isPrintRepeatedValues="false" x="0" y="176" width="130" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Planting Specifications:]]></text>
+			</staticText>
+			<line>
+				<reportElement uuid="b025348e-b7a0-449d-bc73-891493e19256" isPrintRepeatedValues="false" x="0" y="5" width="792" height="1" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+			</line>
+		</band>
+		<band height="11" splitType="Stretch">
+			<printWhenExpression><![CDATA["PL".equals($F{ACTIVITY_BASE})]]></printWhenExpression>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="4fb768c5-6f78-4a8a-be1c-615b28f6b3a5" x="0" y="0" width="143" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_TREE_SPECIES_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="7236cae2-adb4-477e-975d-b737e8713f8c" x="146" y="0" width="52" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{NUMBER_PLANTED}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="5c45c92d-7e3f-4367-84be-8167fc66f96f" x="201" y="0" width="76" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANTED_NO_BEYOND_XFER_LIMIT}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="5836a2e3-6d7f-4b3f-a049-a7a06bba33e4" x="280" y="0" width="76" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{REQUEST_ID}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="f29396e4-4c1c-42b7-acf7-dcc3e23b337a" x="359" y="0" width="50" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SEEDLOT_NO}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="d38244cb-8634-417d-8f2a-f643e4458da1" x="412" y="0" width="30" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SEEDLING_STOCK_TYPE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="938a0374-a0a9-4068-a459-6d6098eee0e7" x="445" y="0" width="30" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SEEDLING_CONTAINER_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="e792ce51-877b-4647-8259-80119300522c" x="478" y="0" width="30" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SEEDLING_STOCK_AGE_CODE}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="63ec0ef1-5f43-49aa-af78-77e5bffcbc3c" x="511" y="0" width="50" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{BID_PRICE_PER_TREE}]]></textFieldExpression>
+			</textField>
+		</band>
+		<band height="261" splitType="Stretch">
+			<printWhenExpression><![CDATA["DS".equals($F{ACTIVITY_BASE})]]></printWhenExpression>
+			<staticText>
+				<reportElement uuid="763201ff-13ac-4678-8e5d-55300373762d" isPrintRepeatedValues="false" x="0" y="11" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ATU ID:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5c1280d-49dd-4b63-aa28-d1f96b7c80eb" isPrintRepeatedValues="false" x="68" y="11" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ATU_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="ed42d601-a6dc-4499-9240-672029aecf20" isPrintRepeatedValues="false" x="0" y="31" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Activity Base:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="df94a3c7-6995-4b44-a87b-1df8c299bced" isPrintRepeatedValues="false" x="68" y="31" width="159" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_BASE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c5168992-2461-4d0b-9658-3fecd9f0bbde" isPrintRepeatedValues="false" x="0" y="51" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Objectives:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c924f0e8-d2bf-48a2-8f9c-5515ccb53102" isPrintRepeatedValues="false" x="68" y="51" width="25" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_1}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="880415e8-ce81-47af-9840-4201051d6bc1" isPrintRepeatedValues="false" x="107" y="51" width="25" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_2}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9e7c5620-9bb9-4519-a793-14e36c685266" isPrintRepeatedValues="false" x="143" y="51" width="25" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_3}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="fe01d6b7-fb7d-48c7-92d5-1b2fd34b277b" isPrintRepeatedValues="false" x="0" y="71" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5388cf5a-a479-41c3-be92-7a5556628d7d" isPrintRepeatedValues="false" x="68" y="71" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a80ce4c2-32a6-4eb2-b5b7-d07ab4f5c096" isPrintRepeatedValues="false" x="0" y="91" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Completion Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="95c84c9d-dcf3-4f5e-bc0d-fec2e3f192db" isPrintRepeatedValues="false" x="68" y="91" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="7e463a46-9dbe-46df-be0f-a77630735aba" isPrintRepeatedValues="false" x="0" y="111" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Inter-Agency No:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="43a2646c-5c77-4dc5-ba9a-5afea87640d9" isPrintRepeatedValues="false" x="68" y="111" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{INTER_AGENCY_NO}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c0712017-765e-4cd3-a076-bfda37508c4e" isPrintRepeatedValues="false" x="0" y="131" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Comments:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="362b6d1e-b3a2-4292-99bb-7ba162c00919" isPrintRepeatedValues="false" x="68" y="131" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMMENTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="250e276c-fd68-48e6-9e7c-6571b6e4a482" isPrintRepeatedValues="false" x="0" y="151" width="68" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Map:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9a3179da-cf08-4547-9fdc-665c01b5918d" isPrintRepeatedValues="false" x="68" y="151" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAP_EXISTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="89b1e458-bfad-49af-8a45-a3fdc06d9b88" isPrintRepeatedValues="false" x="243" y="11" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Licensee Activity Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3dcb07a5-5558-47a6-afd3-3ab0bb739d1a" isPrintRepeatedValues="false" x="331" y="11" width="147" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_LICENSEE_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d43b6713-6f31-4315-ab58-e5344306ce12" isPrintRepeatedValues="false" x="243" y="31" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Technique:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="19c751d4-72e1-403e-bfe0-1f2324b94cab" isPrintRepeatedValues="false" x="331" y="31" width="208" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TECHNIQUE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1d5edcd8-2278-49c9-861c-facc3c0a38ba" isPrintRepeatedValues="false" x="243" y="71" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5739aed-055b-4e11-98bc-4618dc093b06" isPrintRepeatedValues="false" x="331" y="71" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="602f9acb-b7be-4173-9278-ad71de54d54c" isPrintRepeatedValues="false" x="243" y="91" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Treatment Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="48638c17-d0b8-4540-95b5-716087fc8f60" isPrintRepeatedValues="false" x="331" y="91" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TREATMENT_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="66852dc4-1e31-4dc1-b7ab-87a4c12b6c23" isPrintRepeatedValues="false" x="243" y="111" width="88" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Project Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="085912c8-dd88-42b1-96c9-53b0c8fe17ec" isPrintRepeatedValues="false" x="331" y="111" width="147" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PROJECT_ID_FORMATTED}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="deb9fc4f-06b8-4909-9d4a-5773ff2333ac" isPrintRepeatedValues="false" x="539" y="31" width="65" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Method:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="db76ee1a-6c24-44ca-bb29-dbbe3ce33d4c" isPrintRepeatedValues="false" x="604" y="31" width="148" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{METHOD_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1ee035ba-6e0f-4c5a-9a58-39afe6ac5113" isPrintRepeatedValues="false" x="539" y="51" width="65" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Funding Source:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b866b7ec-4e20-41ff-b29c-cb9b7e92e8eb" isPrintRepeatedValues="false" x="604" y="51" width="148" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FUNDING_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="6407b96c-8025-4e2e-b9b0-5903fae3bede" isPrintRepeatedValues="false" x="539" y="71" width="65" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Cost($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1a0b4a03-db97-4014-9eef-7d143de7558e" isPrintRepeatedValues="false" x="604" y="71" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="77c18ad6-2742-4805-8c44-1780d11b6685" isPrintRepeatedValues="false" x="539" y="91" width="65" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Actual Costs ($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bd1147df-9d05-4289-a199-ece2747a5dff" isPrintRepeatedValues="false" x="604" y="91" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTUAL_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c64ed45b-d884-4b7c-8f1f-d52c9c747276" isPrintRepeatedValues="false" x="0" y="194" width="130" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Total Planted]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="4c7a0ac1-627b-4d03-9bf7-ade7b2c51e53" isPrintRepeatedValues="false" x="130" y="194" width="100" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TOTAL_PLANTED}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="efc3bc77-bd53-4cd6-947f-7068154d5154" isPrintRepeatedValues="false" mode="Opaque" x="0" y="219" width="143" height="42" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Species]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="5370e5eb-a435-49be-b23d-0c6b49a575a4" isPrintRepeatedValues="false" mode="Opaque" x="146" y="219" width="52" height="42" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Number
+Planted]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="9c67df49-e4f0-4676-97c0-27164f87199a" isPrintRepeatedValues="false" mode="Opaque" x="201" y="219" width="76" height="42" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Number
+Beyond
+Transfer Limit]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="999851f3-d37e-479b-81fc-b1319e3cfa73" isPrintRepeatedValues="false" mode="Opaque" x="281" y="219" width="50" height="42" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base" backcolor="#CCCCCC"/>
+				<textElement verticalAlignment="Bottom">
+					<font isBold="true"/>
+				</textElement>
+				<text><![CDATA[Lot]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="3a1e4809-7392-4efe-9c1f-bff45ad01d48" isPrintRepeatedValues="false" x="0" y="176" width="130" height="20" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Planting Specifications:]]></text>
+			</staticText>
+			<line>
+				<reportElement uuid="b025348e-b7a0-449d-bc73-891493e19256" isPrintRepeatedValues="false" x="0" y="5" width="792" height="1" isRemoveLineWhenBlank="true" printWhenGroupChanges="Activity_Base"/>
+			</line>
+		</band>
+		<band height="11" splitType="Stretch">
+			<printWhenExpression><![CDATA["DS".equals($F{ACTIVITY_BASE})]]></printWhenExpression>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="4fb768c5-6f78-4a8a-be1c-615b28f6b3a5" x="0" y="0" width="143" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SILV_TREE_SPECIES_CODE_DS}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="7236cae2-adb4-477e-975d-b737e8713f8c" x="146" y="0" width="52" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{NUMBER_PLANTED_DS}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="5c45c92d-7e3f-4367-84be-8167fc66f96f" x="201" y="0" width="76" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{NO_BEYOND_XFER_LIMIT_DS}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="f29396e4-4c1c-42b7-acf7-dcc3e23b337a" x="281" y="0" width="50" height="11"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SEEDLOT_NO_DS}]]></textFieldExpression>
+			</textField>
+		</band>
+		<band height="254" splitType="Stretch">
+			<printWhenExpression><![CDATA["PR".equals($F{ACTIVITY_BASE})]]></printWhenExpression>
+			<staticText>
+				<reportElement uuid="763201ff-13ac-4678-8e5d-55300373762d" x="0" y="11" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ATU ID:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5c1280d-49dd-4b63-aa28-d1f96b7c80eb" x="68" y="11" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ATU_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="ed42d601-a6dc-4499-9240-672029aecf20" x="0" y="31" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Activity Base:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="df94a3c7-6995-4b44-a87b-1df8c299bced" x="68" y="31" width="159" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_BASE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c5168992-2461-4d0b-9658-3fecd9f0bbde" x="0" y="51" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Objectives:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c924f0e8-d2bf-48a2-8f9c-5515ccb53102" x="68" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_1}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="880415e8-ce81-47af-9840-4201051d6bc1" x="107" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_2}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9e7c5620-9bb9-4519-a793-14e36c685266" x="143" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_3}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="fe01d6b7-fb7d-48c7-92d5-1b2fd34b277b" x="0" y="71" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5388cf5a-a479-41c3-be92-7a5556628d7d" x="68" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a80ce4c2-32a6-4eb2-b5b7-d07ab4f5c096" x="0" y="91" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Completion Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="95c84c9d-dcf3-4f5e-bc0d-fec2e3f192db" x="68" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="7e463a46-9dbe-46df-be0f-a77630735aba" x="0" y="111" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Inter-Agency No:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="43a2646c-5c77-4dc5-ba9a-5afea87640d9" x="68" y="111" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{INTER_AGENCY_NO}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c0712017-765e-4cd3-a076-bfda37508c4e" x="0" y="131" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Comments:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="362b6d1e-b3a2-4292-99bb-7ba162c00919" x="68" y="131" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMMENTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="250e276c-fd68-48e6-9e7c-6571b6e4a482" x="0" y="151" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Map:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9a3179da-cf08-4547-9fdc-665c01b5918d" x="68" y="151" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAP_EXISTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="89b1e458-bfad-49af-8a45-a3fdc06d9b88" x="243" y="11" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Licensee Activity Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3dcb07a5-5558-47a6-afd3-3ab0bb739d1a" x="331" y="11" width="147" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_LICENSEE_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d43b6713-6f31-4315-ab58-e5344306ce12" x="243" y="31" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Technique:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="19c751d4-72e1-403e-bfe0-1f2324b94cab" x="331" y="31" width="208" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TECHNIQUE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1d5edcd8-2278-49c9-861c-facc3c0a38ba" x="243" y="71" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5739aed-055b-4e11-98bc-4618dc093b06" x="331" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="602f9acb-b7be-4173-9278-ad71de54d54c" x="243" y="91" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Treatment Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="48638c17-d0b8-4540-95b5-716087fc8f60" x="331" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TREATMENT_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="66852dc4-1e31-4dc1-b7ab-87a4c12b6c23" x="243" y="111" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Project Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="085912c8-dd88-42b1-96c9-53b0c8fe17ec" x="331" y="111" width="147" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PROJECT_ID_FORMATTED}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="deb9fc4f-06b8-4909-9d4a-5773ff2333ac" x="539" y="31" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Method:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="db76ee1a-6c24-44ca-bb29-dbbe3ce33d4c" x="604" y="31" width="148" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{METHOD_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1ee035ba-6e0f-4c5a-9a58-39afe6ac5113" x="539" y="51" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Funding Source:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b866b7ec-4e20-41ff-b29c-cb9b7e92e8eb" x="604" y="51" width="148" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FUNDING_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="6407b96c-8025-4e2e-b9b0-5903fae3bede" x="539" y="71" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Cost($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1a0b4a03-db97-4014-9eef-7d143de7558e" x="604" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="77c18ad6-2742-4805-8c44-1780d11b6685" x="539" y="91" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Actual Costs ($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bd1147df-9d05-4289-a199-ece2747a5dff" x="604" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTUAL_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c64ed45b-d884-4b7c-8f1f-d52c9c747276" x="0" y="194" width="130" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Total Stems per Ha:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="2620e54d-1915-477f-af6d-07f1cded3124" x="0" y="214" width="130" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Target Inter-tree Distance (m):]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="297a3e4e-4ec9-4887-8111-4f569cf2c6ae" x="243" y="194" width="166" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Stemps per Ha to Prune:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="a42cc5e2-1536-4c49-89be-d39f03eaa05e" x="243" y="214" width="166" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Minimum Inter-tree Distnace:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="3a1e4809-7392-4efe-9c1f-bff45ad01d48" x="0" y="176" width="130" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true" isUnderline="true"/>
+				</textElement>
+				<text><![CDATA[Pruning Specifications:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="06cc6638-a772-47bf-8ba5-9477dc116c5c" x="0" y="234" width="130" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Height Above Ground (m): ]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="ec6bc49e-6ff2-43e3-a2ca-6de547057732" x="243" y="234" width="166" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Minimum % Live-Crown:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="46f3247e-13bf-4886-93f5-114c725e3861" x="130" y="194" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TOTAL_STEMS_PER_HA}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1c535e9e-1fcb-41da-8ec0-b61b9b278f94" x="130" y="214" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TARGET_INTER_TREE_DISTANCE_PR}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="a98ac975-baa6-4e93-9b2e-f2ed04817e99" x="130" y="234" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{HGHT_ABOVE_GROUND}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3793223e-7271-4553-94e9-8f8198e758be" x="408" y="194" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{STEMS_PER_HA_TO_PRUNE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="7b6122ef-573b-4c70-bafc-fa535dea67cf" x="408" y="214" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MIN_INTER_TREE_DISTANCE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="de71c8aa-93f4-4b5b-a039-c73bba15fa8c" x="408" y="234" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MIN_PCT_LIVE_CROWN}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement uuid="6ef09cab-d1b7-4816-bb93-c2ef15392b57" x="0" y="5" width="792" height="1" isRemoveLineWhenBlank="true"/>
+			</line>
+		</band>
+		<band height="192" splitType="Stretch">
+			<printWhenExpression><![CDATA["SP".equals($F{ACTIVITY_BASE})]]></printWhenExpression>
+			<staticText>
+				<reportElement uuid="763201ff-13ac-4678-8e5d-55300373762d" x="0" y="11" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ATU ID:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5c1280d-49dd-4b63-aa28-d1f96b7c80eb" x="68" y="11" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ATU_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="ed42d601-a6dc-4499-9240-672029aecf20" x="0" y="31" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Activity Base:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="df94a3c7-6995-4b44-a87b-1df8c299bced" x="68" y="31" width="159" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_BASE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c5168992-2461-4d0b-9658-3fecd9f0bbde" x="0" y="51" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Objectives:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c924f0e8-d2bf-48a2-8f9c-5515ccb53102" x="68" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_1}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="880415e8-ce81-47af-9840-4201051d6bc1" x="107" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_2}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9e7c5620-9bb9-4519-a793-14e36c685266" x="143" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_3}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="fe01d6b7-fb7d-48c7-92d5-1b2fd34b277b" x="0" y="71" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5388cf5a-a479-41c3-be92-7a5556628d7d" x="68" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a80ce4c2-32a6-4eb2-b5b7-d07ab4f5c096" x="0" y="91" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Completion Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="95c84c9d-dcf3-4f5e-bc0d-fec2e3f192db" x="68" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="7e463a46-9dbe-46df-be0f-a77630735aba" x="0" y="111" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Inter-Agency No:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="43a2646c-5c77-4dc5-ba9a-5afea87640d9" x="68" y="111" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{INTER_AGENCY_NO}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c0712017-765e-4cd3-a076-bfda37508c4e" x="0" y="131" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Comments:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="362b6d1e-b3a2-4292-99bb-7ba162c00919" x="68" y="131" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMMENTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="250e276c-fd68-48e6-9e7c-6571b6e4a482" x="0" y="151" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Map:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9a3179da-cf08-4547-9fdc-665c01b5918d" x="68" y="151" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAP_EXISTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="89b1e458-bfad-49af-8a45-a3fdc06d9b88" x="243" y="11" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Licensee Activity Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3dcb07a5-5558-47a6-afd3-3ab0bb739d1a" x="331" y="11" width="147" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_LICENSEE_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d43b6713-6f31-4315-ab58-e5344306ce12" x="243" y="31" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Technique:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="19c751d4-72e1-403e-bfe0-1f2324b94cab" x="331" y="31" width="208" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TECHNIQUE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1d5edcd8-2278-49c9-861c-facc3c0a38ba" x="243" y="71" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5739aed-055b-4e11-98bc-4618dc093b06" x="331" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="602f9acb-b7be-4173-9278-ad71de54d54c" x="243" y="91" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Treatment Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="48638c17-d0b8-4540-95b5-716087fc8f60" x="331" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TREATMENT_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="66852dc4-1e31-4dc1-b7ab-87a4c12b6c23" x="243" y="111" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Project Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="085912c8-dd88-42b1-96c9-53b0c8fe17ec" x="331" y="111" width="147" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PROJECT_ID_FORMATTED}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="deb9fc4f-06b8-4909-9d4a-5773ff2333ac" x="539" y="31" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Method:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="db76ee1a-6c24-44ca-bb29-dbbe3ce33d4c" x="604" y="31" width="148" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{METHOD_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1ee035ba-6e0f-4c5a-9a58-39afe6ac5113" x="539" y="51" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Funding Source:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b866b7ec-4e20-41ff-b29c-cb9b7e92e8eb" x="604" y="51" width="148" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FUNDING_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="6407b96c-8025-4e2e-b9b0-5903fae3bede" x="539" y="71" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Cost($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1a0b4a03-db97-4014-9eef-7d143de7558e" x="604" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="77c18ad6-2742-4805-8c44-1780d11b6685" x="539" y="91" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Actual Costs ($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bd1147df-9d05-4289-a199-ece2747a5dff" x="604" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTUAL_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c64ed45b-d884-4b7c-8f1f-d52c9c747276" x="0" y="172" width="115" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Target Prepared Spot per Ha:]]></text>
+			</staticText>
+			<line>
+				<reportElement uuid="e1b0ffd4-bfff-4d30-9859-03e68774ae60" x="0" y="5" width="792" height="1" isRemoveLineWhenBlank="true"/>
+			</line>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="4d6ba110-d01c-461b-9d26-2539dc4d87c6" x="115" y="172" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TARGET_PREPARED_SPOTS}]]></textFieldExpression>
+			</textField>
+		</band>
+		<band height="214" splitType="Stretch">
+			<printWhenExpression><![CDATA["SU".equals($F{ACTIVITY_BASE})]]></printWhenExpression>
+			<staticText>
+				<reportElement uuid="763201ff-13ac-4678-8e5d-55300373762d" x="0" y="11" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ATU ID:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5c1280d-49dd-4b63-aa28-d1f96b7c80eb" x="68" y="11" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ATU_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="ed42d601-a6dc-4499-9240-672029aecf20" x="0" y="31" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Activity Base:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="df94a3c7-6995-4b44-a87b-1df8c299bced" x="68" y="31" width="159" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_BASE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c5168992-2461-4d0b-9658-3fecd9f0bbde" x="0" y="51" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Objectives:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c924f0e8-d2bf-48a2-8f9c-5515ccb53102" x="68" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_1}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="880415e8-ce81-47af-9840-4201051d6bc1" x="107" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_2}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9e7c5620-9bb9-4519-a793-14e36c685266" x="143" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_3}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="fe01d6b7-fb7d-48c7-92d5-1b2fd34b277b" x="0" y="71" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5388cf5a-a479-41c3-be92-7a5556628d7d" x="68" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a80ce4c2-32a6-4eb2-b5b7-d07ab4f5c096" x="0" y="91" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Completion Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="95c84c9d-dcf3-4f5e-bc0d-fec2e3f192db" x="68" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="7e463a46-9dbe-46df-be0f-a77630735aba" x="0" y="111" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Inter-Agency No:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="43a2646c-5c77-4dc5-ba9a-5afea87640d9" x="68" y="111" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{INTER_AGENCY_NO}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c0712017-765e-4cd3-a076-bfda37508c4e" x="0" y="131" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Comments:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="362b6d1e-b3a2-4292-99bb-7ba162c00919" x="68" y="131" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMMENTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="250e276c-fd68-48e6-9e7c-6571b6e4a482" x="0" y="151" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Map:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9a3179da-cf08-4547-9fdc-665c01b5918d" x="68" y="151" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAP_EXISTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="89b1e458-bfad-49af-8a45-a3fdc06d9b88" x="243" y="11" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Licensee Activity Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3dcb07a5-5558-47a6-afd3-3ab0bb739d1a" x="331" y="11" width="147" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_LICENSEE_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d43b6713-6f31-4315-ab58-e5344306ce12" x="243" y="31" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Technique:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="19c751d4-72e1-403e-bfe0-1f2324b94cab" x="331" y="31" width="208" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TECHNIQUE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1d5edcd8-2278-49c9-861c-facc3c0a38ba" x="243" y="71" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5739aed-055b-4e11-98bc-4618dc093b06" x="331" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="602f9acb-b7be-4173-9278-ad71de54d54c" x="243" y="91" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Treatment Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="48638c17-d0b8-4540-95b5-716087fc8f60" x="331" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TREATMENT_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="66852dc4-1e31-4dc1-b7ab-87a4c12b6c23" x="243" y="111" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Project Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="085912c8-dd88-42b1-96c9-53b0c8fe17ec" x="331" y="111" width="147" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PROJECT_ID_FORMATTED}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="deb9fc4f-06b8-4909-9d4a-5773ff2333ac" x="539" y="31" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Method:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="db76ee1a-6c24-44ca-bb29-dbbe3ce33d4c" x="604" y="31" width="148" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{METHOD_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1ee035ba-6e0f-4c5a-9a58-39afe6ac5113" x="539" y="51" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Funding Source:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b866b7ec-4e20-41ff-b29c-cb9b7e92e8eb" x="604" y="51" width="148" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FUNDING_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="6407b96c-8025-4e2e-b9b0-5903fae3bede" x="539" y="71" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Cost($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1a0b4a03-db97-4014-9eef-7d143de7558e" x="604" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="77c18ad6-2742-4805-8c44-1780d11b6685" x="539" y="91" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Actual Costs ($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bd1147df-9d05-4289-a199-ece2747a5dff" x="604" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTUAL_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c64ed45b-d884-4b7c-8f1f-d52c9c747276" x="0" y="194" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[No. Of Plots:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="297a3e4e-4ec9-4887-8111-4f569cf2c6ae" x="243" y="194" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Min. Plots per Stratum:]]></text>
+			</staticText>
+			<line>
+				<reportElement uuid="e1b0ffd4-bfff-4d30-9859-03e68774ae60" x="0" y="5" width="792" height="1" isRemoveLineWhenBlank="true"/>
+			</line>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="850b8e0e-02f3-4117-95cc-90533bfb0a16" x="68" y="194" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{NUM_OF_PLOTS}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="222bc98a-6cd7-4ab3-bdf0-5769b9e1babc" x="331" y="194" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MIN_PLOTS_PER_STRATUM}]]></textFieldExpression>
+			</textField>
+		</band>
+		<band height="171" splitType="Stretch">
+			<printWhenExpression><![CDATA[!("JS".equals($F{ACTIVITY_BASE})||
+"PL".equals($F{ACTIVITY_BASE})||
+"DS".equals($F{ACTIVITY_BASE})||
+"PR".equals($F{ACTIVITY_BASE})||
+"SP".equals($F{ACTIVITY_BASE})||
+"SU".equals($F{ACTIVITY_BASE}))]]></printWhenExpression>
+			<staticText>
+				<reportElement uuid="763201ff-13ac-4678-8e5d-55300373762d" x="0" y="11" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[ATU ID:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5c1280d-49dd-4b63-aa28-d1f96b7c80eb" x="68" y="11" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ATU_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="ed42d601-a6dc-4499-9240-672029aecf20" x="0" y="31" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Activity Base:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="df94a3c7-6995-4b44-a87b-1df8c299bced" x="68" y="31" width="159" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_BASE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c5168992-2461-4d0b-9658-3fecd9f0bbde" x="0" y="51" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Objectives:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="c924f0e8-d2bf-48a2-8f9c-5515ccb53102" x="68" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_1}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="880415e8-ce81-47af-9840-4201051d6bc1" x="107" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_2}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9e7c5620-9bb9-4519-a793-14e36c685266" x="143" y="51" width="25" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OBJECTIVE_CODE_3}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="fe01d6b7-fb7d-48c7-92d5-1b2fd34b277b" x="0" y="71" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="5388cf5a-a479-41c3-be92-7a5556628d7d" x="68" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="a80ce4c2-32a6-4eb2-b5b7-d07ab4f5c096" x="0" y="91" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Completion Date:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="95c84c9d-dcf3-4f5e-bc0d-fec2e3f192db" x="68" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMPLETION_DATE}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="7e463a46-9dbe-46df-be0f-a77630735aba" x="0" y="111" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Inter-Agency No:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="43a2646c-5c77-4dc5-ba9a-5afea87640d9" x="68" y="111" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{INTER_AGENCY_NO}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="c0712017-765e-4cd3-a076-bfda37508c4e" x="0" y="131" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Comments:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="362b6d1e-b3a2-4292-99bb-7ba162c00919" x="68" y="131" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COMMENTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="250e276c-fd68-48e6-9e7c-6571b6e4a482" x="0" y="151" width="68" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Map:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="9a3179da-cf08-4547-9fdc-665c01b5918d" x="68" y="151" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{MAP_EXISTS}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="89b1e458-bfad-49af-8a45-a3fdc06d9b88" x="243" y="11" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Licensee Activity Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="3dcb07a5-5558-47a6-afd3-3ab0bb739d1a" x="331" y="11" width="147" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTIVITY_LICENSEE_ID}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="d43b6713-6f31-4315-ab58-e5344306ce12" x="243" y="31" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Technique:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="19c751d4-72e1-403e-bfe0-1f2324b94cab" x="331" y="31" width="208" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TECHNIQUE_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1d5edcd8-2278-49c9-861c-facc3c0a38ba" x="243" y="71" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="d5739aed-055b-4e11-98bc-4618dc093b06" x="331" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="602f9acb-b7be-4173-9278-ad71de54d54c" x="243" y="91" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Treatment Amount:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="48638c17-d0b8-4540-95b5-716087fc8f60" x="331" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TREATMENT_AMOUNT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="66852dc4-1e31-4dc1-b7ab-87a4c12b6c23" x="243" y="111" width="88" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Project Id:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="085912c8-dd88-42b1-96c9-53b0c8fe17ec" x="331" y="111" width="147" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PROJECT_ID_FORMATTED}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="deb9fc4f-06b8-4909-9d4a-5773ff2333ac" x="539" y="31" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Method:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="db76ee1a-6c24-44ca-bb29-dbbe3ce33d4c" x="604" y="31" width="148" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{METHOD_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1ee035ba-6e0f-4c5a-9a58-39afe6ac5113" x="539" y="51" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Funding Source:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b866b7ec-4e20-41ff-b29c-cb9b7e92e8eb" x="604" y="51" width="148" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{FUNDING_DESC}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="6407b96c-8025-4e2e-b9b0-5903fae3bede" x="539" y="71" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Planned Cost($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1a0b4a03-db97-4014-9eef-7d143de7558e" x="604" y="71" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{PLANNED_COST}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="77c18ad6-2742-4805-8c44-1780d11b6685" x="539" y="91" width="65" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Actual Costs ($):]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="bd1147df-9d05-4289-a199-ece2747a5dff" x="604" y="91" width="100" height="20" isRemoveLineWhenBlank="true"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{ACTUAL_COST}]]></textFieldExpression>
+			</textField>
+			<line>
+				<reportElement uuid="e1b0ffd4-bfff-4d30-9859-03e68774ae60" x="0" y="5" width="792" height="1" isRemoveLineWhenBlank="true"/>
+			</line>
+		</band>
+	</detail>
+</jasperReport>

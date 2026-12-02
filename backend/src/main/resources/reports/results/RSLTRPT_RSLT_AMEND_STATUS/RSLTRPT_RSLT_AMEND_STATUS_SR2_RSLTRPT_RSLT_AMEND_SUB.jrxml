@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Detail subreport of RSLTRPT_RSLT_AMEND_STATUS (JCRS RSLTRPT_RSLT_AMEND_STATUS_SR2_RSLTRPT_RSLT_AMEND_SUB.jrxml):
+  the changed columns of one audit event / business identifier. The legacy query called
+  RSLTRPT_RSLT_AMEND_STATUS_SUB (nr-mof-db scripts/THE/PROCEDURES/V7.02593__RSLTRPT_RSLT_AMEND_STATUS_SUB.sql),
+  a static SELECT reproduced here with bound parameters; it had no ORDER BY, rows now come in audit detail id
+  order. Layout unchanged.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="RSLTRPT_RSLT_AMEND_SUB" language="java" pageWidth="612" pageHeight="792" whenNoDataType="AllSectionsNoDetail" columnWidth="612" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" uuid="ee31730b-9021-4172-a997-6b991de195fe">
+	<property name="ireport.zoom" value="3.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+
+	<parameter name="P_EVENT_ID" class="java.math.BigDecimal"/>
+	<parameter name="P_BUSINESS_ID" class="java.lang.String"/>
+	<parameter name="p_report_id" class="java.lang.String" isForPrompting="false">
+		<defaultValueExpression><![CDATA["RSLTRPT_RSLT_AMEND_SUB"]]></defaultValueExpression>
+	</parameter>
+	<queryString language="sql">
+		<![CDATA[SELECT rad.table_name,
+       rad.column_name,
+       rad.old_value,
+       rad.new_value
+  FROM the.results_audit_detail rad
+ WHERE rad.results_audit_event_id = $P{P_EVENT_ID}
+   AND (($P{P_BUSINESS_ID} IS NULL AND rad.business_identifier IS NULL)
+        OR ($P{P_BUSINESS_ID} IS NOT NULL AND rad.business_identifier = $P{P_BUSINESS_ID}))
+   AND rad.table_name IN ('OPENING', 'CUT_BLOCK_OPEN_ADMIN', 'STOCKING_COMMENT_LINK', 'STOCKING_ECOLOGY',
+                          'STOCKING_ECOLOGY_AMD', 'STOCKING_LAYER', 'STOCKING_LAYER_AMD', 'STOCKING_LAYER_SPECIES',
+                          'STOCKING_LAYER_SPECIES_AMD', 'STOCKING_MILESTONE', 'STOCKING_MILESTONE_CMT_LINK',
+                          'STOCKING_STANDARD_UNIT', 'STOCKING_STANDARD_UNIT_AMD')
+ ORDER BY rad.results_audit_detail_id]]>
+	</queryString>
+	<field name="TABLE_NAME" class="java.lang.String"/>
+	<field name="COLUMN_NAME" class="java.lang.String"/>
+	<field name="OLD_VALUE" class="java.lang.String"/>
+	<field name="NEW_VALUE" class="java.lang.String"/>
+	<variable name="v_Count_Row" class="java.lang.Integer" calculation="Count">
+		<variableExpression><![CDATA[$F{TABLE_NAME}]]></variableExpression>
+	</variable>
+	<title>
+		<band height="13">
+			<printWhenExpression><![CDATA[false]]></printWhenExpression>
+			<staticText>
+				<reportElement uuid="af1c5d2b-6bc2-4b40-a0ed-6ad5a419c7c5" x="4" y="2" width="128" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="true" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[TABLE_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="4dfd8734-6169-4599-bd0e-d50a806cb88a" x="137" y="2" width="128" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="true" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[COLUMN_NAME]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="beb6cb74-6db8-403a-ba7f-21bee3a696c9" x="267" y="2" width="74" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="true" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[OLD_VALUE]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="bb7400ff-d757-4b60-af16-2c7a2193a2a2" x="349" y="2" width="71" height="11" forecolor="#000000"/>
+				<textElement textAlignment="Left">
+					<font fontName="Arial" size="8" isBold="false" isItalic="false" isUnderline="true" isStrikeThrough="false"/>
+				</textElement>
+				<text><![CDATA[NEW_VALUE]]></text>
+			</staticText>
+		</band>
+	</title>
+	<detail>
+		<band height="11">
+			<line>
+				<reportElement uuid="77d2b38b-68bb-4129-bbe3-b9fc1e8e4d40" x="0" y="0" width="418" height="1">
+					<printWhenExpression><![CDATA[$V{v_Count_Row} != 1]]></printWhenExpression>
+				</reportElement>
+				<graphicElement>
+					<pen lineWidth="1.0" lineStyle="Solid"/>
+				</graphicElement>
+			</line>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="ffeb755b-c441-4211-bfaa-59c35e78fa51" x="4" y="2" width="128" height="9" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="6" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{TABLE_NAME}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="1f0da66c-0bc3-4fd0-9773-c441aa865d03" x="137" y="2" width="128" height="9" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="6" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{COLUMN_NAME}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="b3a8a51f-7fee-4a75-a7bf-3bccd90d724d" x="267" y="2" width="74" height="9" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="6" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{OLD_VALUE}]]></textFieldExpression>
+			</textField>
+			<textField isStretchWithOverflow="true" isBlankWhenNull="true">
+				<reportElement uuid="1b90ba51-325e-4f3e-baa6-9361fc4550a8" x="349" y="2" width="71" height="9" forecolor="#000000"/>
+				<textElement>
+					<font fontName="Arial" size="6" isBold="false" isItalic="false" isUnderline="false" isStrikeThrough="false"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{NEW_VALUE}]]></textFieldExpression>
+			</textField>
+		</band>
+	</detail>
+</jasperReport>

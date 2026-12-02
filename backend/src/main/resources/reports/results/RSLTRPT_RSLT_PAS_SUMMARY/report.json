@@ -1,0 +1,13 @@
+{
+  "id": "RSLTRPT_RSLT_PAS_SUMMARY",
+  "title": "RSLTCore03-% Permanent Access Structures - Summary Report",
+  "group": "Core",
+  "formats": ["PDF"],
+  "main": "RSLTRPT_RSLT_PAS_SUMMARY.jrxml",
+  "subreports": ["RSLTRPT_RSLT_PAS_SUMMARY_SR1_RESULTSR002_PAS_SUMMARY_SUB.jrxml"],
+  "legacyLocation": "JCRS/RESULTS/Reports/RSLTRPT_RSLT_PAS_SUMMARY.rpt",
+  "prompts": [
+    {"name": "P_DISTURB_START_FROM", "label": "Disturbance Start Date From: (YYYY-MM-DD)", "type": "DATE", "required": true},
+    {"name": "P_DISTURB_START_TO", "label": "Disturbance Start Date To: (YYYY-MM-DD)", "type": "DATE", "required": true}
+  ]
+}

@@ -23,4 +23,13 @@ public final class URL {
 
   /** Every available lookup code. */
   public static final String CODE_LISTS = "/code-lists";
+
+  /** Reports (in-process JasperReports, docs/reports.md): the catalog. */
+  public static final String REPORTS = "/reports";
+
+  /** Run one report (POST {format, parameters}) and download it. */
+  public static final String REPORT = "/reports/{reportId}";
+
+  /** The choices of one LIST / OPERATOR prompt of a report. */
+  public static final String REPORT_PROMPT_OPTIONS = "/reports/{reportId}/prompts/{promptName}/options";
 }

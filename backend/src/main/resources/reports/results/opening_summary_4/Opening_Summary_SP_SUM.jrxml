@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JCRS /JCRS/RESULTS/Reports/opening_summary_4 subreport Opening_Summary_SP_SUM (opening_summary_4_files/Opening_Summary_SP_SUM.jrxml.data), ported for the
+  in-process engine (docs/reports.md, WP1). The {call RSLTRPT_OPENING_SUM_SP_SUM_JR} cursor is rewritten as plain SQL
+  (nr-mof-db scripts/THE/PROCEDURES/V7.02527__RSLTRPT_OPENING_SUM_SP_SUM_JR.sql; amendment helpers in scripts/THE/FUNCTIONS). Groovy -> Java expressions; cursor parameter and JasperServer properties removed.
+  Layout unchanged. p_opening_id (String) is bound and converted with TO_NUMBER, as the procedure's NUMBER parameter did.
+-->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd" name="Opening_Summary_SP_SUM" language="java" pageWidth="612" pageHeight="792" columnWidth="555" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0" isIgnorePagination="true" uuid="4b8cdaea-eead-48b1-ae4d-d757ccd1a031">
+	<property name="ireport.zoom" value="1.0"/>
+	<property name="ireport.x" value="0"/>
+	<property name="ireport.y" value="0"/>
+	<parameter name="p_opening_id" class="java.lang.String"/>
+	<queryString language="sql">
+		<![CDATA[/* RSLTRPT_OPENING_SUM_SP_SUM_JR (nr-mof-db scripts/THE/PROCEDURES/V7.02527__RSLTRPT_OPENING_SUM_SP_SUM_JR.sql) as plain SQL.
+   The amendment helpers (scripts/THE/FUNCTIONS RSLTRPT_GET_AMENDMENT_DATE / _NUM / _USER / _APR_DATE / _APR_NAME / _SBMT_USR,
+   RSLTRPT_GET_SBMT_APR_DATE: the latest OPENING_AMENDMENT_HISTORY row by OPENING_AMENDMENT_NUMBER) and RSLTRPT_GET_NET_AREA
+   are inlined. */
+SELECT OP.OPENING_ID AS OPENING_ID,
+	OP.APP_ENT_BY_USERID AS APP_ENT_BY_USERID,
+	OP.APPROVE_DATE AS SP_APPROVE_DATE,
+	OP.APP_ENT_BY_USERID AS SP_APPROVE_BY_NAME,
+	OP.AMENDMENT_IND AS AMENDMENT_IND,
+	DECODE(OP.AMENDMENT_IND, 'Y', (SELECT OAH.AMENDMENT_DATE FROM THE.OPENING_AMENDMENT_HISTORY OAH WHERE OAH.OPENING_ID = OP.OPENING_ID
+	       ORDER BY OAH.OPENING_AMENDMENT_NUMBER DESC FETCH FIRST 1 ROW ONLY), NULL) AS AMENDMENT_DATE,
+	DECODE(OP.AMENDMENT_IND, 'Y', (SELECT MAX(OAH.OPENING_AMENDMENT_NUMBER) FROM THE.OPENING_AMENDMENT_HISTORY OAH
+	       WHERE OAH.OPENING_ID = OP.OPENING_ID), NULL) AS AMENDMENT_NUMBER,
+	DECODE(OP.AMENDMENT_IND, 'Y', (SELECT OAH.AMENDMENT_USERID FROM THE.OPENING_AMENDMENT_HISTORY OAH WHERE OAH.OPENING_ID = OP.OPENING_ID
+	       ORDER BY OAH.OPENING_AMENDMENT_NUMBER DESC FETCH FIRST 1 ROW ONLY), NULL) AS AMENDMENT_USERID,
+	DECODE(OP.AMENDMENT_IND, 'Y', (SELECT OAH.APPROVE_DATE FROM THE.OPENING_AMENDMENT_HISTORY OAH WHERE OAH.OPENING_ID = OP.OPENING_ID
+	       ORDER BY OAH.OPENING_AMENDMENT_NUMBER DESC FETCH FIRST 1 ROW ONLY), NULL) AS AMEND_APPROVE_DATE,
+	DECODE(OP.AMENDMENT_IND, 'Y', (SELECT OAH.APP_ENT_BY_USERID FROM THE.OPENING_AMENDMENT_HISTORY OAH WHERE OAH.OPENING_ID = OP.OPENING_ID
+	       ORDER BY OAH.OPENING_AMENDMENT_NUMBER DESC FETCH FIRST 1 ROW ONLY), NULL) AS AMEND_APPROVE_BY_NAME,
+	DECODE(OP.AMENDMENT_IND, 'Y', (SELECT OAH.SUBMITTED_BY_USERID FROM THE.OPENING_AMENDMENT_HISTORY OAH WHERE OAH.OPENING_ID = OP.OPENING_ID
+	       ORDER BY OAH.OPENING_AMENDMENT_NUMBER DESC FETCH FIRST 1 ROW ONLY), NULL) AS AMEND_SUBMITTED_BY_USERID,
+	DECODE(OP.AMENDMENT_IND, 'Y', (SELECT OAH.SUBMITTED_DATE FROM THE.OPENING_AMENDMENT_HISTORY OAH WHERE OAH.OPENING_ID = OP.OPENING_ID
+	       ORDER BY OAH.OPENING_AMENDMENT_NUMBER DESC FETCH FIRST 1 ROW ONLY), NULL) AS AMEND_SUBMITTED_DATE,
+	DECODE(CBOA.DISTURBANCE_GROSS_AREA, NULL, CBOA.PLANNED_GROSS_BLOCK_AREA, 0, CBOA.PLANNED_GROSS_BLOCK_AREA,
+	       CBOA.DISTURBANCE_GROSS_AREA) AS FTAS_AREA,
+	(SELECT SUM(SSU.NET_AREA) FROM THE.STOCKING_STANDARD_UNIT SSU WHERE SSU.OPENING_ID = OP.OPENING_ID) AS NET_AREA,
+	CBOA.OPENING_GROSS_AREA AS TAUP_AREA,
+	ORG.ORG_UNIT_NAME AS DISTRICT
+FROM THE.CUT_BLOCK_OPEN_ADMIN CBOA, THE.OPENING OP, THE.ORG_UNIT ORG
+WHERE CBOA.OPENING_ID = OP.OPENING_ID
+AND CBOA.OPENING_PRIME_LICENCE_IND = 'Y'
+AND OP.ADMIN_DISTRICT_NO = ORG.ORG_UNIT_NO
+AND OP.OPENING_ID = TO_NUMBER($P{p_opening_id})
+ORDER BY OP.OPENING_ID]]>
+	</queryString>
+	<field name="OPENING_ID" class="java.lang.String"/>
+	<field name="APP_ENT_BY_USERID" class="java.lang.String"/>
+	<field name="SP_APPROVE_DATE" class="java.util.Date"/>
+	<field name="SP_APPROVE_BY_NAME" class="java.lang.String"/>
+	<field name="AMENDMENT_IND" class="java.lang.String"/>
+	<field name="AMENDMENT_DATE" class="java.lang.String"/>
+	<field name="AMENDMENT_NUMBER" class="java.lang.String"/>
+	<field name="AMENDMENT_USERID" class="java.lang.String"/>
+	<field name="AMEND_APPROVE_DATE" class="java.lang.String"/>
+	<field name="AMEND_APPROVE_BY_NAME" class="java.lang.String"/>
+	<field name="AMEND_SUBMITTED_BY_USERID" class="java.lang.String"/>
+	<field name="AMEND_SUBMITTED_DATE" class="java.lang.String"/>
+	<field name="FTAS_AREA" class="java.lang.String"/>
+	<field name="NET_AREA" class="java.lang.String"/>
+	<field name="TAUP_AREA" class="java.lang.String"/>
+	<field name="DISTRICT" class="java.lang.String"/>
+	<pageHeader>
+		<band height="100" splitType="Stretch">
+			<staticText>
+				<reportElement uuid="133244c0-5eef-499e-8487-7de69aeef67b" x="0" y="20" width="83" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Approved By:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b8e43517-837a-4dc2-bf6b-aff76fc6a32c" x="86" y="20" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SP_APPROVE_BY_NAME}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="54a033e6-18d0-4a96-a851-6fa1420cecc7" x="0" y="40" width="83" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Amendment Number:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="e673f067-c16f-4e1e-a8e7-3cae852ac7ed" x="86" y="40" width="44" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{AMENDMENT_NUMBER}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="1b5c2d4c-fc99-401f-9527-4530e242d996" x="0" y="60" width="73" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[For the Manager of]]></text>
+			</staticText>
+			<textField>
+				<reportElement uuid="96ae2fdc-983e-4ea1-a92d-c669ef5d72a8" x="86" y="60" width="220" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{DISTRICT}]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="0f995e5c-3e42-4e4a-9e72-8e413e30c790" x="0" y="80" width="210" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Area of No Planned Reforestation (ha)]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="515fa74e-7964-4d69-84af-9f21177fd5e2" x="132" y="40" width="61" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Initiated By:]]></text>
+			</staticText>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="1459d803-8c24-4ef4-8ccd-074f107b3c1d" x="193" y="40" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{AMENDMENT_USERID} == null ? "": $F{AMENDMENT_USERID}) +
+($F{AMENDMENT_USERID}  == null ? "" : " on ") +
+($F{AMENDMENT_DATE} == null ? "" : $F{AMENDMENT_DATE})]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="938c1a12-09d0-4766-8668-7356f6886408" x="372" y="20" width="59" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Date:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="1c5aa7cd-f01f-49ee-a939-d887814d6fe4" x="372" y="40" width="59" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Approved By:]]></text>
+			</staticText>
+			<staticText>
+				<reportElement uuid="1670152e-0707-46ac-a794-19174d2f5ea5" x="372" y="60" width="59" height="20"/>
+				<textElement>
+					<font size="8" isBold="true"/>
+				</textElement>
+				<text><![CDATA[Submitted By:]]></text>
+			</staticText>
+			<textField pattern="yyyy-MM-dd">
+				<reportElement uuid="fa483b00-97fe-40dd-a751-ba95a69c6c2c" x="431" y="20" width="100" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[$F{SP_APPROVE_DATE}]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="80887e75-0af8-447a-8291-890676263fa1" x="431" y="40" width="128" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{SP_APPROVE_BY_NAME} == null ? "" : $F{SP_APPROVE_BY_NAME}) +
+($F{SP_APPROVE_BY_NAME} == null ? "" : " on ") +
+($F{SP_APPROVE_DATE} == null ? "" : $F{SP_APPROVE_DATE})]]></textFieldExpression>
+			</textField>
+			<textField isBlankWhenNull="true">
+				<reportElement uuid="b3b33029-94a5-43bf-98e4-1454ca2ec145" x="431" y="60" width="128" height="20"/>
+				<textElement>
+					<font size="8"/>
+				</textElement>
+				<textFieldExpression><![CDATA[($F{AMEND_SUBMITTED_BY_USERID} == null ? "" : $F{AMEND_SUBMITTED_BY_USERID}) +
+($F{AMEND_SUBMITTED_BY_USERID} == null ? "": " on ") +
+($F{AMEND_SUBMITTED_DATE} == null ? "" : $F{AMEND_SUBMITTED_DATE})]]></textFieldExpression>
+			</textField>
+			<staticText>
+				<reportElement uuid="38a16bfe-4703-47a2-8906-e2b4f213bb00" x="0" y="4" width="230" height="13"/>
+				<textElement verticalAlignment="Top">
+					<font size="10" isBold="true" isUnderline="false"/>
+				</textElement>
+				<text><![CDATA[SP Administration]]></text>
+			</staticText>
+		</band>
+	</pageHeader>
+</jasperReport>
