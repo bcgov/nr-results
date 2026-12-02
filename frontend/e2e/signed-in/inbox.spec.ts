@@ -1,4 +1,3 @@
-import { E2E } from '../helpers/env';
 import {
   enterOrSkip,
   ensureSelected,
@@ -49,28 +48,20 @@ test('RESULTS201 Inbox Search runs', async ({ page }) => {
 });
 
 test('RESULTS205 Standards Proposal (inbox)', async ({ page }) => {
-  if (E2E.inboxStandardsId) {
-    await enterOrSkip(page, `/inbox/standards/${E2E.inboxStandardsId}`);
-  } else {
-    const rows = await searchInbox(page);
-    const opened = rows && (await openFirst(page, 'Standards'));
-    if (!opened) note('RESULTS201: no Standards row with Details (set E2E_INBOX_STANDARDS_ID)');
-    test.skip(!opened, 'no inbox Standards row to open');
-  }
+  const rows = await searchInbox(page);
+  const opened = rows && (await openFirst(page, 'Standards'));
+  if (!opened) note('RESULTS201: no Standards row with Details');
+  test.skip(!opened, 'no inbox Standards row to open');
   // A Draft regime opens RESULTS505 instead of 205.
   await expect(heading(page, /RESULTS(205|505) - Standards Proposal/)).toBeVisible();
   await expectNoErrors(page);
 });
 
 test('RESULTS210 Amalgamation Submission View (inbox)', async ({ page }) => {
-  if (E2E.amalgamationId) {
-    await enterOrSkip(page, `/inbox/amalgamations/${E2E.amalgamationId}`);
-  } else {
-    const rows = await searchInbox(page);
-    const opened = rows && (await openFirst(page, 'Amalgamate'));
-    if (!opened) note('RESULTS201: no Amalgamate row with Details (set E2E_AMALGAMATION_ID)');
-    test.skip(!opened, 'no inbox Amalgamate row to open');
-  }
+  const rows = await searchInbox(page);
+  const opened = rows && (await openFirst(page, 'Amalgamate'));
+  if (!opened) note('RESULTS201: no Amalgamate row with Details');
+  test.skip(!opened, 'no inbox Amalgamate row to open');
   await expect(heading(page, 'Amalgamation Submission View')).toBeVisible();
   await expect(heading(page, 'Amalgamation List')).toBeVisible();
   await expect(page.getByTestId('submittedBy')).toBeAttached();

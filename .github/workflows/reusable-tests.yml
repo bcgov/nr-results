@@ -48,8 +48,9 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      # Signed-out smoke tests always run. Signed-in tests run when the IDIR
-      # test account is configured for the environment.
+      # Signed-out and mocked tests (forged users, mocked API: roles, reports,
+      # searches, write flows) always run. Signed-in tests against the real API
+      # run when the IDIR test account is configured for the environment.
       - name: Run Tests
         env:
           E2E_BASE_URL: https://${{ env.PREFIX }}.${{ env.DOMAIN }}/
@@ -58,7 +59,7 @@ jobs:
           E2E_IDIR_TOTP_SECRET: ${{ secrets.E2E_IDIR_TOTP_SECRET }}
           CI: "true"
         run: |
-          projects=(--project=public)
+          projects=(--project=public --project=mocked)
           if [ -n "${E2E_IDIR_USER}" ]; then projects+=(--project=chromium); fi
           npx playwright test "${projects[@]}" --reporter=html
 

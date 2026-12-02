@@ -160,14 +160,18 @@ const isAuthCallback = (): boolean =>
 export default function App() {
   const { isLoggedIn, isLoading, user } = useAuth();
   const { needsOrgSelection } = useOrg();
-  const { me, isLoading: meLoading, can } = useMe();
+  const { me, error: meError, can } = useMe();
 
   // The code exchange must finish before any routing decision.
   if (isAuthCallback()) return <AuthCallback />;
 
   // Avoid flashing the Landing page while a stored session is restored, or
-  // the nav before the user's permitted actions are known.
-  if (isLoading || (isLoggedIn && !needsOrgSelection && !me && meLoading)) {
+  // routing before the user's permitted actions are known: until /me answers,
+  // `can` is false for everything, so `/` (the sign-in return) would land on the
+  // fallback page and every guard would refuse. MeProvider only starts loading
+  // in an effect after the first signed-in render, so wait on the answer (or its
+  // error), not on the loading flag.
+  if (isLoading || (isLoggedIn && !needsOrgSelection && !me && !meError)) {
     return <div aria-busy="true" />;
   }
 

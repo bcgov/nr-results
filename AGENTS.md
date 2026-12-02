@@ -13,7 +13,7 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 ## Build, test, run
 - Full stack locally: `docker compose up` (needs BC Gov VPN and `backend/src/main/resources/application-local.properties`; profile `caddy` for the prod-like frontend)
 - Backend (`cd backend`): `./mvnw -B -DskipITs verify` (unit + MockMvc tests on H2); `*IT` tests need Oracle
-- Frontend (`cd frontend`): `npm ci`, `npm run typecheck`, `npm run lint`, `npm run test:unit`, `npm run build`; e2e: `npx playwright install --with-deps chromium`, then `E2E_BASE_URL=... npx playwright test --project=public` (signed-in projects need the IDIR test account)
+- Frontend (`cd frontend`): `npm ci`, `npm run typecheck`, `npm run lint`, `npm run test:unit`, `npm run build`; e2e: `npx playwright install --with-deps chromium`, then `E2E_BASE_URL=... npx playwright test --project=public --project=mocked` (no credentials: `mocked` forges users against a mocked API); `--project=chromium` is the signed-in read-only smoke and needs the IDIR test account. E2E specs never name environment data (`frontend/e2e/README.md`)
 - Deploys to OpenShift run from GitHub Actions (PR open, merge, release), not from a workstation
 
 ## Shared actions

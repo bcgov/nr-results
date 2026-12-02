@@ -268,7 +268,17 @@ const NAV: MenuSection[] = [
     id: 'reports',
     label: 'Reports',
     icon: Report,
-    items: [{ id: 'reports', label: 'Reports', path: '/reports', idirOnly: true }],
+    // minRole VIEW_ONLY = any main role (each implies the ones below it); project-only
+    // users are refused, as the API's MINISTRY_REPORTS rule refuses them.
+    items: [
+      {
+        id: 'reports',
+        label: 'Reports',
+        path: '/reports',
+        minRole: 'RESULTS_VIEW_ONLY',
+        idirOnly: true,
+      },
+    ],
   },
 ];
 

@@ -1,32 +1,37 @@
 import { gotoProtected } from '../utils';
-import { E2E } from './env';
 import { expect, expectSearchOutcome, firstEnabled, heading, test, type Page } from './smoke';
+
+/** YYYY-MM-DD, `days` days from today (negative = past). */
+const isoDate = (days: number): string => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
+};
 
 /** Discovered once per worker (the suite runs with workers: 1). */
 let discovered: string | undefined;
 
 /**
- * The opening the read-only specs look at: E2E_OPENING_ID, else the first
- * row of an SIL56 Opening Tenure Search on Disturbance date >= E2E_DISCOVERY_FROM
- * (the user's default org unit applies), opened through its Details button.
- * Skips the calling test when no opening can be found.
+ * The opening the read-only specs look at: the first row of an SIL56 Opening
+ * Tenure Search on Disturbance date in the last two years (the user's default
+ * org unit applies), opened through its Details button. No environment names
+ * one: the calling test skips when the search finds none.
  */
 export async function resolveOpeningId(page: Page): Promise<string> {
-  if (E2E.openingId) return E2E.openingId;
   if (discovered) return discovered;
 
   await gotoProtected(page, '/search/openings');
   const forbidden = await page.getByTestId('forbidden-title').isVisible();
-  test.skip(forbidden, 'Set E2E_OPENING_ID: the role may not use SIL56 to discover an opening');
+  test.skip(forbidden, 'the role may not use SIL56 to find an opening');
 
   await page.getByLabel('Date Type').selectOption('Disturbance');
-  await page.getByLabel('From (YYYY-MM-DD)').fill(E2E.discoveryFrom);
+  await page.getByLabel('From (YYYY-MM-DD)').fill(isoDate(-730));
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expectSearchOutcome(page);
 
   const details = await firstEnabled(page, 'Details');
-  test.skip(!details, 'Set E2E_OPENING_ID: the discovery search returned no opening with Details');
+  test.skip(!details, 'the SIL56 search found no recent opening with Details');
   await details!.click();
   await page.waitForURL(/\/openings\/\d+\//);
   const id = /\/openings\/(\d+)\//.exec(new URL(page.url()).pathname)?.[1];

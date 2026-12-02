@@ -14,8 +14,8 @@ import { baseURL, STORAGE_STATE } from './e2e/utils';
  *
  * Override the target with E2E_BASE_URL (e.g. http://localhost:3000 for local).
  */
-/** Signed-in browser projects skip the signed-out and the opt-in write specs. */
-const SIGNED_IN_IGNORE = [/public\//, /writes\//];
+/** Signed-in browser projects run only the real-backend specs (e2e/signed-in/). */
+const SIGNED_IN_IGNORE = [/public\//, /mocked\//];
 
 export default defineConfig({
   // 30s ceiling per test attempt (and per individual wait in the specs).
@@ -54,6 +54,13 @@ export default defineConfig({
       testMatch: /public\/.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
+    // Forged users against a mocked API (e2e/mocked/): every role, licensees, and the
+    // write flows. No credentials and no backend, so CI runs these on every deploy.
+    {
+      name: 'mocked',
+      testMatch: /mocked\/.*\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
@@ -71,18 +78,6 @@ export default defineConfig({
     {
       name: 'chromium',
       testIgnore: SIGNED_IN_IGNORE,
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: STORAGE_STATE,
-      },
-      dependencies: ['setup'],
-    },
-    // Opt-in write flows that clean up after themselves (e2e/writes/). Every
-    // spec skips unless E2E_ALLOW_WRITES=true; see e2e/README.md for the data
-    // each one touches.
-    {
-      name: 'writes',
-      testMatch: /writes\/.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: STORAGE_STATE,
