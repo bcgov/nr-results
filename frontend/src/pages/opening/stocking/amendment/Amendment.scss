@@ -1,0 +1,100 @@
+// RESULTS312 Stocking Standard Amendment Request: only what is particular to this screen.
+// Sections, form grids, read-only fields and actions come from styles/_forms.scss.
+
+.amd312--print {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.amd312__pager,
+.amd312-actions,
+.amd312__copy,
+.amd312__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.amd312__wrap .results-readonly__value {
+  white-space: pre-wrap;
+}
+
+// Legacy changedtextfield / changedtextfieldright: light text on red.
+.amd312-field--changed input,
+.amd312-field--changed select {
+  color: var(--cds-text-on-color);
+  background-color: var(--cds-support-error);
+}
+
+.amd312-field--right input {
+  text-align: right;
+}
+
+// Species rows not matching the approved list (legacy color:red).
+.amd312-red {
+  color: var(--cds-text-error);
+}
+
+.amd312__obligations {
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.25rem 0.5rem;
+    text-align: left;
+    vertical-align: bottom;
+  }
+}
+
+.amd312__tab,
+.amd312__tab--active {
+  padding: 0.25rem 0.75rem;
+}
+
+.amd312__tab--active {
+  font-weight: 600;
+  border-bottom: 2px solid var(--cds-interactive);
+}
+
+.amd312-species__table {
+  width: 100%;
+  max-width: 48rem;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.25rem 0.5rem;
+    text-align: left;
+  }
+}
+
+.amd312-num {
+  text-align: right;
+}
+
+.amd312__print-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+
+  dt {
+    font-weight: 600;
+  }
+}
+
+.amd312__link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--cds-link-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media print {
+  .amd312__print-link {
+    display: none;
+  }
+}

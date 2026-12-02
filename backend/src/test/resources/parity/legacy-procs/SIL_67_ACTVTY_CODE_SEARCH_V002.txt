@@ -1,0 +1,7 @@
+# Parameter list of SIL_67_ACTVTY_CODE_SEARCH_V002, generated from nr-results
+# source/ear/.../data/pkgdefinitions/sil/Sil67ActivityCodeSearch.java. Order matters (positional call).
+[MAINLINE]
+P_ACTION VARCHAR INOUT
+P_SILV_BASE_CODE VARCHAR INOUT
+P_ERROR_MESSAGE VARCHAR INOUT
+P_RESULTS CURSOR INOUT

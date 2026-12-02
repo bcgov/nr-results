@@ -1,32 +1,19 @@
-import { defineConfig } from 'vitest/config'
+import { fileURLToPath } from 'node:url';
+import { defineConfig } from 'vitest/config';
 
-// https://vitejs.dev/config/
 export default defineConfig({
   resolve: {
-    tsconfigPaths: true,
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {
-    exclude: ['**/node_modules/**', '**/e2e/**'],
+    include: ['src/**/*.test.{ts,tsx}'],
     globals: true,
     environment: 'jsdom',
     setupFiles: 'src/test-setup.ts',
-    // you might want to disable it, if you don't have tests that rely on CSS
-    // since parsing CSS is slow
     css: false,
     coverage: {
-      reporter: ['lcov', 'text-summary', 'text', 'json', 'html'],
-      exclude: [
-        '**/node_modules/**',
-        '**/dist/**',
-        '**/coverage/**',
-        '**/*.config.*',
-        'src/routeTree.gen.ts', // Auto-generated file
-        'src/**/*.test.ts',
-        'src/**/*.spec.ts',
-        'src/**/*.test.tsx',
-        'src/**/*.spec.tsx',
-        'src/__tests__/**',
-      ],
+      reporter: ['lcov', 'text-summary', 'text', 'html'],
+      exclude: ['**/node_modules/**', '**/dist/**', '**/*.config.*', 'src/**/*.test.{ts,tsx}', 'e2e/**'],
     },
   },
-})
+});

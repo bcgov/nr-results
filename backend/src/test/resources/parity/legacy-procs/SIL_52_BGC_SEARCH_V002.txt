@@ -1,0 +1,8 @@
+# Parameter list of SIL_52_BGC_SEARCH_V002, generated from nr-results
+# source/ear/.../data/pkgdefinitions/sil/PkgSil52BgcSearch.java. Order matters (positional call).
+[GET_BGC_SEARCH]
+P_BGC_ZONE_CD VARCHAR IN
+P_BGC_SUBZONE_CD VARCHAR IN
+P_VARIANT VARCHAR IN
+P_PHASE VARCHAR IN
+P_BGC_SEARCH_RESULTS CURSOR INOUT

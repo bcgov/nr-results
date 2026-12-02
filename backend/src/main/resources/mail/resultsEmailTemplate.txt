@@ -1,0 +1,17 @@
+-----START OF MESSAGE-----
+
+This is an automated message from the RESULTS Notification System.
+Please do not reply to this message.
+
+This message was sent to: ${DISTRICT_EMAIL} cc: ${REGION_EMAIL}
+This message is to inform you that the following items are overdue in the ${DISTRICT_NAME} Inbox.
+
+Overdue Opening Amalgamations Items:
+${OPENING_ITEMS}
+Overdue Opening Amendment Items:
+${AMENDMENT_ITEMS}
+Overdue FRPA Items:
+${FRPA_ITEMS}
+Overdue Standard Regime Items:
+${STANDARD_REGIME_ITEMS}
+-----END OF MESSAGE-----

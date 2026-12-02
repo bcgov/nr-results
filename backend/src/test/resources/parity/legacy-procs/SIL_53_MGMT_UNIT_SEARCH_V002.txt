@@ -1,0 +1,5 @@
+# Parameter list of SIL_53_MGMT_UNIT_SEARCH_V002, generated from nr-results
+# source/ear/.../data/pkgdefinitions/sil/PkgSil53OrgMgmtUnitSearch.java. Order matters (positional call).
+[GET_ORG_MGMT_UNIT_SEARCH]
+P_ORG_UNIT_NO VARCHAR IN
+P_ORG_MGMT_UNIT_SEARCH_RESULTS CURSOR INOUT

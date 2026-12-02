@@ -1,0 +1,6 @@
+# Parameter list of RESULTS_310_SUB_LAYER, generated from nr-results
+# source/ear/.../data/pkgdefinitions/Results310SubLayer.java. Order matters (positional call).
+[MAINLINE]
+P_STOCKING_STANDARD_UNIT_ID VARCHAR INOUT
+P_ERROR_MESSAGE VARCHAR INOUT
+P_RESULTS CURSOR INOUT

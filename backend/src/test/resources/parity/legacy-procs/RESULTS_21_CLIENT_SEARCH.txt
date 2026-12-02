@@ -1,0 +1,9 @@
+# Parameter list of RESULTS_21_CLIENT_SEARCH, generated from nr-results
+# source/ear/.../data/pkgdefinitions/sil/PkgSil21ClientSearch.java. Order matters (positional call).
+[GET_CLIENT_SEARCH]
+P_CLIENT_NUMBER VARCHAR IN
+P_CLIENT_ACRONYM VARCHAR IN
+P_CLIENT_NAME VARCHAR IN
+P_LEGAL_FIRST_NAME VARCHAR IN
+P_LEGAL_MIDDLE_NAME VARCHAR IN
+P_CLIENT_SEARCH_RESULTS CURSOR INOUT

@@ -1,0 +1,610 @@
+// Shared search-page layout, from nr-fsp-new SearchPage.scss (which mirrors REPT).
+// layout, same responsive field grid, same field background contrast.
+// Class names use results-search__* to make the lineage clear when someone
+// greps either app.
+
+// Flat page layout — no Carbon Grid wrapper. We control every gap
+// explicitly here so the gray banner can sit immediately under the
+// form Tile (the previous Grid+Column structure injected too many
+// padding layers and the cumulative overrides weren't winning the
+// cascade).
+//
+// The page is a flex column directly inside Carbon's .cds--content
+// (which already provides `padding: 0 1.5rem` horizontally). The
+// inset works for the header + form Tile; the results-fullbleed
+// uses negative margin to escape it.
+.results-search-page {
+  display: flex;
+  flex-direction: column;
+  padding-block-start: 1rem;
+  min-block-size: calc(100vh - 3rem);
+}
+
+.results-search__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  // Extra breathing room between the page sub-title and the criteria Tile.
+  margin-block-end: 1.5rem;
+
+  h1 {
+    margin: 0;
+    // Design spec: 32px / regular / 40px line-height. Colour stays on the
+    // Carbon token so dark mode is unaffected.
+    font-size: 2rem;
+    font-weight: 400;
+    line-height: 2.5rem;
+    // Match the Data Submission title's intentional system-font style (see
+    // XmlSubmissionPage.scss — 'BCSans' deliberately falls through to the
+    // system font). Keeps every page title identical.
+    font-family: 'BCSans', 'IBM Plex Sans', -apple-system, sans-serif;
+  }
+}
+
+.results-search__subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--cds-text-secondary);
+  // Design spec: 16px / 24px line-height subtitle.
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+// ── Criteria (filter) area — label + input type to match the spec ──
+// Field labels at 14px in the primary text colour (Carbon default is a
+// 12px secondary caption); input / select / date text at 16px (Carbon
+// default 14px). Scoped to the search Tile so other forms are unaffected.
+.results-search__tile {
+  // Match the design's field label exactly: 14px / 18px line-height /
+  // 0.16px tracking / 4px gap below (Carbon's label is 16px line-height,
+  // 8px below). Colour comes from --cds-text-primary, now #131315.
+  .cds--label {
+    font-size: 14px;
+    line-height: 1.125rem;
+    letter-spacing: 0.16px;
+    margin-block-end: 0.25rem;
+    color: var(--cds-text-primary);
+  }
+
+  .cds--text-input,
+  .cds--select-input,
+  .cds--date-picker__input {
+    font-size: 16px;
+  }
+}
+
+.results-search__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  // White tile surface, gray widgets. Matches the inverted-panel
+  // pattern in _overrides.scss (.agreement-workspace-tabs): bump the
+  // tile's --cds-layer to layer-02 (white) and bump widget surfaces
+  // back down to layer-01 (gray) so inputs read distinct against the
+  // white tile. Override --cds-layer ON the tile element (not just
+  // declare a background-color) so nested Carbon components that
+  // consume the token also pick up white.
+  --cds-layer: var(--cds-layer-02);
+  --cds-field: var(--cds-field-01);
+  --cds-field-hover: var(--cds-field-hover-01);
+  --cds-border-subtle: var(--cds-border-subtle-01);
+  background-color: var(--cds-layer-02);
+}
+
+.results-search__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.results-search__field-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+// "Date range" section heading inside the criteria grid. Spans the full
+// width so it sits on its own row above the date fields (and pushes them
+// to a fresh row). Styled like the design's field label — 14px, regular
+// weight, secondary grey. Negative top AND bottom margins tighten the gap
+// on both sides (offsetting most of the 1rem grid row gaps) so the heading
+// sits snug with the date fields below it.
+.results-search__field-grid .results-search__group-heading {
+  grid-column: 1 / -1;
+  margin: -0.5rem 0 -0.5rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+  letter-spacing: 0.16px;
+  color: var(--cds-text-secondary);
+}
+
+// Breakpoints chosen to match Carbon's md / lg, same as REPT.
+@media (min-width: 672px) {
+  .results-search__field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  // Agreement Holder spans two columns (full width at md's 2-col, half
+  // the row at lg's 4-col). The ComboBox fills the wider cell.
+  .results-search__field-grid .results-search__holder-cell {
+    grid-column: span 2;
+  }
+
+  .results-search__field-grid .results-search__holder-cell .cds--list-box__wrapper {
+    inline-size: 100%;
+  }
+}
+
+// A field label carrying an inline in-flight spinner to the right of its text
+// (the "Agreement holder" client lookup on FSP Search + Inbox). Shared class —
+// SearchPage.scss is bundled app-wide, so InboxPage reuses it.
+.results-field-label--busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+// Shrink Carbon's small spinner to the 14px label text height so it doesn't
+// grow the label row.
+.results-field-label__spinner.cds--loading--small {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+
+  .cds--loading__svg {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}
+
+@media (min-width: 1056px) {
+  .results-search__field-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  // Force the marked field to start a new row at column 1. The auto-flow
+  // grid would otherwise tuck it into the next empty cell on the current
+  // row; we want a clean row break so Date Type + Date From + Date To
+  // land together on their own row 3. Only applied at lg because at md
+  // (2 columns) the layout is already 2-wide and forcing column 1 would
+  // create awkward gaps.
+  .results-search__field-grid .results-search__row-start {
+    grid-column: 1;
+  }
+}
+
+// Date from / Date to are two INDEPENDENT single date pickers, each in its
+// own grid cell — make each fill its column to match the other fields
+// (e.g. the Approval required select directly above).
+//
+// Carbon nests the input four levels deep, and several of those levels
+// resist stretching: the grid item is .cds--form-item (flex column,
+// align-items: flex-start, so children don't stretch), the picker is a
+// flex ROW, and the input has a fixed 18rem width. Rather than chase each
+// rule's specificity, force the whole subtree to 100% with !important so
+// nothing — alignment, the fixed input width, or any inline width Carbon
+// sets — can cap it.
+.results-search__field-grid .cds--date-picker,
+.results-search__field-grid .cds--date-picker-container,
+.results-search__field-grid .cds--date-picker-input__wrapper,
+.results-search__field-grid .cds--date-picker-input__wrapper > span,
+.results-search__field-grid .cds--date-picker__input {
+  inline-size: 100% !important;
+  min-inline-size: 0 !important;
+  max-inline-size: 100% !important;
+}
+
+.results-search__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.results-search__summary {
+  margin: 0;
+  font-weight: 600;
+}
+
+// The centered "no results found" empty state now lives in the shared
+// <EmptyState> component (src/components/EmptyState) so every search/list
+// page renders it identically.
+
+// Full-Content-area centering for the initial code-table load. Sized
+// to the available viewport minus the Carbon header (3rem) so the
+// spinner sits visually in the middle of the page; without this the
+// flex item would only be as tall as the spinner itself and the
+// centring would be a no-op.
+.results-search__loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: calc(100vh - 3rem);
+}
+
+// Search-result rows act as a navigation control — clicking opens the
+// FSP information page. Surface that affordance with a pointer cursor
+// and a subtle hover wash that doesn't fight Carbon's zebra striping.
+.results-search__row--selectable {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--cds-layer-hover-01);
+  }
+}
+
+// Results section — sits outside the search-form Tile so the table
+// can fill the column edge-to-edge. Banner / table / pagination read
+// as a single connected block (no gap between siblings).
+.results-search__results {
+  display: flex;
+  flex-direction: column;
+}
+
+// Result-count banner directly attached to the top of the table — holds
+// the total result count flush-left and visually anchors the table below.
+// Grey surface (layer-01) so the banner + the panel below the footer read
+// as one connected grey block around the white table.
+.results-search__results-header {
+  background-color: var(--cds-layer-01);
+  padding: 0.75rem 1rem;
+  // 16px result count, regular weight (not bold). Colour on the Carbon token.
+  font-weight: 400;
+  font-size: 1rem;
+  color: var(--cds-text-primary);
+}
+
+.results-search__results-count {
+  display: inline-block;
+}
+
+// In-flight state: the banner shows "Searching" + a small spinner in place
+// of the result count — regular weight, secondary grey (matches the design
+// loading state).
+.results-search__results-count--searching {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+  color: var(--cds-text-secondary);
+}
+
+.results-search__searching-spinner {
+  display: inline-block;
+  inline-size: 16px;
+  block-size: 16px;
+  flex-shrink: 0;
+  border: 2px solid #c6c6c8;
+  border-top-color: var(--cds-interactive, #0073e6);
+  border-radius: 50%;
+  animation: results-search-spin 0.7s linear infinite;
+}
+
+@keyframes results-search-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Drop the table's outer border/rounded-corner wrapper — the user wants
+// a flat full-width grid, not a card-style table.
+.results-search__table .cds--data-table-container {
+  padding-block-start: 0;
+  background: transparent;
+}
+
+// The Org Unit cell value carries newlines (\n) inserted by the
+// displayResults useMemo in SearchPage.tsx — each district on its
+// own line. white-space: pre-line honors the newlines so a row with
+// multiple districts grows vertically. Top-aligning all cells keeps
+// shorter cells (status tag, dates) aligned with the first line of
+// the multi-line org unit cell rather than vertically centered.
+.results-search__table .cds--data-table tbody td {
+  vertical-align: top;
+  white-space: pre-line;
+}
+
+// Keep the Effective date (col 7) and Expiry date (col 8) values on one
+// line — they'd otherwise wrap ("Apr 10," / "2021") under the pre-line
+// rule above when the column is narrow.
+.results-search__table .cds--data-table tbody td:nth-child(7),
+.results-search__table .cds--data-table tbody td:nth-child(8) {
+  white-space: nowrap;
+}
+
+// Zebra striping — odd rows pure white, even rows light gray. We're
+// not using Carbon's `useZebraStyles` prop because its tint depends
+// on theme tokens that don't render as a strong-enough contrast in
+// this app's white-tile setup; explicit nth-child rules give us the
+// exact two values the user asked for.
+.results-search__table .cds--data-table tbody tr:nth-child(odd),
+.results-search__table .cds--data-table tbody tr:nth-child(odd) td {
+  background-color: #ffffff;
+}
+
+.results-search__table .cds--data-table tbody tr:nth-child(even),
+.results-search__table .cds--data-table tbody tr:nth-child(even) td {
+  background-color: #f3f3f5;
+}
+
+// ── Search table styling to match the FSP search design spec ──
+// The table is already light-biased (odd rows hard-coded white above), so
+// these literal colours are consistent with that. Header: light-grey fill,
+// 14px bold dark label. Body cells: 16px. Row hover: a light-blue wash that
+// overrides the zebra td background.
+// Carbon renders body cells in --cds-text-secondary (#525252, a medium
+// grey) by default — noticeably lighter than the design's near-black
+// #131315. Repoint the token within the table so even Carbon's own
+// `color: var(--cds-text-secondary)` rule resolves dark; the explicit
+// cell colour below is then belt-and-suspenders. (The "No" approval cell
+// keeps its own #525252 via .results-search__bool--no, so it's unaffected.)
+.results-search__table .cds--data-table {
+  --cds-text-secondary: var(--cds-text-primary);
+}
+
+.results-search__table .cds--data-table thead th,
+.results-search__table .cds--data-table thead th .cds--table-header-label {
+  background-color: #dfdfe1;
+  color: var(--cds-text-primary, #131315);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.16px;
+  // Keep every column heading on a single line (e.g. the narrow "FSP ID"
+  // column would otherwise wrap to "FSP" / "ID"), matching the design.
+  white-space: nowrap;
+}
+
+.results-search__table .cds--data-table tbody td,
+.results-search__table .cds--data-table tbody td .cds--table-cell {
+  color: var(--cds-text-primary, #131315);
+  font-size: 16px;
+  line-height: 1.4;
+  letter-spacing: 0.16px;
+}
+
+.results-search__table .cds--data-table tbody tr.results-search__row--selectable:hover td,
+.results-search__table .cds--data-table tbody tr.results-search__row--selectable:focus-visible td {
+  background-color: #dfeaf8;
+}
+
+// Status pills now live in the shared <StatusTag> component
+// (src/components/StatusTag) so every list page renders them identically.
+
+// ── Approval required — icon + label ──
+// Yes: green filled check. No: grey minus-in-circle with muted grey text.
+.results-search__bool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+
+  svg { flex-shrink: 0; }
+}
+
+.results-search__bool--yes svg { fill: #007b00; }
+
+.results-search__bool--no {
+  color: #525252;
+
+  svg { fill: #858585; }
+}
+
+// Footer / pagination bar — shared by every search-style results table:
+// FSP Search, Standards Search and Submission History (all use
+// .results-search__results) plus the Inbox (.fsp-inbox__results). Light-grey
+// surface, top + bottom border, Carbon's default space-between layout, and
+// full-height vertical dividers between every section. Nested under each
+// scope so a single source of truth covers them all: FSP Search / Standards
+// Search / Submission History (.results-search__results), the Inbox
+// (.fsp-inbox__results), the Stocking Standards tab's standards table
+// (.fsp-info__standards-table), and the BGC zone search modal's results
+// table (.bgc-search__results-panel).
+.results-search__results,
+.fsp-inbox__results,
+.fsp-info__standards-table,
+.bgc-search__results-panel {
+  .cds--pagination {
+    background-color: #f4f4f4;
+    border: none;
+    border-block-start: 1px solid #c6c6c8;
+    border-block-end: 1px solid #c6c6c8;
+    color: var(--cds-text-secondary, #606062);
+    font-size: 14px;
+  }
+
+  // The app-wide pagination styling (_overrides.scss) insets the inline
+  // selects AND the nav buttons by 0.25rem and strips their borders
+  // (border: 0). Reset both here — at a higher specificity than that global
+  // (three classes vs two, so it wins regardless of load order) — so each
+  // section fills the full bar height and can carry a full-height divider.
+  .cds--pagination .cds--select__item-count,
+  .cds--pagination .cds--select__page-number,
+  .cds--pagination .cds--pagination__button {
+    margin: 0;
+    border-radius: 0;
+  }
+
+  // Carbon draws its OWN short divider on the items-per-page select input
+  // (border-inline-end on .cds--select-input) — it survives the global's
+  // border:0 and sits just left of our full-height wrapper divider, so the
+  // user sees two lines. Kill it; the wrapper divider below is the only one.
+  .cds--pagination .cds--select__item-count .cds--select-input {
+    border-inline-end: 0;
+  }
+
+  // Full-height vertical dividers, colour-matched to the top border. Four
+  // across the bar: Items-per-page │ range … │ page-select │ ◀ │ ▶. Each is
+  // drawn on a FULL-BAR-HEIGHT element so it spans top-to-bottom:
+  //   • the items-per-page select wrapper (trailing edge)
+  //   • the whole right section (leading edge — before the page selector)
+  //   • the two IconButton .cds--popover-container wrappers (leading edge) —
+  //     the app sizes THOSE to the full 3rem bar height while the inner
+  //     <button> stays 40px, so the wrapper is what carries a full line.
+  .cds--pagination .cds--select__item-count {
+    border-inline-end: 1px solid #c6c6c8;
+  }
+
+  .cds--pagination__right {
+    border-inline-start: 1px solid #c6c6c8;
+  }
+
+  .cds--pagination__control-buttons .cds--popover-container {
+    border-inline-start: 1px solid #c6c6c8;
+    // The 40px arrow button sits at the top of its taller (3rem) wrapper,
+    // which rides the icon high; centre it so the arrows line up with the
+    // vertically centred "of N pages" text.
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  // Let the grey surface show through Carbon's inner select / button / text
+  // surfaces (which otherwise paint their own white background). Borders are
+  // left alone so the dividers above stay visible.
+  .cds--pagination .cds--select-input,
+  .cds--pagination .cds--pagination__button,
+  .cds--pagination .cds--pagination__text,
+  .cds--pagination .cds--pagination__pages-text {
+    background-color: transparent;
+    color: var(--cds-text-secondary, #606062);
+  }
+}
+
+// Full-bleed results section. Rendered OUTSIDE .results-search-grid (see
+// SearchPage.tsx) so the only horizontal inset between it and the
+// viewport edge is .cds--content's own `padding: 0 1.5rem`. Negative
+// margin escapes that single layer.
+//
+// No margin-block-start: the .default-grid above already carries
+// `padding: 2rem` which provides the visual gap above this section.
+// Adding more margin here is what was producing the excessive whitespace
+// between the Search button and the gray banner.
+//
+// Background matches .results-search__results-header (--cds-layer-01) so
+// any empty viewport space below the pagination bar reads as the same
+// gray banner color rather than as the page background.
+// Full-bleed results section. Now a direct child of .results-search-page
+// (flex column), so there's no Carbon Grid / Column / default-grid
+// padding chain to fight. The Tile above ends at its own bottom
+// padding; we add `margin-block-start: 0` for a flush attachment
+// (the user wants minimal gap).
+//
+// Gray background matches .results-search__results-header so any empty
+// viewport space below the pagination reads as one continuous panel.
+// flex: 1 1 auto stretches the panel to fill remaining viewport
+// height when results are short.
+.results-search__results-fullbleed {
+  // Grey panel (layer-01) so the empty viewport space below the pagination
+  // footer reads grey, matching the result-count banner above the table.
+  background-color: var(--cds-layer-01);
+  margin-block-start: 2rem;
+  margin-inline: -1.5rem;
+  flex: 1 1 auto;
+  // 1px divider between the criteria and the grey results zone — matches
+  // the design's .filter-zone--has-content bottom border (#dfdfe1).
+  border-block-start: 1px solid #dfdfe1;
+}
+
+// Trim the Tile's bottom padding so the Search button row sits
+// near the Tile's bottom edge — combined with the fullbleed's
+// zero top margin, that puts the gray banner directly below the
+// buttons with only the Tile's small residual padding between.
+.results-search__tile.cds--tile {
+  padding-block-end: 0.5rem;
+  // Drop Carbon's default 1rem inline padding so the fields sit flush with
+  // the page title/subtitle (which live outside the Tile at the content
+  // edge) rather than inset by 16px.
+  padding-inline: 0;
+}
+
+.results-search__form {
+  gap: 0.75rem;
+}
+
+.results-search__results,
+.results-search__table,
+.results-search__table-container {
+  inline-size: 100%;
+}
+
+
+// ── RESULTS additions ──────────────────────────────────────────────────
+// The legacy four-box opening number (grid+letter / square / quad.sub / number).
+.results-search__opening {
+  border: 0;
+  margin: 0;
+  padding: 0;
+
+  // Proportional, not fixed: four fixed boxes (18.5rem with gaps) were wider
+  // than a quarter-width criteria column at 1440px and ran into the next field.
+  .results-search__opening-parts {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 0.5rem;
+
+    > *,
+    .cds--text-input__field-outer-wrapper,
+    .cds--text-input {
+      min-inline-size: 0;
+    }
+
+    // Carbon's 1rem side padding leaves no room for 3-4 characters in a narrow box.
+    .cds--text-input {
+      padding-inline: 0.5rem;
+    }
+  }
+}
+
+// A grid cell never forces its column wider than its share (a long select
+// value or a row of radios would otherwise push into the neighbouring field).
+.results-search__field-grid > *,
+.results-tombstone__grid > * {
+  min-inline-size: 0;
+}
+
+// Horizontal radio groups wrap inside their cell instead of running into the
+// next column (Activity Search "Activity Status" / "Results Indicator").
+.results-search__field-grid .cds--radio-button-group,
+.results-tombstone__grid .cds--radio-button-group {
+  flex-wrap: wrap;
+  row-gap: 0.5rem;
+}
+
+.results-search__numeric {
+  text-align: end;
+}
+
+.results-search__row-actions {
+  white-space: nowrap;
+}
+
+.results-search__rule-list {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+
+// Lookups (legacy sub-search) reuse the search panel inside a modal.
+.results-lookup-modal .results-search__results-fullbleed {
+  margin-inline: 0;
+}
+
+// A field with a lookup magnifier beside it (legacy sub-search icon).
+.results-search__with-lookup {
+  display: flex;
+  // Top-aligned, the magnifier pushed down by the label (_forms.scss): bottom
+  // alignment dropped it below the input whenever the field showed helper or
+  // error text underneath (Opening Tenure Search's client name).
+  align-items: flex-start;
+  gap: 0.25rem;
+
+  > :first-child {
+    flex: 1;
+  }
+}

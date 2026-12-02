@@ -1,0 +1,6 @@
+
+*** NO VALID RECIPIENT ADDRESS ***
+
+The following message was not sent because RESULTS can not find an email address for ${TOEMAIL}.
+
+

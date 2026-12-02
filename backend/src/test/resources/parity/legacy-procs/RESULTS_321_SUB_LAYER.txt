@@ -1,0 +1,9 @@
+# Parameter list of RESULTS_321_SUB_LAYER, generated from nr-results
+# source/ear/.../data/pkgdefinitions/Results321SubLayer.java. Order matters (positional call).
+[MAINLINE]
+P_ACTION VARCHAR INOUT
+P_OPENING_ID VARCHAR INOUT
+P_OPENING_LAND_STATUS_DATE VARCHAR INOUT
+P_FOREST_COVER_ID VARCHAR INOUT
+P_ERROR_MESSAGE VARCHAR INOUT
+P_RESULTS CURSOR INOUT

@@ -1,0 +1,17 @@
+Subject:Opening Retired
+
+Body:
+-----START OF MESSAGE-----
+
+This is an automated message from the RESULTS System.
+Please do not reply to this message.
+
+This message was sent to: ${TO_RECIPIENT} 
+This message is to inform you that the opening ${OPENING_ID}
+has been retired as of ${DATE}.
+
+License: ${LICENSE}
+CP: ${CUTTING-PERMIT}
+BLOCK: ${BLOCK}
+
+-----END OF MESSAGE-----

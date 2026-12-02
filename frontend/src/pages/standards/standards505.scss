@@ -1,0 +1,68 @@
+// RESULTS505 / RESULTS205 Standards Proposal: only what is particular to these
+// screens (sections, grids, read-only fields, buttons: styles/_forms.scss).
+.std505 {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+
+  // Buttons inside a form-grid cell (entry rows): level with the inputs.
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: flex-end;
+    align-self: end;
+  }
+
+  &__copy-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  // Available / selected list boxes with the move buttons between them.
+  &__dual,
+  &__clients {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+  }
+
+  // The client type-ahead: wide enough for "number — name".
+  &__client {
+    flex: 0 1 24rem;
+    min-inline-size: 16rem;
+  }
+
+  &__dual-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  &__listbox select {
+    min-width: 16rem;
+    max-width: 100%;
+    background: var(--cds-field);
+    color: var(--cds-text-primary);
+    border: 0;
+    border-bottom: 1px solid var(--cds-border-strong);
+    padding: 0.25rem;
+  }
+
+  &__species {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: 1.5rem;
+  }
+
+  &__error {
+    color: var(--cds-text-error);
+  }
+
+  &__reject .results-readonly__value {
+    white-space: pre-wrap;
+  }
+}

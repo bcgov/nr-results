@@ -1,134 +1,186 @@
-# Reusable Deploy - Lite Mode Verification
+# Reusable Deploy
+#
+# Adapted from nr-fsp-new (FSPTS): no per-PR database (the app uses the shared
+# Oracle THE schema), one job per service Template. Callers pass
+# `secrets: inherit`; environment-scoped secrets/vars come from the job's
+# `environment` (dev for PR previews, test, prod).
+#
+# EMAIL_SEND_ENABLED and RESULTS_BATCH_ENABLED default to true only for target
+# 'prod' (PR previews and TEST send nothing unless the variable is set).
+#
+# Secrets (per environment): OC_NAMESPACE, OC_TOKEN, DATABASE_HOST, DATABASE_SERVICE_NAME,
+#   DATABASE_USER, DATABASE_PASSWORD, KEYSTORE_SECRET, CLAMAV_HOST,
+#   S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
+# Variables: OC_SERVER, KEYCLOAK_ISSUER_URI, KEYCLOAK_CLIENT_ID,
+#   CLAMAV_ENABLED, CLAMAV_PORT, CLAMAV_FAIL_OPEN,
+#   EMAIL_SEND_ENABLED, RESULTS_MAIL_FROM, OPENING_SUMMARY_REPORT_URL,
+#   RESULTS_APP_URL, RESULTS_BATCH_ENABLED, RESULTS_BATCH_CRON, RESULTS_BATCH_ZONE,
+#   RESULTS_BATCH_OVERDUE_DAY_OF_WEEK, RESULTS_XML_SUBMISSION_ID_FLOOR,
+#   RESULTS_AMALGAMATION_DELETE_CHILDREN, RESULTS_AUDIT_NLS_DATE_FORMAT,
+#   VITE_API_BASE_URL,
+#   VITE_SUPPORT_EMAIL, VITE_ACCESS_REQUEST_EMAIL, VITE_JCRS_REPORTS_URL, VITE_FSPTS_URL,
+#   VITE_BASEMAP_URL, VITE_MAPVIEW_URL
+#
+# The PROD vanity Route and its TLS certificate are NOT handled here: they are
+# owned by .github/workflows/cert-keeper.yml (see AGENTS.md).
 name: Reusable Deploy
 
 on:
   workflow_call:
     inputs:
       environment:
-        description: GitHub/OpenShift environment
+        description: GitHub/OpenShift environment (dev, test, prod)
         default: ""
         type: string
       target:
-        description: Deployment target; usually PR number, test or prod
+        description: Deployment target; PR number, 'test' or 'prod'
         default: ${{ github.event.number }}
         type: string
       tag:
         description: Container tag
         default: ${{ github.event.number }}
         type: string
+      backend_replicas:
+        description: Backend pods (Deployment replicas and HPA min/max)
+        default: "1"
+        type: string
+      frontend_replicas:
+        description: Frontend pods
+        default: "1"
+        type: string
       triggers:
-        description: Triggers for deployment
+        description: Paths that must change for the deploy to run
         default: ""
         type: string
-
-    secrets:
-      db_password:
-        description: Database password
-        required: true
-      oc_token:
-        description: OpenShift token
-        required: true
-      s3_user:
-        description: S3 access key ID for backups
-        required: false
-      s3_password:
-        description: S3 secret access key for backups
-        required: false
     outputs:
       triggered:
         description: Has deployment been triggered?
-        value: ${{ jobs.init.outputs.triggered }}
+        value: ${{ jobs.frontend.outputs.triggered }}
 
 permissions: {}
 
 jobs:
-  init:
-    name: Deploy (init)
+  backend:
+    name: Deploy (backend)
     environment: ${{ inputs.environment }}
-    outputs:
-      triggered: ${{ steps.deploy.outputs.triggered }}
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: bcgov/action-deployer-openshift@e2d60eb9cacceb89c3b97d8dcf0a2c460eea5eab # v4.2.3
-        id: deploy
-        env:
-          DB_PASSWORD: ${{ secrets.db_password }}
-        with:
-          file: common/openshift.init.yml
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
-          oc_server: ${{ vars.oc_server }}
-          oc_token: ${{ secrets.oc_token }}
-          # Secret + NetworkPolicies: create if missing. Postgres ignores
-          # POSTGRES_PASSWORD after first boot; restamping the Secret desyncs Flyway.
-          # New NetworkPolicy names still apply; existing NP specs do not update.
-          overwrite: false
-          parameters: -p DB_PASSWORD="$DB_PASSWORD"
-            -p ZONE="${{ inputs.target }}"
-            -p NAME="${{ github.event.repository.name }}"
-          triggers: ${{ inputs.triggers }}
-          debug: true
-
-  deploy:
-    name: Deploy (${{ matrix.name }})
-    environment: ${{ inputs.environment }}
-    needs: [init]
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    strategy:
-      matrix:
-        name: [database, backend, frontend]
-        include:
-          - name: database
-            file: common/openshift.database.yml
-            parameters: -p DB_PVC_SIZE="256Mi"
-          - name: backend
-            file: backend/openshift.deploy.yml
-            parameters: -p IMAGE_TAG="${{ inputs.tag }}"
-          - name: frontend
-            file: frontend/openshift.deploy.yml
-            parameters: -p IMAGE_TAG="${{ inputs.tag }}"
+    permissions:
+      contents: read
+    # Secrets go through env and are referenced as "$VAR" so bash expands them
+    # exactly once: a `$` inside a password survives (see nr-fsp-new).
+    env:
+      DATABASE_USER: ${{ secrets.DATABASE_USER }}
+      DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+      DATABASE_HOST: ${{ secrets.DATABASE_HOST }}
+      DATABASE_SERVICE_NAME: ${{ secrets.DATABASE_SERVICE_NAME }}
+      KEYSTORE_SECRET: ${{ secrets.KEYSTORE_SECRET }}
+      CLAMAV_HOST: ${{ secrets.CLAMAV_HOST }}
+      S3_ENDPOINT: ${{ secrets.S3_ENDPOINT }}
+      S3_BUCKET: ${{ secrets.S3_BUCKET }}
+      S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
+      S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
     outputs:
       triggered: ${{ steps.deploy.outputs.triggered }}
     steps:
       - uses: bcgov/action-deployer-openshift@e2d60eb9cacceb89c3b97d8dcf0a2c460eea5eab # v4.2.3
         id: deploy
         with:
-          file: ${{ matrix.file }}
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
-          oc_server: ${{ vars.oc_server }}
-          oc_token: ${{ secrets.oc_token }}
-          debug: true
-          parameters: -p ZONE="${{ inputs.target }}"
+          file: backend/openshift.deploy.yml
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
+          oc_server: ${{ vars.OC_SERVER }}
+          oc_token: ${{ secrets.OC_TOKEN }}
+          # Off on purpose: debug logs the processed Template, including the
+          # Secret's stringData, and masking misses re-encoded values.
+          debug: false
+          overwrite: true
+          parameters:
+            -p ZONE="${{ inputs.target }}"
             -p NAME="${{ github.event.repository.name }}"
-            ${{ matrix.parameters }}
+            -p IMAGE_TAG="${{ inputs.tag }}"
+            -p MIN_REPLICAS="${{ inputs.backend_replicas }}"
+            -p MAX_REPLICAS="${{ inputs.backend_replicas }}"
+            -p KEYCLOAK_ISSUER_URI="${{ vars.KEYCLOAK_ISSUER_URI }}"
+            -p KEYCLOAK_CLIENT_ID="${{ vars.KEYCLOAK_CLIENT_ID }}"
+            -p S3_ENDPOINT="$S3_ENDPOINT"
+            -p S3_BUCKET="$S3_BUCKET"
+            -p S3_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
+            -p S3_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
+            -p CLAMAV_ENABLED="${{ vars.CLAMAV_ENABLED || 'true' }}"
+            -p CLAMAV_HOST="$CLAMAV_HOST"
+            -p CLAMAV_PORT="${{ vars.CLAMAV_PORT || '3310' }}"
+            -p CLAMAV_FAIL_OPEN="${{ vars.CLAMAV_FAIL_OPEN || 'false' }}"
+            -p EMAIL_SEND_ENABLED="${{ vars.EMAIL_SEND_ENABLED || (inputs.target == 'prod' && 'true' || 'false') }}"
+            -p RESULTS_MAIL_FROM="${{ vars.RESULTS_MAIL_FROM }}"
+            -p OPENING_SUMMARY_REPORT_URL="${{ vars.OPENING_SUMMARY_REPORT_URL }}"
+            -p RESULTS_APP_URL="${{ vars.RESULTS_APP_URL }}"
+            -p RESULTS_BATCH_ENABLED="${{ vars.RESULTS_BATCH_ENABLED || (inputs.target == 'prod' && 'true' || 'false') }}"
+            -p RESULTS_XML_SUBMISSION_ID_FLOOR="${{ vars.RESULTS_XML_SUBMISSION_ID_FLOOR || '0' }}"
+            -p RESULTS_AMALGAMATION_DELETE_CHILDREN="${{ vars.RESULTS_AMALGAMATION_DELETE_CHILDREN || 'false' }}"
+            -p RESULTS_AUDIT_NLS_DATE_FORMAT="${{ vars.RESULTS_AUDIT_NLS_DATE_FORMAT || 'dd-MMM-yy' }}"
+            -p RESULTS_BATCH_CRON="${{ vars.RESULTS_BATCH_CRON || '0 0 8 * * *' }}"
+            -p RESULTS_BATCH_ZONE="${{ vars.RESULTS_BATCH_ZONE || 'America/Vancouver' }}"
+            -p RESULTS_BATCH_OVERDUE_DAY_OF_WEEK="${{ vars.RESULTS_BATCH_OVERDUE_DAY_OF_WEEK || '1' }}"
+            -p DATABASE_HOST="$DATABASE_HOST"
+            -p DATABASE_SERVICE_NAME="$DATABASE_SERVICE_NAME"
+            -p DATABASE_USER="$DATABASE_USER"
+            -p DATABASE_PASSWORD="$DATABASE_PASSWORD"
+            -p KEYSTORE_SECRET="$KEYSTORE_SECRET"
           triggers: ${{ inputs.triggers }}
+      # The ingress NetworkPolicy in the shared ClamAV (tools) namespace that
+      # admits this backend is created manually, out of band (as for FSPTS).
 
-  # Disaster-recovery database backups and restore CronJobs for PROD environments.
-  # Deployed with overwrite: true so S3 credential rotation and schedule changes
-  # update in-cluster immediately without touching the core database StatefulSet.
-  backup:
-    name: Deploy (backup)
+  frontend:
+    name: Deploy (frontend)
     environment: ${{ inputs.environment }}
-    needs: [init]
-    if: inputs.environment == 'prod'
+    needs: [backend]
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      triggered: ${{ steps.deploy.outputs.triggered }}
     steps:
       - uses: bcgov/action-deployer-openshift@e2d60eb9cacceb89c3b97d8dcf0a2c460eea5eab # v4.2.3
         id: deploy
-        env:
-          S3_USER: ${{ secrets.s3_user }}
-          S3_PASSWORD: ${{ secrets.s3_password }}
         with:
-          file: common/openshift.backup.yml
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
-          oc_server: ${{ vars.oc_server }}
-          oc_token: ${{ secrets.oc_token }}
+          file: frontend/openshift.deploy.yml
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
+          oc_server: ${{ vars.OC_SERVER }}
+          oc_token: ${{ secrets.OC_TOKEN }}
+          debug: false
           overwrite: true
-          parameters: -p S3_BUCKET="${{ vars.S3_BUCKET }}"
-            -p S3_ENDPOINT="${{ vars.S3_ENDPOINT }}"
-            -p S3_USER="$S3_USER"
-            -p S3_PASSWORD="$S3_PASSWORD"
+          # The SPA authenticates against the realm the API validates, with
+          # the client id the API checks as `azp`: same variables, no twins.
+          parameters:
             -p ZONE="${{ inputs.target }}"
             -p NAME="${{ github.event.repository.name }}"
+            -p IMAGE_TAG="${{ inputs.tag }}"
+            -p REPLICAS="${{ inputs.frontend_replicas }}"
+            -p VITE_KEYCLOAK_URL="${{ vars.KEYCLOAK_ISSUER_URI }}"
+            -p VITE_KEYCLOAK_CLIENT_ID="${{ vars.KEYCLOAK_CLIENT_ID }}"
+            -p VITE_API_BASE_URL="${{ vars.VITE_API_BASE_URL || '/api' }}"
+            -p VITE_SUPPORT_EMAIL="${{ vars.VITE_SUPPORT_EMAIL }}"
+            -p VITE_ACCESS_REQUEST_EMAIL="${{ vars.VITE_ACCESS_REQUEST_EMAIL }}"
+            -p VITE_JCRS_REPORTS_URL="${{ vars.VITE_JCRS_REPORTS_URL }}"
+            -p VITE_FSPTS_URL="${{ vars.VITE_FSPTS_URL }}"
+            -p VITE_BASEMAP_URL="${{ vars.VITE_BASEMAP_URL }}"
+            -p VITE_MAPVIEW_URL="${{ vars.VITE_MAPVIEW_URL }}"
           triggers: ${{ inputs.triggers }}
-          debug: true
+
+      # Default cluster-domain Route (<repo>-<target>.apps.silver...), in every
+      # environment. PROD's vanity hostname is added by cert-keeper.yml.
+      - name: Default Route
+        uses: bcgov/action-deployer-openshift@e2d60eb9cacceb89c3b97d8dcf0a2c460eea5eab # v4.2.3
+        with:
+          file: frontend/openshift.route.yml
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
+          oc_server: ${{ vars.OC_SERVER }}
+          oc_token: ${{ secrets.OC_TOKEN }}
+          debug: false
+          overwrite: true
+          parameters:
+            -p NAME="${{ github.event.repository.name }}"
+            -p ZONE="${{ inputs.target }}"
+            -p SLOT="${{ inputs.target }}"
+          triggers: ${{ inputs.triggers }}

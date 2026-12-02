@@ -3,16 +3,18 @@
 Repository facts for automated coding assistants. Teams may edit or remove this file.
 
 ## Layout
-- `backend/` (NestJS, Prisma), `frontend/` (Vite, React, Caddy), `migrations/` (Flyway SQL in `migrations/sql/`)
-- OpenShift templates (not Helm): `common/openshift.init.yml`, `common/openshift.database.yml`, `common/openshift.backup.yml`, `backend/openshift.deploy.yml`, `frontend/openshift.deploy.yml`
-- Workflows: `.github/workflows/` (PR deploys via `reusable-deploy.yml`, tests via `reusable-tests.yml`); integration and load tests in `common/tests/`
+- `backend/` (Spring Boot 3.5, Java 21, Maven wrapper), `frontend/` (Vite, React 19, Carbon, Caddy). Modelled on `nr-fsp-new` (FSPTS); see `docs/reference/fspts-architecture.md`
+- No app-owned database or migrations: the backend reads and writes the shared Oracle `THE` schema tables directly (no legacy PL/SQL packages); DDL lives in `nr-mof-db`
+- OpenShift templates (not Helm): `backend/openshift.deploy.yml`, `frontend/openshift.deploy.yml`, `frontend/openshift.route.yml`
+- Workflows: `.github/workflows/` (deploys via `reusable-deploy.yml` with `secrets: inherit`, tests via `reusable-tests.yml`); PR → dev preview, merge → TEST, release → PROD
+- Legacy behaviour specs: `docs/legacy/` (screens, Java rules, PL/SQL-to-table specs, ESF submissions). New code must match them; cite the section in comments
 - HTTP requests: Prefer native `fetch` over Axios for new HTTP requests; use Axios only when native fetch is insufficient (e.g. upload progress tracking, complex interceptors).
 
 ## Build, test, run
-- Full stack locally: `docker compose up` (optional profiles: `schemaspy`, `caddy`)
-- Backend (`cd backend`): `npm ci`, `npm run build`, `npm run lint`, `npm test`, `npm run test:cov`
-- Frontend (`cd frontend`): `npm ci`, `npm run build`, `npm run lint`, `npm run test:unit`; e2e: `npx playwright install --with-deps chromium`, then `npx playwright test --project="chromium"`
-- Deploys to OpenShift run from GitHub Actions (PR open, merge), not from a workstation
+- Full stack locally: `docker compose up` (needs BC Gov VPN and `backend/src/main/resources/application-local.properties`; profile `caddy` for the prod-like frontend)
+- Backend (`cd backend`): `./mvnw -B -DskipITs verify` (unit + MockMvc tests on H2); `*IT` tests need Oracle
+- Frontend (`cd frontend`): `npm ci`, `npm run typecheck`, `npm run lint`, `npm run test:unit`, `npm run build`; e2e: `npx playwright install --with-deps chromium`, then `E2E_BASE_URL=... npx playwright test --project=public` (signed-in projects need the IDIR test account)
+- Deploys to OpenShift run from GitHub Actions (PR open, merge, release), not from a workstation
 
 ## Shared actions
 - Uses bcgov shared actions and workflows (`bcgov/action-*`, `bcgov/actions/*`, `bcgov/actions-openshift/*`, `bcgov/quickstart-openshift-helpers`). Use them as provided; don't copy or fork them.

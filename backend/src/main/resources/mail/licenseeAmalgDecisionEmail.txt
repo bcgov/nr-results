@@ -1,0 +1,23 @@
+Subject:Opening Amalgamation Decision
+
+Body:
+-----START OF MESSAGE-----
+
+This is an automated message from the RESULTS System.
+Please do not reply to this message.
+
+This message was sent to: ${TO_RECIPIENT} 
+This message is to inform you that your request for an 
+amalgamation was ${APPROVED_REJECTED}.  The new opening is ${OPENING_ID}
+It was submitted by: ${SUBMITTER} on ${SUBMISSION_DATE}.
+
+License: ${LICENSE}
+CP: ${CUTTING-PERMIT}
+BLOCK: ${BLOCK}
+
+The following Openings are part of the amalgamation
+${OPENING_ID_LIST}
+
+${REJECT_NOTE} - rejection note entered
+
+-----END OF MESSAGE-----

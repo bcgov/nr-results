@@ -1,0 +1,8 @@
+# Parameter list of RESULTS_342_SP_FC_OVERLAY_MAP, generated from nr-results
+# source/ear/.../data/pkgdefinitions/Results342SpFcOverlayMap.java. Order matters (positional call).
+[MAINLINE]
+P_OPENING_ID VARCHAR INOUT
+P_OPENING_MAP_IMAGE_ID VARCHAR INOUT
+P_XML_RENDER_COMPLETE_IND VARCHAR INOUT
+P_ERROR_MESSAGE VARCHAR INOUT
+P_OPENING_MAP_IMAGE_GUID VARCHAR INOUT

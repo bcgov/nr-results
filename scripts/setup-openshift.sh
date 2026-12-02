@@ -23,7 +23,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-# No --plate: use the plate from this repo's OC_NAMESPACE variable (see setup-environments.sh)
+# No --plate: use the plate from an older OC_NAMESPACE variable if one exists (workflows now
+# read OC_NAMESPACE as a secret, which can't be read back), else ask
 if [ -z "$PLATE" ] && command -v gh >/dev/null; then
   PLATE="$(gh variable get OC_NAMESPACE 2>/dev/null || true)"
   PLATE="${PLATE%-dev}"

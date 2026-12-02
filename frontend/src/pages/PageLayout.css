@@ -1,0 +1,57 @@
+/*
+    Page frame, ported from nr-fta (pages/PageLayout.css + components/PageTitle).
+
+    Deliberately thin: Carbon's <Content> supplies the inline padding. What is
+    left is the heading, the space between it and the screen's sections, and
+    room at the bottom. Colours are Carbon tokens, so a page follows the active
+    theme; the earlier navy-on-grey frame ignored the theme and looked unlike
+    the search screens beside it.
+*/
+.page-layout {
+  padding-block-end: 3rem;
+}
+
+.page-layout__title-block {
+  padding-top: 1rem; /* as .results-search-page, so every screen title sits at the same height */
+}
+
+/* Title on the left, any screen-level buttons level with it on the right. */
+.page-layout__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.page-layout__title {
+  /* Carbon heading-05. */
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--cds-text-primary);
+  margin: 0;
+}
+
+.page-layout__subtitle {
+  /* Carbon body-01. */
+  font-size: 0.875rem;
+  line-height: 1.42857;
+  letter-spacing: 0.16px;
+  color: var(--cds-text-secondary);
+  margin: 0.25rem 0 0;
+}
+
+.page-layout__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.page-layout__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  margin-block-start: 1.5rem;
+}

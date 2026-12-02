@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-26.04
     strategy:
       matrix:
-        package: [backend, frontend, migrations]
+        package: [backend, frontend]
     timeout-minutes: 10
     steps:
       - uses: bcgov/action-builder-ghcr@cb2629351c87dd1c2130073e4ebb7233a9653a63 # v4.4.1
@@ -38,20 +38,24 @@ jobs:
   deploys:
     name: Deploys (${{ github.event.number }})
     needs: [builds]
+    permissions:
+      contents: read
     uses: ./.github/workflows/reusable-deploy.yml
-    secrets:
-      db_password: ${{ secrets.db_password }}
-      oc_token: ${{ secrets.oc_token }}
+    secrets: inherit
     with:
+      environment: dev
       target: ${{ github.event.number }}
       tag: ${{ github.event.pull_request.head.sha }}
-      triggers: ('backend/', 'frontend/', 'migrations/', 'common/', '.github/workflows/pr-open.yml')
+      triggers: ('backend/', 'frontend/', '.github/workflows/pr-open.yml', '.github/workflows/reusable-deploy.yml')
 
   tests:
     name: Tests
     if: needs.deploys.outputs.triggered == 'true'
     needs: [deploys]
+    permissions:
+      contents: read
     uses: ./.github/workflows/reusable-tests.yml
+    secrets: inherit
 
   comment:
     name: Deployment Links
@@ -68,7 +72,7 @@ jobs:
           message: |
             ### 🚀 Deployments Available
             - [Frontend](https://${{ github.event.repository.name }}-${{ github.event.number }}.apps.silver.devops.gov.bc.ca)
-            - [Backend](https://${{ github.event.repository.name }}-${{ github.event.number }}.apps.silver.devops.gov.bc.ca/api)
+            - [API docs](https://${{ github.event.repository.name }}-${{ github.event.number }}.apps.silver.devops.gov.bc.ca/api/swagger-ui/index.html)
 
   # ==========================================================================
   # WARNING: This job acts as the required merge gate for this workflow.

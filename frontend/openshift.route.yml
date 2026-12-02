@@ -1,0 +1,53 @@
+---
+# Default (cluster-domain) frontend Route — nr-results-<slot>.<domain>.
+#
+# Split out of openshift.deploy.yml. reusable-deploy.yml applies it in every
+# environment (TEST, PR previews and PROD); PROD's vanity hostname and its TLS
+# certificate are managed separately by .github/workflows/cert-keeper.yml
+# (AGENTS.md). If the vanity Route needs the same HAProxy timeout as this one
+# (large uploads), that belongs to cert-keeper, not here (docs/cutover.md).
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: nr-results-frontend-route
+parameters:
+  - name: NAME
+    description: App name prefix (must match the main deploy)
+    value: nr-results
+  - name: ZONE
+    description: PR number or 'test' (must match the deploy's object suffix)
+    required: true
+  # SLOT is the Route hostname's suffix: the PR number for previews, 'test'
+  # for TEST. (FSPTS bucketed PRs into PR % 50 because Cognito rejected
+  # wildcard callback URLs; the RESULTS CSS integration registers a wildcard
+  # redirect URI for the dev/test preview hosts instead.)
+  - name: SLOT
+    description: Route hostname slot — the PR number for previews, or 'test' for TEST
+    required: true
+  - name: DOMAIN
+    description: Cluster apps domain (do not include leading dot)
+    value: apps.silver.devops.gov.bc.ca
+objects:
+  - apiVersion: route.openshift.io/v1
+    kind: Route
+    metadata:
+      name: ${NAME}-frontend-${ZONE}
+      annotations:
+        # HAProxy's default server timeout is 30s, which cuts off large RESULTS
+        # submissions (a ~50MB XML/GeoJSON upload plus the backend's parse +
+        # geometry inserts) with a 504 mid-request. 300s gives the whole
+        # upload-and-process round trip room; lower it if submissions get faster.
+        haproxy.router.openshift.io/timeout: 300s
+      labels:
+        app: ${NAME}-frontend-${ZONE}
+        app.kubernetes.io/instance: ${ZONE}
+    spec:
+      host: ${NAME}-${SLOT}.${DOMAIN}
+      to:
+        kind: Service
+        name: ${NAME}-frontend-${ZONE}
+      port:
+        targetPort: http
+      tls:
+        termination: edge
+        insecureEdgeTerminationPolicy: Redirect

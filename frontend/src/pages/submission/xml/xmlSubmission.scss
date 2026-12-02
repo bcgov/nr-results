@@ -1,0 +1,28 @@
+// XML Submission (list + detail). Shared layout comes from styles/_forms.scss;
+// this only keeps the screen inside the content column.
+.xml-submission {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+// A wide submissions table scrolls inside its section instead of widening the page.
+.xml-submission__table {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+// Detail page: one tile per opening outcome.
+.xml-submission__opening {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-inline-size: 0;
+}
+
+.xml-submission__messages {
+  margin: 0;
+  padding-inline-start: 1rem;
+  list-style: disc;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,24 @@
+// RESULTS130/131/132 comments and RESULTS401 attachments: only what is particular
+// to these screens. Sections, grids, read-only fields and actions come from
+// styles/_forms.scss; tables from _tables.scss.
+
+.results-comments__date {
+  white-space: nowrap;
+  text-align: center;
+}
+
+.results-comments__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.results-comments__num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.results-attachments__row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}

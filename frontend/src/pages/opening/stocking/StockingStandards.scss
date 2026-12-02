@@ -1,0 +1,65 @@
+// RESULTS310 / 313 / 314 stocking standards: only what is particular to these screens.
+// Sections, form grids and read-only fields come from styles/_forms.scss; tables from _tables.scss.
+
+.stocking-standards,
+.stds-history {
+  &__pager {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  &__additional {
+    white-space: normal;
+  }
+
+  &__attestation p + p {
+    margin-top: 0.5rem;
+  }
+
+  .num {
+    text-align: right;
+  }
+
+  .changed {
+    color: var(--cds-text-error);
+    font-style: italic;
+  }
+}
+
+.stocking-standards__table-wrap {
+  overflow-x: auto;
+}
+
+.stocking-standards__row-label {
+  font-weight: 600;
+}
+
+// RESULTS313 / 314 still render plain legacy tables (compare cells, layer tabs).
+.stds-history {
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  th,
+  td {
+    padding: 0.25rem 0.5rem;
+    text-align: left;
+    vertical-align: top;
+    border-block-end: 1px solid var(--cds-border-subtle);
+  }
+
+  thead th {
+    background: var(--cds-layer-accent);
+  }
+
+  [data-testid='su-status'] {
+    margin-inline-start: 0.5rem;
+  }
+}
+
+.stds-history__table {
+  overflow-x: auto;
+  display: block;
+}

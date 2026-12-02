@@ -40,7 +40,7 @@ jobs:
             echo "::error::No merged PR found for ${RELEASE} (${GITHUB_SHA}). Release from a commit on main that came from a PR."
             exit 1
           fi
-          for package in migrations backend frontend; do
+          for package in backend frontend; do
             image="ghcr.io/${REPO}/${package}:${PR}"
             if ! digest=$(docker buildx imagetools inspect "${image}" --format '{{.Manifest.Digest}}'); then
               echo "::error::Image ${image} not found. Packages must be public, and the release's commit must come from a PR that built images."
@@ -52,16 +52,16 @@ jobs:
   deploy-prod:
     name: PROD Deploys (${{ needs.init.outputs.pr }})
     needs: [init]
+    permissions:
+      contents: read
     uses: ./.github/workflows/reusable-deploy.yml
-    secrets:
-      db_password: ${{ secrets.db_password }}
-      oc_token: ${{ secrets.oc_token }}
-      s3_user: ${{ secrets.s3_user }}
-      s3_password: ${{ secrets.s3_password }}
+    secrets: inherit
     with:
       environment: prod
       target: prod
       tag: ${{ needs.init.outputs.pr }}
+      backend_replicas: "3"
+      frontend_replicas: "3"
 
   # Same as merge.yml's monitor-prod; no-ops if SYSDIG_API_TOKEN is unset
   monitor-prod:
@@ -77,7 +77,7 @@ jobs:
       - uses: bcgov/actions-openshift/sysdig-monitor@510a8105fdffbb718094e8a093e638132e300975 # v0.10.0
         with:
           sysdig_api_token: ${{ secrets.SYSDIG_API_TOKEN }}
-          oc_namespace: ${{ vars.OC_NAMESPACE }}
+          oc_namespace: ${{ secrets.OC_NAMESPACE }}
           app: ${{ github.event.repository.name }}
           components: |
             frontend
@@ -91,7 +91,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        package: [migrations, backend, frontend]
+        package: [backend, frontend]
     timeout-minutes: 1
     steps:
       - uses: shrink/actions-docker-registry-tag@e6aaef25c595b6e0edd18bf4c7dbfea3abd43299 # v5

@@ -1,0 +1,11 @@
+// Opening Inquiry (301): only what is particular to this screen; layout comes from styles/_forms.scss.
+
+.results-inquiry__overdue {
+  color: var(--cds-text-error);
+  font-weight: 600;
+}
+
+.results-inquiry__maps {
+  inline-size: auto;
+  max-inline-size: 100%;
+}

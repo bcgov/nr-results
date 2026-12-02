@@ -1,0 +1,6 @@
+// District Options: shared look in styles/_forms.scss; only the page column here.
+.district-options {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}

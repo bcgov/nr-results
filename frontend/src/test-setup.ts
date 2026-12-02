@@ -1,32 +1,29 @@
-import '@testing-library/jest-dom'
-import { afterAll, afterEach, beforeAll } from 'vitest'
-import { setupServer } from 'msw/node'
-import { http, HttpResponse } from 'msw'
+import '@testing-library/jest-dom/vitest';
 
-const users = [
-  {
-    id: 1,
-    name: 'first post title',
-    email: 'first post body',
-  },
-  // ...
-]
+// jsdom has no ResizeObserver; Carbon's tooltips and modals use it.
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= ResizeObserverStub as unknown as typeof ResizeObserver;
 
-export const restHandlers = [
-  http.get('http://localhost:3000/api/v1/users', () => {
-    return new HttpResponse(JSON.stringify(users), {
-      status: 200,
-    })
-  }),
-]
+// jsdom has no matchMedia; Carbon's PaginationNav and responsive components use it.
+if (!window.matchMedia) {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
+}
 
-const server = setupServer(...restHandlers)
-
-// Start server before all tests
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-
-//  Close server after all tests
-afterAll(() => server.close())
-
-// Reset handlers after each test `important for test isolation`
-afterEach(() => server.resetHandlers())
+// jsdom has no scrollIntoView; Carbon's ComboBox scrolls the highlighted suggestion into view.
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => undefined;
+}

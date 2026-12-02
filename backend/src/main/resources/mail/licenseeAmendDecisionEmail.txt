@@ -1,0 +1,24 @@
+Subject:Opening Amendment Decision
+
+Body:
+-----START OF MESSAGE-----
+
+This is an automated message from the RESULTS System.
+Please do not reply to this message.
+
+This message was sent to: ${TO_RECIPIENT} 
+This message is to inform you that your request of an 
+amendment was ${APPROVED_REJECTED}.  The opening is ${OPENING_ID}
+The status of the opening is ${OPENING_STATUS}
+It was submitted by: ${SUBMITTER} on ${SUBMISSION_DATE}.
+
+${REJECT_NOTE}
+
+License: ${LICENSE}
+CP: ${CUTTING-PERMIT}
+BLOCK: ${BLOCK}
+
+The link to the history of the opening is:
+${LINK}
+
+-----END OF MESSAGE-----

@@ -1,0 +1,20 @@
+// The seven BEC boxes (legacy becFieldsContainer) on one row, wrapping on narrow screens.
+.results-bec-fields {
+  grid-column: 1 / -1;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.results-bec-fields__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.results-bec-fields__lookup {
+  display: flex;
+  align-items: flex-end;
+}

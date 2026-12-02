@@ -212,7 +212,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+/lib/
 lib64/
 parts/
 sdist/
@@ -410,3 +410,9 @@ specs
 # Prisma 7 generated client
 backend/generated/
 .copilot-memory
+
+# Playwright output (local runs; may hold screenshots/traces of signed-in pages)
+playwright-report/
+test-results/
+blob-report/
+frontend/e2e/.auth/

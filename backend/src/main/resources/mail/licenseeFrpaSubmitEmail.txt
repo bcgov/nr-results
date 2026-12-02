@@ -1,0 +1,22 @@
+Subject:FRPA Submission
+
+Body:
+-----START OF MESSAGE-----
+
+This is an automated message from the RESULTS System.
+Please do not reply to this message.
+
+This message was sent to: ${TO_RECIPIENT}
+${OPENING_ID} - opening id
+${SUBMITTER} - user submitted
+${SUBMISSION_DATE} - date submitted
+${DISTRICT} - district of opening?
+${DISTURBANCE_DESCRIPTION}
+${LICENSEE}
+${LINK} - link to FRPA Application
+
+License: ${LICENSE}
+CP: ${CUTTING-PERMIT}
+BLOCK: ${BLOCK}
+
+-----END OF MESSAGE-----

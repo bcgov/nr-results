@@ -1,0 +1,7 @@
+# Parameter list of RESULTS_108_FRPA_AMENDMENTS, generated from nr-results
+# source/ear/.../data/pkgdefinitions/Results108FrpaAmendments.java. Order matters (positional call).
+[MAINLINE]
+P_ACTION VARCHAR INOUT
+P_OPENING_ID VARCHAR INOUT
+P_ERROR_MESSAGE VARCHAR INOUT
+P_RESULTS CURSOR INOUT

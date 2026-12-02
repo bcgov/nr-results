@@ -1,0 +1,27 @@
+// RESULTS501 Standards Search: the BEC row (seven short fields on one line,
+// legacy BECControlTag) and the "(*) = Default Standards ID" note.
+
+.standards-search__bec {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.standards-search__bec-fields {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(4.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+@media (max-width: 671px) {
+  .standards-search__bec-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.standards-search__note {
+  margin: 1rem 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
