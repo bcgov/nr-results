@@ -23,7 +23,7 @@ parameters:
     value: latest
   - name: REGISTRY
     description: Image registry path (no tag)
-    value: ghcr.io/bcgov/nr-results-new/frontend
+    value: ghcr.io/bcgov/nr-results/frontend
   - name: FRONTEND_LOG_LEVEL
     value: INFO
   # Runtime VITE_* config (rendered into /srv/config.js by the entrypoint
