@@ -142,9 +142,13 @@ export function note(description: string): void {
   test.info().annotations.push({ type: 'no-data', description });
 }
 
-/** A page-level heading (PageLayout h1 or the screens' own h1/h2). */
+/**
+ * A page-level heading (PageLayout h1 or the screens' own h1/h2). Screens often repeat the
+ * title as a section heading (RESULTS515 "District Options" h1 and h2), so take the first:
+ * the title comes before its sections in the page.
+ */
 export const heading = (page: Page, name: string | RegExp): Locator =>
-  page.getByRole('heading', { name, exact: typeof name === 'string' ? true : undefined });
+  page.getByRole('heading', { name, exact: typeof name === 'string' ? true : undefined }).first();
 
 /** Picks the first non-blank option when the select is still blank (code lists load async). */
 export async function ensureSelected(select: Locator): Promise<void> {
