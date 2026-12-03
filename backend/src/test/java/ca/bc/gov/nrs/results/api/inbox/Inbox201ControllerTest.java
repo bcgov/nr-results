@@ -2,6 +2,7 @@ package ca.bc.gov.nrs.results.api.inbox;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -122,7 +123,7 @@ class Inbox201ControllerTest {
   @Test
   void defaultsAndUnauthenticated() throws Exception {
     mvc.perform(get("/api/v1/results/inbox/defaults").with(roles("RESULTS_VIEW_ONLY"))).andExpect(status().isOk());
-    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/results/inbox/search").contentType(MediaType.APPLICATION_JSON).content("{}"))
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/results/inbox/search").with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{}"))
         .andExpect(status().isUnauthorized());
   }
 }

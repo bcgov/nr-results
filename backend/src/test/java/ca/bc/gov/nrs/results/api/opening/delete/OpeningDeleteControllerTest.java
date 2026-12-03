@@ -8,6 +8,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -95,7 +96,7 @@ class OpeningDeleteControllerTest {
 
   @Test
   void unauthenticatedIsRefused() throws Exception {
-    mvc.perform(delete("/api/v1/results/openings/42").contentType(MediaType.APPLICATION_JSON).content(BODY))
+    mvc.perform(delete("/api/v1/results/openings/42").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(BODY))
         .andExpect(status().isUnauthorized());
   }
 

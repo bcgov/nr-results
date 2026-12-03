@@ -63,8 +63,13 @@ jobs:
         with:
           url: https://${{ github.event.repository.name }}-test.apps.silver.devops.gov.bc.ca
 
+  # After the scans, never beside them: 100 users for 5 minutes saturate TEST's
+  # single frontend pod, and ZAP then scans the router's 503 page, which carries
+  # none of the Caddyfile's security headers (CSP, HSTS, Permissions-Policy).
   load-tests:
     name: Load
+    needs: [zap]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     strategy:
       matrix:
