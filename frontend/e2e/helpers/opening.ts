@@ -27,7 +27,7 @@ export async function resolveOpeningId(page: Page): Promise<string> {
   await page.getByLabel('Date Type').selectOption('Disturbance');
   await page.getByLabel('From (YYYY-MM-DD)').fill(isoDate(-730));
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Search', exact: true }).click();
   await expectSearchOutcome(page);
 
   const details = await firstEnabled(page, 'Details');

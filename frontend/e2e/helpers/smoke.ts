@@ -156,7 +156,7 @@ export async function ensureSelected(select: Locator): Promise<void> {
 
 /** Clicks the form's Search button and waits for an outcome without errors. */
 export async function runSearch(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Search', exact: true }).click();
   await expectSearchOutcome(page);
 }
 
