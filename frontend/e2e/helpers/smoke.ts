@@ -164,9 +164,16 @@ export async function runSearch(page: Page): Promise<void> {
   await expectSearchOutcome(page);
 }
 
+/** How long a real search may run before the smoke calls it hung. */
+export const SEARCH_TIMEOUT = 25_000;
+
 /** "N rows returned" or "No records found.", no longer searching, no error. */
 export async function expectSearchOutcome(page: Page): Promise<void> {
-  await expect(page.getByRole('button', { name: 'Searching...' })).toHaveCount(0);
+  // Real searches against the shared Oracle data can run well past the 5 s
+  // default (the 2-year SIL56 search in helpers/opening.ts especially).
+  await expect(page.getByRole('button', { name: 'Searching...' })).toHaveCount(0, {
+    timeout: SEARCH_TIMEOUT,
+  });
   await expect(
     page
       .getByText(/rows returned/)

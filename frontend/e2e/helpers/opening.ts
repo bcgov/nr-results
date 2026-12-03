@@ -10,6 +10,12 @@ const isoDate = (days: number): string => {
 
 /** Discovered once per worker (the suite runs with workers: 1). */
 let discovered: string | undefined;
+/**
+ * Why discovery could not give an opening (no data, or the search failed). Kept so the
+ * ~15 dependent specs skip or fail at once instead of each re-running the same search.
+ */
+let skipReason: string | undefined;
+let failure: string | undefined;
 
 /**
  * The opening the read-only specs look at: the first row of an SIL56 Opening
@@ -18,11 +24,26 @@ let discovered: string | undefined;
  * one: the calling test skips when the search finds none.
  */
 export async function resolveOpeningId(page: Page): Promise<string> {
-  if (discovered) return discovered;
+  if (!discovered && !skipReason && !failure) {
+    try {
+      const found = await discoverOpeningId(page);
+      if (typeof found === 'string') discovered = found;
+      else skipReason = found.skip;
+    } catch (e) {
+      failure = e instanceof Error ? e.message.split('\n')[0] : String(e);
+      throw e;
+    }
+  }
+  if (failure) throw new Error(`opening discovery failed earlier: ${failure}`);
+  test.skip(!!skipReason, skipReason);
+  return discovered!;
+}
 
+async function discoverOpeningId(page: Page): Promise<string | { skip: string }> {
   await gotoProtected(page, '/search/openings');
-  const forbidden = await page.getByTestId('forbidden-title').isVisible();
-  test.skip(forbidden, 'the role may not use SIL56 to find an opening');
+  if (await page.getByTestId('forbidden-title').isVisible()) {
+    return { skip: 'the role may not use SIL56 to find an opening' };
+  }
 
   await page.getByLabel('Date Type').selectOption('Disturbance');
   await page.getByLabel('From (YYYY-MM-DD)').fill(isoDate(-730));
@@ -31,12 +52,11 @@ export async function resolveOpeningId(page: Page): Promise<string> {
   await expectSearchOutcome(page);
 
   const details = await firstEnabled(page, 'Details');
-  test.skip(!details, 'the SIL56 search found no recent opening with Details');
-  await details!.click();
+  if (!details) return { skip: 'the SIL56 search found no recent opening with Details' };
+  await details.click();
   await page.waitForURL(/\/openings\/\d+\//);
   const id = /\/openings\/(\d+)\//.exec(new URL(page.url()).pathname)?.[1];
   expect(id, 'opening id in the URL after Details').toBeTruthy();
-  discovered = id;
   return id!;
 }
 
