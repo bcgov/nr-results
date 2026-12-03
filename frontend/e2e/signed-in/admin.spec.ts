@@ -47,7 +47,10 @@ test('RESULTS501 Standards Admin and RESULTS505/205 details', async ({ page }) =
 test('RESULTS510 Activity Maintenance lists a base', async ({ page }) => {
   await enterOrSkip(page, '/admin/activity-codes', 'activity-codes');
   await expect(heading(page, 'Activity Maintenance')).toBeVisible();
-  await ensureSelected(page.getByLabel('Base', { exact: true }));
+  // The page also has an edit panel with its own Base select; use the criteria one.
+  await ensureSelected(
+    page.getByRole('form', { name: 'Activity code criteria' }).getByLabel('Base', { exact: true }),
+  );
   await go(page);
 });
 
