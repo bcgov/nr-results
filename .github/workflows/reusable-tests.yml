@@ -61,7 +61,7 @@ jobs:
         run: |
           projects=(--project=public --project=mocked)
           if [ -n "${E2E_IDIR_USER}" ]; then projects+=(--project=chromium); fi
-          npx playwright test "${projects[@]}" --reporter=html
+          npx playwright test "${projects[@]}" --reporter=html,list
 
       - uses: actions/upload-artifact@v7
         if: (! cancelled())

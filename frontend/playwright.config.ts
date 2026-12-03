@@ -64,15 +64,24 @@ export default defineConfig({
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
-      // Sign-in spans Keycloak → Azure AD → TOTP, and the TOTP helper can
-      // wait up to ~30s for a fresh code window, so it can't fit in 30s.
-      timeout: 60_000,
+      // Long enough for a person to sign in by hand with `npm run e2e:login`.
+      timeout: 5 * 60_000,
+      // A retry inside the same 30-second window would reuse a TOTP code Entra has
+      // already refused, and repeated failures risk locking the account.
+      retries: 0,
       // No trace, screenshot or video for sign-in. A trace records every
       // action's arguments verbatim (Playwright redacts nothing), so a retried
       // setup would write the IDIR password into playwright-report, which CI
       // uploads as an artifact on a public repo. A screenshot can catch the
       // MFA page. Debug sign-in locally instead.
-      use: { ...devices['Desktop Chrome'], trace: 'off', screenshot: 'off', video: 'off' },
+      use: {
+        ...devices['Desktop Chrome'],
+        actionTimeout: 30_000,
+        navigationTimeout: 60_000,
+        trace: 'off',
+        screenshot: 'off',
+        video: 'off',
+      },
     },
     // Signed-in, read-only smoke of every ported screen (e2e/signed-in/).
     {
