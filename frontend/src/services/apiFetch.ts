@@ -14,6 +14,19 @@ const ACTIVE_ORG_HEADER = 'X-RESULTS-Active-Org-Client-Number';
 
 const API_BASE_URL = env.VITE_API_BASE_URL ?? '';
 
+const XSRF_COOKIE = 'XSRF-TOKEN';
+const XSRF_HEADER = 'X-XSRF-TOKEN';
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS', 'TRACE']);
+
+/** The CSRF token Spring Security set in the readable XSRF-TOKEN cookie, or ''. */
+export function readXsrfToken(): string {
+  for (const part of document.cookie.split(';')) {
+    const [name, ...rest] = part.trim().split('=');
+    if (name === XSRF_COOKIE) return decodeURIComponent(rest.join('='));
+  }
+  return '';
+}
+
 /**
  * Fetch wrapper that renews the Keycloak session if its access token
  * is near expiry, attaches the current access token as a Bearer header,
@@ -37,6 +50,14 @@ export async function apiFetch(path: string, init: RequestInit = {}): Promise<Re
   const activeOrg = getActiveOrgClientNumber();
   if (activeOrg && !headers.has(ACTIVE_ORG_HEADER)) {
     headers.set(ACTIVE_ORG_HEADER, activeOrg);
+  }
+  // Echo the XSRF-TOKEN cookie on writes (backend CsrfCookieFilter; as nr-fta).
+  // Spring exempts Bearer-token requests from CSRF, so today this is defence in
+  // depth; every API response sets the cookie, so it is there by the first write.
+  const method = (init.method ?? 'GET').toUpperCase();
+  if (!SAFE_METHODS.has(method)) {
+    const xsrf = readXsrfToken();
+    if (xsrf) headers.set(XSRF_HEADER, xsrf);
   }
 
   const url = /^https?:/.test(path) ? path : `${API_BASE_URL}${path}`;

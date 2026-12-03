@@ -2,6 +2,7 @@ import {
   Button,
   ComboBox,
   FilterableMultiSelect,
+  InlineLoading,
   RadioButton,
   RadioButtonGroup,
   Select,
@@ -15,7 +16,7 @@ import {
   TableRow,
   TextInput,
 } from '@carbon/react';
-import { useEffect, useMemo, useState, type FC } from 'react';
+import { useEffect, useMemo, useRef, useState, type FC } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import DateField from '@/components/DateField';
@@ -190,6 +191,13 @@ const ReportForm: FC<ReportFormProps> = ({ report }) => {
   const [failure, setFailure] = useState<Error | null>(null);
   const [missing, setMissing] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // Picking a report scrolls to the top (ReportsPage.select); move focus to the form too, so a
+  // keyboard or screen reader user lands on the criteria rather than on the list below.
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+  }, [report]);
 
   useEffect(() => {
     let live = true;
@@ -243,7 +251,7 @@ const ReportForm: FC<ReportFormProps> = ({ report }) => {
   return (
     <section className="results-section" aria-labelledby="report-form-title">
       <div className="results-section__header">
-        <h2 className="results-section__title" id="report-form-title">
+        <h2 className="results-section__title" id="report-form-title" ref={titleRef} tabIndex={-1}>
           {report.title}
         </h2>
       </div>
@@ -281,8 +289,14 @@ const ReportForm: FC<ReportFormProps> = ({ report }) => {
         <Button kind="secondary" onClick={clear} disabled={running}>
           Clear
         </Button>
-        <Button kind="primary" onClick={() => void run()} disabled={running}>
-          {running ? 'Running…' : 'Run report'}
+        <Button
+          kind="primary"
+          className="reports__run"
+          onClick={() => void run()}
+          disabled={running}
+          aria-busy={running}
+        >
+          {running ? <InlineLoading description="Running…" /> : 'Run report'}
         </Button>
       </div>
     </section>
@@ -320,7 +334,13 @@ const ReportsPage: FC = () => {
 
   const groups = useMemo(() => groupReports(reports ?? []), [reports]);
   const selected = reports?.find((r) => r.id === selectedId) ?? null;
-  const select = (id: string) => setParams({ report: id });
+  // The criteria form sits above the list, so picking a report (often far down the list)
+  // scrolls back up to it.
+  const select = (id: string) => {
+    setParams({ report: id });
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  };
 
   return (
     <PageLayout title="Reports" subtitle="RESULTS reports (PDF) and extracts (CSV).">

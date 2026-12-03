@@ -14,8 +14,8 @@ import { baseURL, STORAGE_STATE } from './e2e/utils';
  *
  * Override the target with E2E_BASE_URL (e.g. http://localhost:3000 for local).
  */
-/** Signed-in browser projects skip the signed-out and the opt-in write specs. */
-const SIGNED_IN_IGNORE = [/public\//, /writes\//];
+/** Signed-in browser projects run only the real-backend specs (e2e/signed-in/). */
+const SIGNED_IN_IGNORE = [/public\//, /mocked\//];
 
 export default defineConfig({
   // 30s ceiling per test attempt (and per individual wait in the specs).
@@ -31,11 +31,8 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  // Stop the whole run as soon as one test has failed for good. Playwright
-  // only counts a test here once it has exhausted its retries, so a flaky
-  // test that passes on retry #1/#2 doesn't trip it — but a real failure
-  // ends the run instead of burning time on the rest of the suite.
-  maxFailures: 1,
+  // No maxFailures: the suites are read-only, so run them all and report every
+  // failure in one run rather than one per CI round.
   reporter: [['line'], ['list', { printSteps: true }], ['html', { open: 'never' }]],
   use: {
     baseURL,
@@ -54,35 +51,39 @@ export default defineConfig({
       testMatch: /public\/.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
+    // Forged users against a mocked API (e2e/mocked/): every role, licensees, and the
+    // write flows. No credentials and no backend, so CI runs these on every deploy.
+    {
+      name: 'mocked',
+      testMatch: /mocked\/.*\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
-      // Sign-in spans Keycloak → Azure AD → TOTP, and the TOTP helper can
-      // wait up to ~30s for a fresh code window, so it can't fit in 30s.
-      timeout: 60_000,
+      // Long enough for a person to sign in by hand with `npm run e2e:login`.
+      timeout: 5 * 60_000,
+      // A retry inside the same 30-second window would reuse a TOTP code Entra has
+      // already refused, and repeated failures risk locking the account.
+      retries: 0,
       // No trace, screenshot or video for sign-in. A trace records every
       // action's arguments verbatim (Playwright redacts nothing), so a retried
       // setup would write the IDIR password into playwright-report, which CI
       // uploads as an artifact on a public repo. A screenshot can catch the
       // MFA page. Debug sign-in locally instead.
-      use: { ...devices['Desktop Chrome'], trace: 'off', screenshot: 'off', video: 'off' },
+      use: {
+        ...devices['Desktop Chrome'],
+        actionTimeout: 30_000,
+        navigationTimeout: 60_000,
+        trace: 'off',
+        screenshot: 'off',
+        video: 'off',
+      },
     },
     // Signed-in, read-only smoke of every ported screen (e2e/signed-in/).
     {
       name: 'chromium',
       testIgnore: SIGNED_IN_IGNORE,
-      use: {
-        ...devices['Desktop Chrome'],
-        storageState: STORAGE_STATE,
-      },
-      dependencies: ['setup'],
-    },
-    // Opt-in write flows that clean up after themselves (e2e/writes/). Every
-    // spec skips unless E2E_ALLOW_WRITES=true; see e2e/README.md for the data
-    // each one touches.
-    {
-      name: 'writes',
-      testMatch: /writes\/.*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: STORAGE_STATE,

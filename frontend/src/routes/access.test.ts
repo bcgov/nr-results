@@ -3,6 +3,8 @@ import { getMenuSections, sectionIdForPath } from './routePaths';
 
 const canFrom = (actions: string[]) => (a: string) => actions.includes(a);
 const noRoles = () => false;
+/** Any main role: legacy hasAuthority('RESULTS_VIEW_ONLY') holds for all of them. */
+const mainRole = (r: string) => r === 'RESULTS_VIEW_ONLY';
 
 describe('menu and route gating by legacy WebADE actions', () => {
   it('shows only screens the user may enter, dropping empty sections', () => {
@@ -11,13 +13,18 @@ describe('menu and route gating by legacy WebADE actions', () => {
     expect(menu.find((m) => m.id === 'projects')).toBeUndefined();
     // Reports is for IDIR (ministry) users only: JCRS never scoped rows to a licensee's clients.
     expect(menu.find((m) => m.id === 'reports')).toBeUndefined();
-    const idirMenu = getMenuSections(canFrom(['RESULTS56OPENTENSRCHACTION']), noRoles, true);
+    const idirMenu = getMenuSections(canFrom(['RESULTS56OPENTENSRCHACTION']), mainRole, true);
     expect(idirMenu.find((m) => m.id === 'reports')).toBeDefined();
   });
 
-  it('refuses the Reports page to licensees (BCeID) and allows it to IDIR users', () => {
-    expect(isPathAllowed('/reports', canFrom([]), noRoles, false)).toBe(false);
-    expect(isPathAllowed('/reports', canFrom([]), noRoles, true)).toBe(true);
+  it('allows the Reports page to IDIR users with a main role only (API MINISTRY_REPORTS)', () => {
+    expect(isPathAllowed('/reports', canFrom([]), mainRole, false)).toBe(false);
+    expect(isPathAllowed('/reports', canFrom([]), mainRole, true)).toBe(true);
+    // Project-only roles hold no main role.
+    expect(isPathAllowed('/reports', canFrom([]), noRoles, true)).toBe(false);
+    expect(
+      getMenuSections(canFrom([]), noRoles, true).find((m) => m.id === 'reports'),
+    ).toBeUndefined();
   });
 
   it('opens the section holding the current page, on exact paths only (as nr-fta)', () => {

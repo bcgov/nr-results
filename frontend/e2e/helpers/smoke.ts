@@ -1,20 +1,39 @@
 import { expect, test as base, type Locator, type Page } from '../fixtures';
-import { gotoProtected } from '../utils';
+import { gotoProtected, installStaticAssetCache } from '../utils';
 
 /**
- * Shared test object for the signed-in smoke and write projects. On top of
- * e2e/fixtures.ts (rotating-token persistence) it:
+ * POSTs that read rather than write: the searches, the tombstone lookups, the
+ * amalgamation selection checks (they validate an opening and return its row) and
+ * a report run. Every other non-GET call is a write.
+ */
+const READ_ONLY_POSTS = [
+  /-search$/,
+  /\/search$/,
+  /\/tombstone-search$/,
+  /\/projects\/search$/,
+  /\/select-primary$/,
+  /\/add-to-list$/,
+  /\/reports\/[^/]+$/,
+];
+
+/**
+ * Shared test object for the signed-in smoke. On top of e2e/fixtures.ts
+ * (rotating-token persistence) it:
  *
  * - clears the search screens' saved criteria/results (`results:*Search*`
  *   sessionStorage keys) on every page load, so a search spec never sees the
  *   previous test's results (fixtures.ts restores the whole sessionStorage);
- * - fails the test on an uncaught page error or any 5xx (or 401) API response.
- *   4xx rule failures (422) are left to the specs: some screens legitimately
- *   answer them.
+ * - refuses every write: the suite shares the environment's database with
+ *   everyone, and names no record it could safely change. A non-GET API call
+ *   outside READ_ONLY_POSTS is aborted and fails the test;
+ * - fails the test on an uncaught page error or any 5xx, 401 or 403 API
+ *   response (a 403 means a screen offered what the server refuses). 4xx rule
+ *   failures (422) are left to the specs: some screens legitimately answer them.
  */
 export const test = base.extend<{ smokeGuards: void }>({
   // `runTest` rather than `use`: see the note in e2e/fixtures.ts.
   page: async ({ page }, runTest) => {
+    await installStaticAssetCache(page.context());
     await page.addInitScript(() => {
       for (const key of Object.keys(window.sessionStorage)) {
         if (/^results:.*[Ss]earch/.test(key)) window.sessionStorage.removeItem(key);
@@ -25,15 +44,30 @@ export const test = base.extend<{ smokeGuards: void }>({
   smokeGuards: [
     async ({ page }, runTest) => {
       const problems: string[] = [];
+      await page.route('**/api/**', async (route) => {
+        const request = route.request();
+        const method = request.method();
+        const path = new URL(request.url()).pathname;
+        if (
+          method === 'GET' ||
+          method === 'HEAD' ||
+          (method === 'POST' && READ_ONLY_POSTS.some((p) => p.test(path)))
+        ) {
+          await route.fallback();
+          return;
+        }
+        problems.push(`write refused: ${method} ${path}`);
+        await route.abort('blockedbyclient');
+      });
       page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
       page.on('response', (r) => {
         const status = r.status();
-        if ((status >= 500 || status === 401) && r.url().includes('/api/')) {
+        if ((status >= 500 || status === 401 || status === 403) && r.url().includes('/api/')) {
           problems.push(`${status} ${r.request().method()} ${r.url()}`);
         }
       });
       await runTest();
-      expect(problems, 'uncaught page errors / failed API calls').toEqual([]);
+      expect(problems, 'writes, uncaught page errors or failed API calls').toEqual([]);
     },
     { auto: true },
   ],
@@ -108,9 +142,13 @@ export function note(description: string): void {
   test.info().annotations.push({ type: 'no-data', description });
 }
 
-/** A page-level heading (PageLayout h1 or the screens' own h1/h2). */
+/**
+ * A page-level heading (PageLayout h1 or the screens' own h1/h2). Screens often repeat the
+ * title as a section heading (RESULTS515 "District Options" h1 and h2), so take the first:
+ * the title comes before its sections in the page.
+ */
 export const heading = (page: Page, name: string | RegExp): Locator =>
-  page.getByRole('heading', { name, exact: typeof name === 'string' ? true : undefined });
+  page.getByRole('heading', { name, exact: typeof name === 'string' ? true : undefined }).first();
 
 /** Picks the first non-blank option when the select is still blank (code lists load async). */
 export async function ensureSelected(select: Locator): Promise<void> {
@@ -122,13 +160,20 @@ export async function ensureSelected(select: Locator): Promise<void> {
 
 /** Clicks the form's Search button and waits for an outcome without errors. */
 export async function runSearch(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Search', exact: true }).click();
   await expectSearchOutcome(page);
 }
 
+/** How long a real search may run before the smoke calls it hung. */
+export const SEARCH_TIMEOUT = 25_000;
+
 /** "N rows returned" or "No records found.", no longer searching, no error. */
 export async function expectSearchOutcome(page: Page): Promise<void> {
-  await expect(page.getByRole('button', { name: 'Searching...' })).toHaveCount(0);
+  // Real searches against the shared Oracle data can run well past the 5 s
+  // default (the 2-year SIL56 search in helpers/opening.ts especially).
+  await expect(page.getByRole('button', { name: 'Searching...' })).toHaveCount(0, {
+    timeout: SEARCH_TIMEOUT,
+  });
   await expect(
     page
       .getByText(/rows returned/)

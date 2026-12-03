@@ -105,7 +105,7 @@ test('RESULTS315 Activities, RESULTS316 disturbance and RESULTS317 activity deta
   page,
 }) => {
   await openTab(page, 'activities');
-  await expect(heading(page, 'RESULTS315 - Activities')).toBeVisible();
+  await expect(heading(page, 'Activities')).toBeVisible();
   await expect(page.getByLabel('Activity Status')).toBeVisible();
   await expectNoErrors(page);
 
@@ -117,11 +117,11 @@ test('RESULTS315 Activities, RESULTS316 disturbance and RESULTS317 activity deta
   const dnDetails = disturbance.getByRole('button', { name: 'Details', exact: true }).first();
   if ((await disturbance.count()) > 0 && (await dnDetails.isEnabled())) {
     await dnDetails.click();
-    await expect(heading(page, 'RESULTS316 - Disturbance Results')).toBeVisible();
+    await expect(heading(page, 'Disturbance Results')).toBeVisible();
     await expect(page.getByTestId('atu-id')).toBeVisible();
     await expectNoErrors(page);
     await page.goBack();
-    await expect(heading(page, 'RESULTS315 - Activities')).toBeVisible();
+    await expect(heading(page, 'Activities')).toBeVisible();
   } else {
     note('RESULTS315: no DN (disturbance) row with Details');
   }
@@ -129,7 +129,7 @@ test('RESULTS315 Activities, RESULTS316 disturbance and RESULTS317 activity deta
   const actDetails = activity.getByRole('button', { name: 'Details', exact: true }).first();
   if ((await activity.count()) > 0 && (await actDetails.isEnabled())) {
     await actDetails.click();
-    await expect(heading(page, /RESULTS317 - Maintain Activity Detail/)).toBeVisible();
+    await expect(heading(page, /^Maintain Activity Detail/)).toBeVisible();
     await expectNoErrors(page);
   } else {
     note('RESULTS315: no non-DN activity row with Details');
@@ -144,16 +144,16 @@ test('RESULTS521 Opening Projects', async ({ page }) => {
 
 test('RESULTS320 Forest Cover, RESULTS321 detail and RESULTS329 history', async ({ page }) => {
   await openTab(page, 'forest-cover');
-  await expect(heading(page, 'RESULTS320 - Forest Cover Summary')).toBeVisible();
+  await expect(heading(page, 'Forest Cover Summary')).toBeVisible();
   await expectNoErrors(page);
 
   const details = await firstEnabled(page, 'Details');
   if (details) {
     await details.click();
-    await expect(heading(page, 'RESULTS321 - Forest Cover Detail')).toBeVisible();
+    await expect(heading(page, 'Forest Cover Detail')).toBeVisible();
     await expectNoErrors(page);
     await page.goBack();
-    await expect(heading(page, 'RESULTS320 - Forest Cover Summary')).toBeVisible();
+    await expect(heading(page, 'Forest Cover Summary')).toBeVisible();
   } else {
     note('RESULTS320: no forest cover rows with Details');
   }
@@ -161,7 +161,7 @@ test('RESULTS320 Forest Cover, RESULTS321 detail and RESULTS329 history', async 
   const history = page.getByRole('button', { name: 'Forest Cover History', exact: true });
   if (!(await history.isEnabled())) return note('RESULTS320: Forest Cover History disabled');
   await history.click();
-  await expect(heading(page, 'RESULTS329 - Forest Cover History')).toBeVisible();
+  await expect(heading(page, 'Forest Cover History')).toBeVisible();
   await expectNoErrors(page);
 });
 

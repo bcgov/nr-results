@@ -21,7 +21,7 @@
     "pree2e:login": "playwright install chromium && rm -f e2e/.auth/user.json e2e/.auth/session-storage.json",
     "e2e:login": "playwright test --project=setup --headed",
     "e2e": "playwright test --project=chromium",
-    "e2e:writes": "playwright test --project=writes",
+    "e2e:mocked": "playwright test --project=mocked",
     "e2e:report": "playwright show-report"
   },
   "dependencies": {

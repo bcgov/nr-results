@@ -1,6 +1,6 @@
 import { Button, Select, SelectItem, TextInput, Tile } from '@carbon/react';
 import { Add, Search as SearchIcon } from '@carbon/icons-react';
-import { useEffect, useState, type FC, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FC, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import ClientComboBox from '@/components/ClientComboBox';
@@ -112,7 +112,11 @@ const StandardsSearchPanel: FC<StandardsSearchPanelProps> = ({
   const species = useCodeList('results.lookup.silvTreeSpCodes');
   const statuses = useCodeList('results.lookup.stndsRegStatCodes');
 
-  const { setCriteria, hadSavedState } = s;
+  const { setCriteria } = s;
+  // Whether the screen opened on saved criteria, read once: `hadSavedState` turns true
+  // as soon as this search saves its own state, which would re-run the effect, cancel
+  // the defaults fetch and then skip applying them (as StandardsUnitSearchPanel does).
+  const hadSavedState = useRef(s.hadSavedState).current;
   // Legacy setDefaultValues: ministry users get their org unit, others their client.
   useEffect(() => {
     let cancelled = false;

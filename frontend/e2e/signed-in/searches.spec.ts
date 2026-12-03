@@ -1,4 +1,3 @@
-import { E2E } from '../helpers/env';
 import { resolveOpeningId } from '../helpers/opening';
 import {
   enterOrSkip,
@@ -83,8 +82,9 @@ const CASES: SearchCase[] = [
     path: '/search/clients',
     heading: 'Client Search',
     search: async (page) => {
-      await page.getByLabel('Client Number', { exact: true }).fill(E2E.clientNumber);
-      // Legacy SIL21 answers zero rows with an error, so the client must exist (E2E_CLIENT_NUMBER).
+      // Any one criterion will do (legacy numberOfEntries); a one-letter Last Name prefix
+      // matches clients in any environment without naming one.
+      await page.getByLabel('Last Name', { exact: true }).fill('A');
       await runSearch(page);
     },
   },
@@ -94,7 +94,7 @@ const CASES: SearchCase[] = [
     path: '/search/bgc',
     heading: 'BGC Zone/Sub Zone Search',
     search: async (page) => {
-      await page.getByLabel('BGC Zone', { exact: true }).fill(E2E.bgcZone);
+      // No criteria lists every current zone / site series (legacy allowed it).
       await runSearch(page);
     },
   },
@@ -138,18 +138,14 @@ const CASES: SearchCase[] = [
     path: '/search/standards',
     heading: 'Standards Search',
     search: async (page) => {
-      if (E2E.standardsId) {
-        await page.getByLabel('Standards ID', { exact: true }).fill(E2E.standardsId);
-      } else {
-        await page.getByLabel('Default Standards Indicator').selectOption('Y');
-      }
+      await page.getByLabel('Default Standards Indicator').selectOption('Y');
       await runSearch(page);
     },
     details: async (page) => {
       const details = await firstEnabled(page, 'Details');
       if (!details) return note('RESULTS501: no enabled Details button');
       await details.click();
-      await expect(heading(page, /RESULTS(505|205) - Standards Proposal/)).toBeVisible();
+      await expect(heading(page, 'Standards Proposal')).toBeVisible();
     },
   },
   {
@@ -158,13 +154,9 @@ const CASES: SearchCase[] = [
     path: '/projects/search',
     heading: 'Projects Search',
     search: async (page) => {
-      if (E2E.projectId) {
-        await page.getByLabel('Project Id', { exact: true }).fill(E2E.projectId);
-      } else {
-        // "Project ID, Client Number or Org Unit and one other search criteria is mandatory."
-        await ensureSelected(page.getByLabel('Org Unit', { exact: true }));
-        await ensureSelected(page.getByLabel('Project Status', { exact: true }));
-      }
+      // "Project ID, Client Number or Org Unit and one other search criteria is mandatory."
+      await ensureSelected(page.getByLabel('Org Unit', { exact: true }));
+      await ensureSelected(page.getByLabel('Project Status', { exact: true }));
       await runSearch(page);
     },
     details: async (page) => {

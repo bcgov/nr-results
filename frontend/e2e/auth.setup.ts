@@ -13,6 +13,26 @@ const LANDINGS = ['/search', '/projects'];
 const isLanding = (pathname: string): boolean => LANDINGS.some((p) => pathname.startsWith(p));
 
 /**
+ * Signed in, but the account holds no RESULTS role for this environment: the app shows
+ * UnauthorizedPage at whatever URL it was on, so the landing wait would only time out.
+ * Fails at once with the fix instead (a retry would not help, see playwright.config.ts).
+ */
+const failIfNoRole = async (page: Page): Promise<void> => {
+  if (
+    await page
+      .getByTestId('unauthorized-title')
+      .isVisible()
+      .catch(() => false)
+  ) {
+    throw new Error(
+      'The IDIR test account signed in but holds no RESULTS role in this environment ' +
+        '("Access not granted"). Grant it a RESULTS role in FAM for the environment ' +
+        'this deployment signs in to, then re-run.',
+    );
+  }
+};
+
+/**
  * Auth setup. Runs once per `playwright test` invocation, as a dependency of
  * every browser project. Three behaviours, in priority order:
  *
@@ -118,6 +138,7 @@ const finishPostMfaPrompts = async (page: Page, idirUser: string): Promise<void>
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     if (isLanding(new URL(page.url()).pathname)) return;
+    await failIfNoRole(page);
 
     if (await pickAccount.isVisible().catch(() => false)) {
       await accountTile.click();
@@ -174,9 +195,15 @@ setup('authenticate via IDIR', async ({ page, context }) => {
   // app. The route passes through /authCallback, where the authorization code
   // is exchanged, then `/` sends the (internal) test user on to /search.
   // Interactive flow gets 5 min for a human; programmatic gets 2.
-  await page.waitForURL((url) => isLanding(url.pathname), {
-    timeout: programmatic ? 2 * 60_000 : 5 * 60_000,
-  });
+  await failIfNoRole(page);
+  await page
+    .waitForURL((url) => isLanding(url.pathname), {
+      timeout: programmatic ? 2 * 60_000 : 5 * 60_000,
+    })
+    .catch(async (error: unknown) => {
+      await failIfNoRole(page);
+      throw error;
+    });
 
   // Sanity check: the side menu renders once auth + roles resolve.
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible({

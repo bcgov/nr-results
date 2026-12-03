@@ -60,6 +60,7 @@ const renderPage = (path = '/reports') =>
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   getPromptOptions.mockResolvedValue([
     { value: '>', label: 'Greater Than' },
     { value: '>=', label: 'Greater Than Or Equal' },
@@ -79,7 +80,10 @@ describe('ReportsPage', () => {
     expect(await screen.findByRole('heading', { name: 'Extracts' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Reports', level: 3 })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: RDD.title }));
-    expect(await screen.findByRole('heading', { name: RDD.title })).toBeInTheDocument();
+    const title = await screen.findByRole('heading', { name: RDD.title });
+    // Picking a report scrolls up to its criteria and moves focus there.
+    expect(window.scrollTo).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+    expect(title).toHaveFocus();
     expect(screen.getByLabelText('License Number *')).toBeInTheDocument();
     await waitFor(() => expect(getPromptOptions).toHaveBeenCalledWith('RDD001', 'P_OP'));
     expect(
@@ -110,6 +114,20 @@ describe('ReportsPage', () => {
       }),
     );
     expect(download).toHaveBeenCalledWith(expect.any(Blob), 'RDD001.csv');
+  });
+
+  it('shows a spinner on Run report while the report runs', async () => {
+    getReports.mockResolvedValue([RDD]);
+    let finish: (f: { blob: Blob; filename: string }) => void = () => {};
+    runReport.mockReturnValue(new Promise((res) => (finish = res)));
+    renderPage('/reports?report=RDD001');
+    await userEvent.type(await screen.findByLabelText('License Number *'), 'A1');
+    await userEvent.click(screen.getByRole('button', { name: 'Run report' }));
+    const busy = await screen.findByRole('button', { name: /Running/ });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute('aria-busy', 'true');
+    finish({ blob: new Blob(['a']), filename: 'RDD001.csv' });
+    expect(await screen.findByRole('button', { name: 'Run report' })).toBeEnabled();
   });
 
   it('shows the API prompt errors on their fields', async () => {

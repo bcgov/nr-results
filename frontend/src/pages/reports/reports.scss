@@ -13,3 +13,17 @@
     height: auto;
   }
 }
+
+// Run report shows a spinner while the report runs: keep it in the button's (disabled) text colour.
+.reports__run .cds--inline-loading {
+  min-block-size: auto;
+  color: inherit;
+
+  .cds--inline-loading__text {
+    color: inherit;
+  }
+
+  .cds--loading__stroke {
+    stroke: currentColor;
+  }
+}

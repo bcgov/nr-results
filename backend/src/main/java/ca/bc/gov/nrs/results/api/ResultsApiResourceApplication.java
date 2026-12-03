@@ -1,5 +1,6 @@
 package ca.bc.gov.nrs.results.api;
 
+import ca.bc.gov.nrs.results.api.security.CsrfCookieFilter;
 import lombok.val;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -10,9 +11,11 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.www.BasicAuthenticationFilter;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
 /**
  * The type School api resource application.
@@ -60,14 +63,17 @@ public class ResultsApiResourceApplication {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
       http
-              // CSRF is intentionally disabled: this is a STATELESS OAuth2
-              // resource server (see sessionManagement below) authenticated
-              // solely by Bearer JWTs in the Authorization header. CSRF attacks
-              // rely on the browser auto-attaching an ambient credential
-              // (cookie/session); there is none here, so CSRF does not apply.
-              // Enabling it would break every API call. (Static-analysis flags
-              // this generically — it is a false positive for token auth.)
-              .csrf(AbstractHttpConfigurer::disable)
+              // CSRF on, as nr-fta: a double-submit cookie. Every response sets a
+              // readable XSRF-TOKEN cookie (CsrfCookieFilter) and a write must echo
+              // it in X-XSRF-TOKEN (the SPA does: services/apiFetch.ts). The
+              // resource server below exempts requests carrying a Bearer token, as
+              // they hold no ambient credential to forge with, so this guards any
+              // write authenticated otherwise. The cookie is the token's only
+              // store, so the API stays stateless. (CsrfProtectionTest)
+              .csrf(csrf -> csrf
+                      .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                      .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+              .addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class)
               .authorizeHttpRequests(auth -> auth
                       // Only the two actuator endpoints we actually expose
                       // (management.endpoints.web.exposure.include=health,

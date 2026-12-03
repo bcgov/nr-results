@@ -1,4 +1,3 @@
-import { E2E } from '../helpers/env';
 import {
   enterOrSkip,
   ensureSelected,
@@ -33,26 +32,25 @@ async function go(page: Page): Promise<void> {
 }
 
 test('RESULTS501 Standards Admin and RESULTS505/205 details', async ({ page }) => {
-  if (E2E.standardsId) {
-    await enterOrSkip(page, `/standards/${E2E.standardsId}`);
-  } else {
-    await enterOrSkip(page, '/admin/standards', 'standards-admin');
-    await expect(heading(page, 'Standards Admin')).toBeVisible();
-    await page.getByLabel('Default Standards Indicator').selectOption('Y');
-    await runSearch(page);
-    const details = (await hasRows(page)) ? await firstEnabled(page, 'Details') : null;
-    if (!details) note('RESULTS501: no row with Details (set E2E_STANDARDS_ID)');
-    test.skip(!details, 'no standards regime to open');
-    await details!.click();
-  }
-  await expect(heading(page, /RESULTS(505|205) - Standards Proposal/)).toBeVisible();
+  await enterOrSkip(page, '/admin/standards', 'standards-admin');
+  await expect(heading(page, 'Standards Admin')).toBeVisible();
+  await page.getByLabel('Default Standards Indicator').selectOption('Y');
+  await runSearch(page);
+  const details = (await hasRows(page)) ? await firstEnabled(page, 'Details') : null;
+  if (!details) note('RESULTS501: no row with Details');
+  test.skip(!details, 'no standards regime to open');
+  await details!.click();
+  await expect(heading(page, 'Standards Proposal')).toBeVisible();
   await expectNoErrors(page);
 });
 
 test('RESULTS510 Activity Maintenance lists a base', async ({ page }) => {
   await enterOrSkip(page, '/admin/activity-codes', 'activity-codes');
   await expect(heading(page, 'Activity Maintenance')).toBeVisible();
-  await ensureSelected(page.getByLabel('Base', { exact: true }));
+  // The page also has an edit panel with its own Base select; use the criteria one.
+  await ensureSelected(
+    page.getByRole('form', { name: 'Activity code criteria' }).getByLabel('Base', { exact: true }),
+  );
   await go(page);
 });
 
