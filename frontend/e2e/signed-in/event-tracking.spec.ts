@@ -27,7 +27,7 @@ test('Event Tracking > Opening Tenure Search, RESULTS610 and RESULTS615', async 
   const history = await firstEnabled(page, 'History');
   test.skip(!history, 'History is not offered to this role (RESULTS56OPENTENSRCHACTION/History)');
   await history!.click();
-  await expect(heading(page, 'RESULTS610 - Event Tracking History')).toBeVisible();
+  await expect(heading(page, 'Event Tracking History')).toBeVisible();
   await expectNoErrors(page);
 
   const events = page.getByRole('table', { name: 'Events' });
@@ -36,7 +36,7 @@ test('Event Tracking > Opening Tenure Search, RESULTS610 and RESULTS615', async 
   if ((await link.count()) === 0) return note('RESULTS610: no event offers details to this role');
   await link.click();
   await expect(
-    heading(page, 'RESULTS615 - Event Tracking Details')
+    heading(page, 'Event Tracking Details')
       .or(heading(page, 'Stocking Standard History Details'))
       .first(),
   ).toBeVisible();
@@ -52,6 +52,6 @@ test('Event Tracking > Standards Search runs', async ({ page }) => {
   const history = await firstEnabled(page, 'History');
   if (!history) return note('RESULTS501 (event tracking): History not offered');
   await history.click();
-  await expect(heading(page, 'RESULTS610 - Event Tracking History')).toBeVisible();
+  await expect(heading(page, 'Event Tracking History')).toBeVisible();
   await expectNoErrors(page);
 });

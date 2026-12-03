@@ -53,7 +53,7 @@ test('RESULTS205 Standards Proposal (inbox)', async ({ page }) => {
   if (!opened) note('RESULTS201: no Standards row with Details');
   test.skip(!opened, 'no inbox Standards row to open');
   // A Draft regime opens RESULTS505 instead of 205.
-  await expect(heading(page, /RESULTS(205|505) - Standards Proposal/)).toBeVisible();
+  await expect(heading(page, 'Standards Proposal')).toBeVisible();
   await expectNoErrors(page);
 });
 

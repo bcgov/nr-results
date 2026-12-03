@@ -145,7 +145,7 @@ const CASES: SearchCase[] = [
       const details = await firstEnabled(page, 'Details');
       if (!details) return note('RESULTS501: no enabled Details button');
       await details.click();
-      await expect(heading(page, /RESULTS(505|205) - Standards Proposal/)).toBeVisible();
+      await expect(heading(page, 'Standards Proposal')).toBeVisible();
     },
   },
   {

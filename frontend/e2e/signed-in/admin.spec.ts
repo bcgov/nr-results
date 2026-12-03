@@ -40,7 +40,7 @@ test('RESULTS501 Standards Admin and RESULTS505/205 details', async ({ page }) =
   if (!details) note('RESULTS501: no row with Details');
   test.skip(!details, 'no standards regime to open');
   await details!.click();
-  await expect(heading(page, /RESULTS(505|205) - Standards Proposal/)).toBeVisible();
+  await expect(heading(page, 'Standards Proposal')).toBeVisible();
   await expectNoErrors(page);
 });
 
