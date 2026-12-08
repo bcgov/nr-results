@@ -64,7 +64,7 @@ Natively: `cd backend && SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` an
 | [docs/reference/fspts-architecture.md](docs/reference/fspts-architecture.md) | The FSPTS blueprint |
 | [docs/reference/object-storage.md](docs/reference/object-storage.md) | Object storage |
 | [docs/reports.md](docs/reports.md) | Reports (in-process JasperReports replacing JCRS) |
-| [AGENTS.md](AGENTS.md) | Repository facts for automated assistants |
+| [AGENTS.md](AGENTS.md) | Repository facts for automated assistants (plus [backend/AGENTS.md](backend/AGENTS.md), [frontend/AGENTS.md](frontend/AGENTS.md); skills in [.github/skills/](.github/skills)) |
 
 ## License
 
