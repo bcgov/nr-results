@@ -24,7 +24,7 @@ Already decided by the product owner; listed so they are not reopened.
 | Map screens (335/336/337/342) | **Live web maps** of the stored geometry over a BC Gov basemap; no rendered images, no render queue. Only the basemap licence is still to confirm (T10). | Q12, [maps.md](maps.md) |
 | XML submissions | **ESF stays** for the time being (December 2026): no in-app XML upload. Data Submission > XML Submission opens ESF in a new window (`VITE_ESF_URL`). The earlier ruling to keep upload records in object storage only is withdrawn with the upload. | D5, phase 9 |
 | RESULTS326 authorization | **Browser-level token** (per session, sessionStorage); the save must carry `authorized: true`. Accepted 2026-11-30. | S16 |
-| Roles | **FAM roles mirror WebADE 1:1**, same names; licensee grants scoped `_FOREST_CLIENT-nnnnnnnn`; screen and button access from the ported `ACTION_LNK` matrix. | D4 |
+| Roles | **FAM roles keep the nine WebADE names**, with `_CLIENT` and `_HQ` variants of four of them (15 roles) because FAM cannot make a scope optional; licensee grants scoped `_FOREST_CLIENT-nnnnnnnn`; screen and button access from the ported `ACTION_LNK` matrix. | D4, S19, [results-roles.md](results-roles.md) |
 | Identity | **IDIR - MFA and BCeID Business** through the BC Gov SSO standard realm. | D3 |
 | Cutover | **Hard cutover**: legacy `nr-results` switched off at go-live. ESF and the `nr-resultsvc` agents keep running and posting XML submissions to `THE`. | D8 |
 | Audit | **Java writes all audit rows** (`RESULTS_AUDIT_EVENT`, `RESULTS_AUDIT_DETAIL`); the triggers stay silent. Event reuse within the same second, as production. | D10, D11 |

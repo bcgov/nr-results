@@ -12,6 +12,10 @@ Code: `backend/.../security/ResultsRoles.java` (names, ranking), `FamRoles.java`
 `util/RequestUtil.java` (client, district, ministry user). Legacy: `nr-results` `ResultsUser.java:38-54`,
 `database/dml/webade/RESULTS_action_lnk.sql`; role behaviour in [legacy/screens.md](legacy/screens.md) §1.3 and §2.2.
 
+> **Update:** the roles actually created in FAM are listed in [results-roles.md](results-roles.md): 15 roles, with
+> six `_CLIENT` and `_HQ` variants of four of the nine below, because FAM cannot require an optional scope. That doc also
+> covers how they differ from legacy. Where it disagrees with the "nine roles" wording here, it wins.
+
 ## 1. Roles to create
 
 The name must match exactly. Trim the description if FAM limits its length.
