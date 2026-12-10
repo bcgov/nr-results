@@ -67,7 +67,8 @@ Kind (design / parity bug / deliberate deviation / open question)*. Separate wha
 When the team decides the new app should behave differently from legacy:
 
 1. Pick the next free id in the right series (R data/rules, S security, M messages, T transactions, U uploads):
-   `grep -oE '^\| R[0-9]+' docs/migration-plan.md | tr -d '| R' | sort -n | tail -1`
+   series=R # change to S, M, T or U for the other register series
+   grep -oE "^\| ${series}[0-9]+" docs/migration-plan.md | tr -cd '0-9\n' | sort -n | tail -1
 2. Add the row to its table in `docs/migration-plan.md` ("Decision register"):
    `| R86 | <legacy behaviour> | <legacy source> | **Fix** / **Change** / **Keep** (+ ✅ when done; "confirm"/"ask" if pending) |`.
 3. If the business must rule on it, add an entry to `docs/business-decisions.md` under its audience.
