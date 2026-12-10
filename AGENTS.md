@@ -7,6 +7,7 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 - No app-owned database or migrations: the backend reads and writes the shared Oracle `THE` schema tables directly (no legacy PL/SQL packages); DDL lives in `nr-mof-db`
 - OpenShift templates (not Helm): `backend/openshift.deploy.yml`, `frontend/openshift.deploy.yml`, `frontend/openshift.route.yml`
 - Workflows: `.github/workflows/` (deploys via `reusable-deploy.yml` with `secrets: inherit`, tests via `reusable-tests.yml`); PR → dev preview, merge → TEST, release → PROD
+- Role-based access: `docs/rbac.md` maps every role to its screens, buttons and rules. Update it in the same change as `webade-action-grants.csv`, an `@PreAuthorize` gate, a frontend gate or an access rule. `docs/rbac-guide.md` is its plain-language version for business areas; update it too when what a role can do changes. A drift test against the grants CSV is pending (with the FAM `_CLIENT`/`_HQ` role mapping)
 - Legacy behaviour specs: `docs/legacy/` (screens, Java rules, PL/SQL-to-table specs, ESF submissions). New code must match them; cite the section in comments
 - HTTP requests: Prefer native `fetch` over Axios for new HTTP requests; use Axios only when native fetch is insufficient (e.g. upload progress tracking, complex interceptors).
 
