@@ -8,9 +8,16 @@ Because the names match legacy, every WebADE role assignment maps one-to-one to 
 ([cutover.md](cutover.md) P10, P11). The only change is where the organisation lives: WebADE stored it on the
 assignment, FAM puts it in the role name's scope suffix.
 
+What each role can do, screen by screen and button by button: [rbac.md](rbac.md). In plain language, with which
+role to grant: [rbac-guide.md](rbac-guide.md).
+
 Code: `backend/.../security/ResultsRoles.java` (names, ranking), `FamRoles.java` (suffix parsing),
 `util/RequestUtil.java` (client, district, ministry user). Legacy: `nr-results` `ResultsUser.java:38-54`,
 `database/dml/webade/RESULTS_action_lnk.sql`; role behaviour in [legacy/screens.md](legacy/screens.md) §1.3 and §2.2.
+
+> **Update:** the roles actually created in FAM are listed in [results-roles.md](results-roles.md): 15 roles, with
+> six `_CLIENT` and `_HQ` variants of four of the nine below, because FAM cannot require an optional scope. That doc also
+> covers how they differ from legacy. Where it disagrees with the "nine roles" wording here, it wins.
 
 ## 1. Roles to create
 
