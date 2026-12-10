@@ -1,7 +1,9 @@
 # RESULTS roles in FAM
 
 The 15 roles created for RESULTS in FAM, and how they differ from legacy RESULTS. The setup steps, ranking and
-grant loading are in [fam-roles.md](fam-roles.md); this doc is the role list.
+grant loading are in [fam-roles.md](fam-roles.md); this doc is the role list. What each role can do (every screen,
+button and rule) is in [rbac.md](rbac.md); a plain-language version for business areas, FAM delegated
+administrators and the help desk is [rbac-guide.md](rbac-guide.md).
 
 ## 1. Why 15 roles, not 9
 
@@ -68,6 +70,8 @@ Legacy sources: `nr-results` `ResultsUser.java:38-54`, `database/dml/webade/RESU
 - **Backend mapping not done yet.** The backend recognises only the nine base names
   ([ResultsRoles.java](../backend/src/main/java/ca/bc/gov/nrs/results/api/security/ResultsRoles.java)). The six
   `_CLIENT` and `_HQ` roles must be mapped to their base roles before users granted them get access.
+- **RBAC drift test, with the mapping.** In the same change, add a unit test that fails CI when the action tables in
+  [rbac.md](rbac.md) differ from `webade-action-grants.csv`, and update rbac.md §2.2 ("Today" column).
 - **No unscoped Declaration or Update.** [fam-roles.md](fam-roles.md) §3 allows HQ-only holders, but no HQ variant
   was created for them. Confirm from the PROD WebADE export whether any exist; if so, add `_HQ` variants.
 - **HQ Approval and Preview.** Both require a district. An HQ approver without an org unit has no matching role
