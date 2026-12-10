@@ -7,7 +7,7 @@ const BgcSearchPage = () => (
       <div>
         <h1>BGC Zone/Sub Zone Search</h1>
         <p className="results-search__subtitle">
-          Find current BGC zones, subzones and site series.
+          No field is required. A Subzone needs a Zone; a Variant or Phase needs a Zone and Subzone.
         </p>
       </div>
     </div>

@@ -2098,7 +2098,7 @@ Action-level rules:
 2. 317 and 321-edit: the installed tombstone, client and `Go` validators never run (overridden `validate()`). Minimum-criteria enforcement on those screens comes only from PL/SQL.
 3. Sil54: `addValidator(v)` without an action puts the client validator in `validate.action.all`, which suppresses every per-action list. Its `validate()` also short-circuits only on lowercase `search…`.
 4. 105: `DateRangeCompareValidator` labels are inverted. The message says "Date To must be less than or equal to Date From" while the check is From ≤ To.
-5. `results.web.error.user.searchCriteriaRequired` says "a minimum of two criteria must be entered", but 105, 110, 201 and Sil56 require only **one** of the listed fields. The 105 comment says "Org unit and one other", but the code requires any one.
+5. Legacy's `results.web.error.user.searchCriteriaRequired` says "a minimum of two criteria must be entered", but 105, 110, 201 and Sil56 require only **one** of the listed fields. The 105 comment says "Org unit and one other", but the code requires any one. The port words the message "At least one of {0} must be entered." and each search page's subtitle states its minimum criteria.
 6. Sil003 `fileDataValidator`: the condition is "CP given and file blank", but the message reads "If Managed By File is provided, Managed By - CP must be provided." (arguments inverted).
 7. Sil001: `issueDateFromValidator` is labelled "Issue Date To" and `expiryDateFromValidator` is labelled "Expiry Date To" (`Sil001TenureSearchForm.java:287-288`).
 8. 311 and 312: the no-regen early/late fields use the labels "Early (Freegrow)" / "Late (Freegrow)". The regen-required condition differs: 311 uses `!isFromAdd()`, 312 uses "new regime = current regime". 311 has the SPA `RegimeIDRequired` and rationale-length (1950) rules that 312 lacks. 312 has the amendment rationale limit of 2000.
@@ -2192,7 +2192,7 @@ Action-level rules:
 | `results.web.error.user.keychanged.generic` | Key fields have changed. Please reselect data. |
 | `results.web.error.user.keychanged` | Opening criteria has changed. Please reselect data. |
 | `results.web.error.invalidEmailFormat` | The email address entered is invalid.  Please ensure invalid characters are not in entry. (i.e. !#$%^&*\|) |
-| `results.web.error.user.searchCriteriaRequired` | If one of {0} is not included, then a minimum of two criteria must be entered. |
+| `results.web.error.user.searchCriteriaRequired` | If one of {0} is not included, then a minimum of two criteria must be entered. (Port: "At least one of {0} must be entered.") |
 | `results.web.error.user.oneSearchCriteriaRequired` | At least one search criteria is required for this search. |
 | `results.web.error.usr.entry.not.allowed` | Openings of status APP are not viewable on this screen please select another status. |
 | `results.web.usr.database.record.openingInAmdStatus` | Corrections and Minor Amendments cannot be applied to openings that are currently being amended. |
@@ -2256,7 +2256,7 @@ The text is taken verbatim from `resources/ApplicationResources.properties` (the
 | `results.web.error.user.keychanged` | Opening criteria has changed. Please reselect data. | 153 |
 | `results.web.error.user.keychanged.generic` | Key fields have changed. Please reselect data. | 154 |
 | `results.web.error.user.oneSearchCriteriaRequired` | At least one search criteria is required for this search. | 156 |
-| `results.web.error.user.searchCriteriaRequired` | If one of {0} is not included, then a minimum of two criteria must be entered. | 155 |
+| `results.web.error.user.searchCriteriaRequired` | If one of {0} is not included, then a minimum of two criteria must be entered. (Port: "At least one of {0} must be entered.") | 155 |
 | `results.web.error.usr.app.district.not.same` | Openings must belong to the same district in order to be amalgamated | 158 |
 | `results.web.error.usr.cannot.be.blank` | {0} field cannot be blank. | 168 |
 | `results.web.error.usr.char.type` | {0} must be alpha [A-Z, a-z] | 210 |

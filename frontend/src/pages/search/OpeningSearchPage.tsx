@@ -1,4 +1,5 @@
 import OpeningSearchPanel from './OpeningSearchPanel';
+import { OPENING_SEARCH_GUIDANCE } from './openingSearchGuidance';
 
 /** Menu: Search > Opening Tenure Search (SIL56). */
 const OpeningSearchPage = () => (
@@ -6,9 +7,7 @@ const OpeningSearchPage = () => (
     <div className="results-search__header">
       <div>
         <h1>Opening Tenure Search</h1>
-        <p className="results-search__subtitle">
-          Find openings by opening number, licence, timber mark, client or dates.
-        </p>
+        <p className="results-search__subtitle">{OPENING_SEARCH_GUIDANCE}</p>
       </div>
     </div>
     <OpeningSearchPanel persistKey="results:openingSearch" />

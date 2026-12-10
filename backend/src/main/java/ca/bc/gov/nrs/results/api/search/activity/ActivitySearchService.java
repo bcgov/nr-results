@@ -128,7 +128,7 @@ public class ActivitySearchService {
 
   /**
    * searchCriteria (Results105ActivitySearchForm:56-100). Select mode also
-   * accepts the org unit, which the project always supplies. The message
+   * accepts the org unit, which the project always supplies. Legacy's message
    * says "minimum of two criteria"; the code counts one.
    */
   static RuleViolation searchCriteria(ActivitySearchRequest r, Formatted f) {

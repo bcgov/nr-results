@@ -857,7 +857,7 @@ None beyond the `onClickDisableAllButtons` double-submit guard (0.7). No confirm
 
 1. Client field (0.6).
 2. `OpeningValidator` (0.6).
-3. **searchCriteria.** At least one of: any opening part, opening id, licensee opening id, timber mark, licence no, or (date type set **and** from or to date). Otherwise `results.web.error.user.searchCriteriaRequired` with {0} = "Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID". Resulting text: "If one of Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID is not included, then a minimum of two criteria must be entered." Despite the wording, the code requires ≥1 of these criteria and does not count any others.
+3. **searchCriteria.** At least one of: any opening part, opening id, licensee opening id, timber mark, licence no, or (date type set **and** from or to date). Otherwise `results.web.error.user.searchCriteriaRequired` with {0} = "Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID". Resulting text: "If one of Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID is not included, then a minimum of two criteria must be entered." Despite the wording, the code requires ≥1 of these criteria and does not count any others. **Port:** the message reads "At least one of {0} must be entered." and the page guidance states the same rule, so users need not search to find out.
 4. Opening Id integer (Long allowed): `sil.error.usr.numeric.int.type` "Opening Id must be an integer."
 5. Year range 1900–2050 on To/From: `sil.error.usr.field.range` "Date To Year field must be in the range [1900,2050]." (and "Date From Year ...").
 6. `DateValidator`s on the 8 date bean fields. Labels are "Date From"/"Date To", or "Update Date From"/"Update Date To".
@@ -1072,7 +1072,7 @@ Each row also carries hidden `silviculture_project_id` and `activity_treatment_u
 2. **searchCriteria:**
    - Select mode: at least one of Org Unit, opening parts, Licence No, Timber Mark, Opening ID or Project ID. Otherwise `results.web.error.user.searchCriteriaRequired` with {0} = "Org Unit, Opening, Licence No, Timber Mark, Opening Id or Project ID".
    - Normal mode: one of opening parts, Licence No, Timber Mark, Opening ID or Project ID. Otherwise {0} = "Opening, Licence No, Timber Mark, Opening Id or Project ID".
-   - Text: "If one of {0} is not included, then a minimum of two criteria must be entered."
+   - Text: "If one of {0} is not included, then a minimum of two criteria must be entered." The port words it "At least one of {0} must be entered." because only one is enforced.
 3. `DateRangeCompareValidator` (labels swapped in code: "Date To", "Date From"). Gives "Date To must be less than or equal to Date From." when from > to.
 4. `DateValidator`: "Date To" / "Date From" format.
 5. `ResultsDateYearValidator`: "Date To Year" / "Date From Year" in [1900,2050].

@@ -372,8 +372,7 @@ const InboxSearchScreen: FC = () => {
         <div>
           <h1>Inbox Search</h1>
           <p className="results-search__subtitle">
-            Draft openings, amendments, amalgamations, relief applications and standards proposals
-            awaiting action.
+            Fill in at least one of: Org Unit, Opening Id, Opening, Standards ID, or Client.
           </p>
         </div>
       </div>

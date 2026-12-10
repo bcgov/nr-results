@@ -7,7 +7,7 @@ const ActivityCodeSearchPage = () => (
       <div>
         <h1>Activity Code Search</h1>
         <p className="results-search__subtitle">
-          List the technique and method combinations of a silviculture base.
+          Base is required. Lists the technique and method combinations of that silviculture base.
         </p>
       </div>
     </div>

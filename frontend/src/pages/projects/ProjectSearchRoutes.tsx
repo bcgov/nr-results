@@ -7,7 +7,7 @@ const ProjectSearchRoutes = () => (
       <div>
         <h1>Projects Search</h1>
         <p className="results-search__subtitle">
-          Silviculture projects by Project ID, contractor, or org unit and one other criterion.
+          Fill in a Project Id or a Contractor, or an Org Unit plus at least one other field.
         </p>
       </div>
     </div>

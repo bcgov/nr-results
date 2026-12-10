@@ -7,7 +7,8 @@ const StandardsUnitSearchPage = () => (
       <div>
         <h1>Standards Unit Search</h1>
         <p className="results-search__subtitle">
-          Find stocking standards units by opening, tenure, standards ID, BEC or milestone dates.
+          Fill in at least one of: Opening, Opening ID, Licensee Opening ID, Licence No, Timber
+          Mark, or Standards ID. A Date Type is needed when you enter a date.
         </p>
       </div>
     </div>

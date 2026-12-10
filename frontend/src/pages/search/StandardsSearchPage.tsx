@@ -3,15 +3,17 @@ import StandardsSearchPanel, { type StandardsEntry } from './StandardsSearchPane
 const TITLES: Record<StandardsEntry, { title: string; subtitle: string }> = {
   search: {
     title: 'Standards Search',
-    subtitle: 'Find standards regimes by org unit, client, FSP, species, status or BEC.',
+    subtitle: 'Fill in at least one field to find standards regimes.',
   },
   admin: {
     title: 'Standards Admin',
-    subtitle: 'Find a standards regime to view or maintain, or add a new one.',
+    subtitle:
+      'Fill in at least one field to find a standards regime to view or maintain, or add a new one.',
   },
   eventTracking: {
     title: 'Standards Search',
-    subtitle: 'Find a standards regime, then use History to see its event tracking.',
+    subtitle:
+      'Fill in at least one field to find a standards regime, then use History to see its event tracking.',
   },
 };
 

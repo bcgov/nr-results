@@ -117,7 +117,7 @@ describe('RESULTS105 Activity Search', () => {
             key: 'results.web.error.user.searchCriteriaRequired',
             severity: 'ERROR',
             message:
-              'If one of Opening, Licence No, Timber Mark, Opening Id or Project ID is not included, then a minimum of two criteria must be entered.',
+              'At least one of Opening, Licence No, Timber Mark, Opening Id or Project ID must be entered.',
           },
         ],
         422,
@@ -125,9 +125,7 @@ describe('RESULTS105 Activity Search', () => {
     );
     renderPanel([]);
     await userEvent.click(await screen.findByRole('button', { name: 'Search' }));
-    expect(
-      await screen.findByText(/a minimum of two criteria must be entered/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/must be entered/)).toBeInTheDocument();
   });
 
   it('offers Details with the grant and no checkboxes in normal mode', async () => {
