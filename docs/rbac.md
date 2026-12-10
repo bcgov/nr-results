@@ -360,16 +360,16 @@ Who moves an item between statuses. Roles are those holding the action; organisa
 ```mermaid
 stateDiagram-v2
   [*] --> DFT: ESF submission
-  DFT --> APP: Accept (inbox; UP, DE, AP, SA)
-  DFT --> [*]: Delete (inbox; UP, DE, AP, SA)
-  APP --> AMD: Amendment request (310/312; UP, DE, AP, SA)
-  AMD --> SUB: Submit (inbox, 310 or 108; UP, DE, AP, SA)
-  SUB --> APP: Approve (inbox or 108; AP, SA)
-  SUB --> AMD: Not Approve (inbox; PR, AP, SA)
-  APP --> RET: Retire (301; AP, SA)
-  APP --> AMG: Submit amalgamation (345; UP, DE, AP, SA)
-  AMG --> APP: Approve (210 or inbox; AP, SA)
-  AMG --> [*]: Not Approve (210 or inbox; PR, AP, SA)
+  DFT --> APP: Accept (inbox) by UP, DE, AP, SA
+  DFT --> [*]: Delete (inbox) by UP, DE, AP, SA
+  APP --> AMD: Amendment request (310/312) by UP, DE, AP, SA
+  AMD --> SUB: Submit (inbox, 310 or 108) by UP, DE, AP, SA
+  SUB --> APP: Approve (inbox or 108) by AP, SA
+  SUB --> AMD: Not Approve (inbox) by PR, AP, SA
+  APP --> RET: Retire (301) by AP, SA
+  APP --> AMG: Submit amalgamation (345) by UP, DE, AP, SA
+  AMG --> APP: Approve (210 or inbox) by AP, SA
+  AMG --> [*]: Not Approve (210 or inbox) by PR, AP, SA
 ```
 
 On Not Approve of an amalgamation, the new opening is deleted and the old ones return to APP.
@@ -379,16 +379,16 @@ On Not Approve of an amalgamation, the new opening is deleted and the old ones r
 ```mermaid
 stateDiagram-v2
   state "Standards regime" as std {
-    [*] --> DFT: Add New or Copy (505; UP, DE, AP, SA)
-    DFT --> SUB: Submit (505 or inbox; UP, DE, AP, SA)
-    SUB --> APP: Approve (205 or inbox; AP, SA)
-    SUB --> DFT: Not Approve (205 or inbox; PR, AP, SA)
+    [*] --> DFT: Add New or Copy (505) by UP, DE, AP, SA
+    DFT --> SUB: Submit (505 or inbox) by UP, DE, AP, SA
+    SUB --> APP: Approve (205 or inbox) by AP, SA
+    SUB --> DFT: Not Approve (205 or inbox) by PR, AP, SA
   }
   state "s.108 relief application" as rel {
-    [*] --> RDFT: Save (108; UP, DE, AP, SA)
-    RDFT --> RSUB: Submit (108; UP, DE, AP, SA)
-    RSUB --> RAPP: Approve (108 or inbox; AP, SA)
-    RSUB --> RDFT: Not Approve (108 or inbox; PR, AP, SA)
+    [*] --> RDFT: Save (108) by UP, DE, AP, SA
+    RDFT --> RSUB: Submit (108) by UP, DE, AP, SA
+    RSUB --> RAPP: Approve (108 or inbox) by AP, SA
+    RSUB --> RDFT: Not Approve (108 or inbox) by PR, AP, SA
   }
 ```
 
