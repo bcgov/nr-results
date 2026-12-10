@@ -55,7 +55,7 @@ grep -nE "\"screen\": *\"${num}\"" backend/src/test/resources/parity/expected-di
 
 section "WebADE actions and granted roles (security/webade-action-grants.csv)"
 awk -F, -v n="$num" '
-  $0 !~ /^#/ && ($2 ~ ("^RESULTS" n "[A-Z]") || $2 ~ ("^RESULTS_" n "_")) {
+  $0 !~ /^#/ && $2 ~ ("^(RESULTS|SIL)_?" n "[A-Z]") {
     r = $1; sub(/^RESULTS_/, "", r)
     roles[$2] = ($2 in roles) ? roles[$2] " " r : r
   }
