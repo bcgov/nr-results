@@ -7,7 +7,7 @@ const BgcSearchPage = () => (
       <div>
         <h1>BGC Zone/Sub Zone Search</h1>
         <p className="results-search__subtitle">
-          No field is required. A Subzone needs a Zone; a Variant or Phase needs a Zone and Subzone.
+          No field is required. A BGC Subzone needs a BGC Zone; a Variant or Phase needs both.
         </p>
       </div>
     </div>

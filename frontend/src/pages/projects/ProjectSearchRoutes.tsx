@@ -7,7 +7,8 @@ const ProjectSearchRoutes = () => (
       <div>
         <h1>Projects Search</h1>
         <p className="results-search__subtitle">
-          Fill in a Project Id or a Contractor, or an Org Unit plus at least one other field.
+          Fill in a Project Id or a Contractor, or an Org Unit plus one of Admin Zone, a date,
+          Project Status, Project Type or a Total Bid.
         </p>
       </div>
     </div>
