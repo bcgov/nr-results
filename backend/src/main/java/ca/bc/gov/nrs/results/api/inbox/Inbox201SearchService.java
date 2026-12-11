@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class Inbox201SearchService {
 
   static final String CRITERIA_LABELS =
-      " Org Unit, Opening Id, Opening Number, Standards ID, or Client Number and Location ";
+      "Org Unit, Opening, Opening Id, Standards ID or Client";
 
   private final Inbox201Dao dao;
   private final ClientDao clients;
@@ -138,7 +138,7 @@ public class Inbox201SearchService {
 
   /**
    * {@code mandatoryFields}: client and location blank and org unit, standards id, opening id and all four
-   * opening-number parts blank. The message says "two criteria"; the code only requires one (Notes 8).
+   * opening-number parts blank. Legacy's message says "two criteria"; the code only requires one (Notes 8).
    */
   static RuleViolation mandatoryFields(Inbox201SearchRequest r, OpeningNumber.Parts parts, String client,
       String locn) {

@@ -197,7 +197,7 @@ test.describe('SIL56 Opening Tenure Search', () => {
 
   test('the minimum-criteria rule from the API shows in the snackbar', async ({ page }) => {
     const message =
-      'If one of Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID is not included, then a minimum of two criteria must be entered.';
+      'At least one of Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID must be entered.';
     await open(page, '/search/openings', 'Opening Tenure Search', api(rules([message])));
     await searchButton(page).click();
     await expect(snackbar(page, message)).toBeVisible();
@@ -589,7 +589,7 @@ test.describe('RESULTS110 Standards Unit Search', () => {
     page,
   }) => {
     const criteria =
-      'If one of Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID is not included, then a minimum of two criteria must be entered.';
+      'At least one of Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID must be entered.';
     const bec = 'The BGC data must be entered in a left to right fashion.';
     await go(page, rules([criteria], [bec, 'bgcZoneCode']));
     await field(page, 'Variant').fill('1');
@@ -1503,7 +1503,7 @@ test.describe('RESULTS201 Inbox Search', () => {
     page,
   }) => {
     const criteria =
-      'If one of Opening, Licence No or Timber Mark is not included, then a minimum of two criteria must be entered.';
+      'At least one of Org Unit, Opening, Opening Id, Standards ID or Client must be entered.';
     const status =
       'Openings of status APP are not viewable on this screen please select another status.';
     await go(page, rules([criteria], [status, 'statusCode']));

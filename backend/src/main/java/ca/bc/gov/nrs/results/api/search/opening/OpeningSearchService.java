@@ -132,7 +132,7 @@ public class OpeningSearchService {
     };
   }
 
-  /** searchCriteria: at least one of the listed criteria (the message says two; the code counts one). */
+  /** searchCriteria: at least one of the listed criteria (legacy's message said two; the code counts one). */
   static RuleViolation searchCriteria(OpeningSearchRequest r, OpeningNumber.Parts parts) {
     int n = 0;
     for (String s : List.of(parts.p1(), parts.p2(), parts.p3(), parts.p4(),

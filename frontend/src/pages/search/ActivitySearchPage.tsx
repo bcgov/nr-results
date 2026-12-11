@@ -7,7 +7,7 @@ const ActivitySearchPage = () => (
       <div>
         <h1>Activity Search</h1>
         <p className="results-search__subtitle">
-          Find silviculture activities by opening, licence, project, activity codes or dates.
+          Fill in at least one of: Opening, Opening ID, Licence No, Timber Mark, or Project ID.
         </p>
       </div>
     </div>

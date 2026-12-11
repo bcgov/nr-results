@@ -1,4 +1,5 @@
 import OpeningSearchPanel from '@/pages/search/OpeningSearchPanel';
+import { OPENING_SEARCH_GUIDANCE } from '@/pages/search/openingSearchGuidance';
 
 /**
  * Menu: Event Tracking > Opening Tenure Search. Legacy opened the same SIL56 screen
@@ -12,7 +13,7 @@ const EventTrackingOpeningsPage = () => (
       <div>
         <h1>Opening Tenure Search</h1>
         <p className="results-search__subtitle">
-          Find an opening, then use History to see its event tracking.
+          {OPENING_SEARCH_GUIDANCE} Then use History to see its event tracking.
         </p>
       </div>
     </div>
