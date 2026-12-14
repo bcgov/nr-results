@@ -18,6 +18,7 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 - Deploys to OpenShift run from GitHub Actions (PR open, merge, release), not from a workstation
 
 ## Working on screens
+- Before editing `frontend/src/pages/**`, `frontend/src/components/**`, `backend/src/main/resources/messages/**` or a backend `*Service.java` rule, invoke the `screen-review` skill. This applies to changes across many screens and to changes with no screen number.
 - The team reviews and changes the app screen by screen. Classify each change first:
   - **Design** (layout, Carbon components, grouping, empty states, titles): free; follow `docs/ui-conventions.md`.
   - **Behaviour** (saved data, validations, rule messages, defaults, enablement, permissions, row order,
@@ -35,7 +36,7 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 - Area guidance: `backend/AGENTS.md`, `frontend/AGENTS.md`.
 
 ## Skills (`.github/skills/`)
-- `screen-review`: review or change one screen against legacy, keep linked files in step, record deviations.
+- `screen-review`: review or change screens against legacy (one screen or many, including titles, labels and messages), keep linked files in step, record deviations.
 - `legacy-trace`: trace legacy behaviour to the Struts/JSP/PL/SQL source when `docs/legacy/` is not enough.
 
 ## Sibling repositories

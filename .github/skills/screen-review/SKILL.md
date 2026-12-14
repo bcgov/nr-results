@@ -1,6 +1,6 @@
 ---
 name: screen-review
-description: Review, redesign or fix one ported RESULTS screen against its legacy behaviour. Use when given a legacy screen number (e.g. 305, 311, 201, SIL56) to review, change its UI or code, or record a deliberate departure from legacy.
+description: Review, redesign or fix ported RESULTS screens against their legacy behaviour. Use whenever a change touches a ported screen or its shared search/list components, including page titles or guidance text, labels, validation or rule messages (messages/legacy.properties), defaults, enablement or permissions, even when no screen number is given or the change spans many screens. Also use when given a legacy screen number (e.g. 305, 311, 201, SIL56), and to record a deliberate departure from legacy in the decision register.
 ---
 
 # Screen review

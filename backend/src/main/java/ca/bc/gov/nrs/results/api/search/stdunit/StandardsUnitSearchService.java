@@ -116,7 +116,7 @@ public class StandardsUnitSearchService {
     v.throwIfAny();
   }
 
-  /** searchCriteria: one of licence, timber mark, opening parts, licensee opening id, opening id, standards id. */
+  /** searchCriteria: one of licence, timber mark, opening parts, licensee opening id, opening id, standards id (legacy's message says two; the code counts one, M5). */
   static RuleViolation searchCriteria(StandardsUnitSearchRequest r, OpeningNumber.Parts parts, String licence) {
     boolean none = licence.isEmpty() && r.timberMark().isEmpty() && parts.p1().isEmpty() && parts.p2().isEmpty()
         && parts.p3().isEmpty() && parts.p4().isEmpty() && r.licenseeOpeningId().isEmpty() && r.openingId().isEmpty()

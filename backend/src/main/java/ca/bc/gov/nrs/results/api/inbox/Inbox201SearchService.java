@@ -138,7 +138,7 @@ public class Inbox201SearchService {
 
   /**
    * {@code mandatoryFields}: client and location blank and org unit, standards id, opening id and all four
-   * opening-number parts blank. Legacy's message says "two criteria"; the code only requires one (Notes 8).
+   * opening-number parts blank. Legacy's message says "two criteria"; the code only requires one (Notes 8, M5).
    */
   static RuleViolation mandatoryFields(Inbox201SearchRequest r, OpeningNumber.Parts parts, String client,
       String locn) {
