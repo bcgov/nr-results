@@ -6,6 +6,7 @@ import { MeContext, type MeContextShape } from '@/context/me/MeContext';
 import { ApiRuleFailure } from '@/lib/ruleErrors';
 import type * as OpeningSearchModule from '@/services/openingSearch';
 
+import OpeningSearchPage from './OpeningSearchPage';
 import OpeningSearchPanel from './OpeningSearchPanel';
 
 const searchOpenings = vi.fn();
@@ -49,6 +50,28 @@ describe('SIL56 Opening Tenure Search', () => {
     searchOpenings.mockReset();
   });
 
+  it('shows what to fill in before searching', async () => {
+    const me: MeContextShape = {
+      me: null,
+      isLoading: false,
+      error: null,
+      can: () => false,
+      reload: () => undefined,
+    };
+    render(
+      <MemoryRouter>
+        <MeContext.Provider value={me}>
+          <OpeningSearchPage />
+        </MeContext.Provider>
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByText(
+        'Fill in at least one of: Opening, Opening ID, Licensee Opening ID, Licence No, Timber Mark, or Date Type with a date range.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('locks a licensee to their own client and shows its name', async () => {
     renderPage([]);
     // The client type-ahead shows the licensee's own client; they may only pick its locations
@@ -66,7 +89,7 @@ describe('SIL56 Opening Tenure Search', () => {
             key: 'results.web.error.user.searchCriteriaRequired',
             severity: 'ERROR',
             message:
-              'If one of Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID is not included, then a minimum of two criteria must be entered.',
+              'At least one of Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID must be entered.',
           },
         ],
         422,
@@ -74,9 +97,7 @@ describe('SIL56 Opening Tenure Search', () => {
     );
     renderPage([]);
     await userEvent.click(await screen.findByRole('button', { name: 'Search' }));
-    expect(
-      await screen.findByText(/a minimum of two criteria must be entered/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/must be entered/)).toBeInTheDocument();
   });
 
   it('offers Details and History only with those grants', async () => {

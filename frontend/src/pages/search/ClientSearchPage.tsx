@@ -6,7 +6,10 @@ const ClientSearchPage = () => (
     <div className="results-search__header">
       <div>
         <h1>Client Search</h1>
-        <p className="results-search__subtitle">Find forest clients by acronym, number or name.</p>
+        <p className="results-search__subtitle">
+          Fill in at least one of: Client Acronym, Client Number, Last Name, First Name, or Middle
+          Name.
+        </p>
       </div>
     </div>
     <ClientSearchPanel persistKey="results:clientSearch" />
