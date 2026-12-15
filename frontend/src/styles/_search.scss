@@ -51,11 +51,28 @@
 }
 
 // ── Criteria (filter) area — label + input type to match the spec ──
-// Field labels at 14px in the primary text colour (Carbon default is a
-// 12px secondary caption); input / select / date text at 16px (Carbon
-// default 14px). Scoped to the search Tile so other forms are unaffected.
+// Existing search screens use 14px labels and 16px input text; compact
+// (.results-search__tile--compact, 32 px sm fields) keeps Carbon's 12px
+// labels and 14px input text. Placeholders use --cds-text-helper across both
+// light and dark themes.
 .results-search__tile {
-  // Match the design's field label exactly: 14px / 18px line-height /
+  --cds-text-placeholder: var(--cds-text-helper);
+
+  .cds--text-input:not(:disabled)::placeholder,
+  .cds--date-picker__input:not(:disabled)::placeholder {
+    color: var(--cds-text-helper);
+    opacity: 1;
+  }
+
+  .cds--dropdown:not(.cds--dropdown--disabled)
+    .cds--list-box__field[title='Choose an option']
+    .cds--list-box__label {
+    color: var(--cds-text-helper);
+  }
+}
+
+.results-search__tile:not(.results-search__tile--compact) {
+  // Match the design's field label: 14px / 18px line-height /
   // 0.16px tracking / 4px gap below (Carbon's label is 16px line-height,
   // 8px below). Colour comes from --cds-text-primary, now #131315.
   .cds--label {
@@ -66,10 +83,28 @@
     color: var(--cds-text-primary);
   }
 
+  .cds--text-input:not(.cds--text-input--sm),
+  .cds--select:not(.cds--select--sm) .cds--select-input,
+  .cds--date-picker__input:not(.cds--date-picker__input--sm) {
+    font-size: 16px;
+  }
+}
+
+.results-search__tile--compact {
+  .cds--label {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    letter-spacing: 0.32px;
+    margin-block-end: 0.25rem;
+    color: var(--cds-text-primary);
+  }
+
   .cds--text-input,
   .cds--select-input,
-  .cds--date-picker__input {
-    font-size: 16px;
+  .cds--date-picker__input,
+  .cds--list-box__label,
+  .cds--list-box__menu-item__option {
+    font-size: 0.875rem;
   }
 }
 

@@ -764,14 +764,14 @@ specificity so it wins.
   font-size: 0.875rem;
 }
 
-.cds--text-input,
+.cds--text-input:not(.cds--text-input--sm),
 .cds--text-area,
-.cds--select-input,
-.cds--date-picker__input,
+.cds--select:not(.cds--select--sm) .cds--select-input,
+.cds--date-picker__input:not(.cds--date-picker__input--sm),
 .cds--number__input,
 .cds--number input[type="number"],
-.cds--list-box__label,
-.cds--list-box__menu-item__option {
+.cds--list-box:not(.cds--list-box--sm) .cds--list-box__label,
+.cds--list-box:not(.cds--list-box--sm) .cds--list-box__menu-item__option {
   font-size: 1rem;
 }
 
