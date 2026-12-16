@@ -23,8 +23,36 @@ vi.mock('@/services/openingSearch', async (orig) => ({
   searchOpenings: (...args: unknown[]) => searchOpenings(...args),
 }));
 
+const useCodeList = vi.fn((code: string) => {
+  if (code === 'sil.lookup.districtOrgUnitCode') {
+    return {
+      entries: [
+        { code: '1001', description: 'DAA - Alpha District' },
+        { code: '1002', description: 'DBB - Beta District' },
+      ],
+      loading: false,
+      error: null,
+    };
+  }
+  if (code === 'sil.lookup.openCategory') {
+    return {
+      entries: [{ code: 'FTML', description: 'Major Licence' }],
+      loading: false,
+      error: null,
+    };
+  }
+  if (code === 'sil.lookup.openingStatus') {
+    return {
+      entries: [{ code: 'APP', description: 'Approved' }],
+      loading: false,
+      error: null,
+    };
+  }
+  return { entries: [], loading: false, error: null };
+});
+
 vi.mock('@/hooks/useCodeList', () => ({
-  useCodeList: () => ({ entries: [], loading: false, error: null }),
+  useCodeList: (code: string) => useCodeList(code),
 }));
 
 function renderPage(actions: string[]) {
@@ -44,13 +72,14 @@ function renderPage(actions: string[]) {
   );
 }
 
-describe('SIL56 Opening Tenure Search', () => {
+describe('SIL56 Opening search', () => {
   beforeEach(() => {
     sessionStorage.clear();
     searchOpenings.mockReset();
+    useCodeList.mockClear();
   });
 
-  it('shows what to fill in before searching', async () => {
+  it('renders the modernized title, sentence-case guidance, and form structure', async () => {
     const me: MeContextShape = {
       me: null,
       isLoading: false,
@@ -65,11 +94,130 @@ describe('SIL56 Opening Tenure Search', () => {
         </MeContext.Provider>
       </MemoryRouter>,
     );
+    expect(screen.getByRole('heading', { level: 1, name: 'Opening search' })).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Fill in at least one of: Opening, Opening ID, Licensee Opening ID, Licence No, Timber Mark, or Date Type with a date range.',
+        'Fill in at least one of: Opening, Opening ID, Licensee opening ID, Licence number, Timber mark, or Date type with a date range.',
       ),
     ).toBeInTheDocument();
+
+    // Removed legacy fields (R86).
+    expect(screen.queryByText('Block Status')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sort By')).not.toBeInTheDocument();
+    expect(useCodeList).not.toHaveBeenCalledWith('sil.lookup.blockStatus');
+
+    // Helper texts & accessibility labels.
+    expect(
+      screen.getByText('Other fields are ignored when Opening ID is entered.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Mapsheet and opening number')).toBeInTheDocument();
+    for (let i = 1; i <= 4; i++) {
+      expect(screen.getByLabelText(`Opening part ${i}`)).toBeInTheDocument();
+    }
+    expect(screen.getByText('Enter a client number or name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Include viewable categories')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Clear all' })).toBeInTheDocument();
+  });
+
+  it('renders Carbon Dropdowns with code - description labels and Clear selection only when selected', async () => {
+    renderPage([]);
+
+    const orgUnit = await screen.findByRole('combobox', { name: 'Org unit' });
+    expect(orgUnit).toHaveTextContent('Choose an option');
+    await userEvent.click(orgUnit);
+    // When nothing is selected, no blank or Clear selection row appears at the top.
+    expect(screen.queryByRole('option', { name: 'Clear selection' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('option')[0]).toHaveTextContent('DAA - Alpha District');
+    await userEvent.click(screen.getByRole('option', { name: 'DBB - Beta District' }));
+    expect(orgUnit).toHaveTextContent('DBB - Beta District');
+
+    // Once selected, Clear selection appears first and resets back to placeholder.
+    await userEvent.click(orgUnit);
+    await userEvent.click(screen.getByRole('option', { name: 'Clear selection' }));
+    expect(orgUnit).toHaveTextContent('Choose an option');
+
+    await userEvent.click(orgUnit);
+    expect(screen.queryByRole('option', { name: 'Clear selection' })).not.toBeInTheDocument();
+    await userEvent.click(orgUnit);
+
+    const category = screen.getByRole('combobox', { name: 'Open category' });
+    await userEvent.click(category);
+    expect(screen.getByRole('option', { name: 'FTML - Major Licence' })).toBeInTheDocument();
+  });
+
+  it('disables From/To until a Date type is chosen and clears them when cleared', async () => {
+    renderPage([]);
+
+    const from = await screen.findByLabelText('From');
+    const to = screen.getByLabelText('To');
+    expect(from).toBeDisabled();
+    expect(to).toBeDisabled();
+    expect(screen.getAllByText('Select a date type to enter dates')).toHaveLength(2);
+
+    const dateType = screen.getByRole('combobox', { name: 'Date type' });
+    await userEvent.click(dateType);
+    await userEvent.click(screen.getByRole('option', { name: 'Disturbance' }));
+
+    expect(from).toBeEnabled();
+    expect(to).toBeEnabled();
+    expect(screen.getAllByText('YYYY-MM-DD')).toHaveLength(2);
+
+    await userEvent.type(from, '2024-01-15');
+    await userEvent.type(to, '2024-12-31');
+    expect(from).toHaveValue('2024-01-15');
+    expect(to).toHaveValue('2024-12-31');
+
+    // Clearing Date type empties and disables From and To.
+    await userEvent.click(dateType);
+    await userEvent.click(screen.getByRole('option', { name: 'Clear selection' }));
+    expect(from).toBeDisabled();
+    expect(to).toBeDisabled();
+    await waitFor(() => {
+      expect(from).toHaveValue('');
+      expect(to).toHaveValue('');
+    });
+  });
+
+  it('resets criteria to defaults and clears results when Clear all is clicked', async () => {
+    searchOpenings.mockResolvedValue({
+      content: [
+        {
+          forestFileId: 'A12345',
+          cuttingPermitId: null,
+          timberMark: null,
+          cutBlockId: '1',
+          opening: ' 82A 007 0.0   12',
+          disturbanceGrossArea: 12.5,
+          openCategoryCode: 'FTML',
+          openingStatusCode: 'APP',
+          amendmentInd: 'N',
+          openingId: 42,
+          licenseeOpeningId: null,
+        },
+      ],
+      page: 0,
+      size: 50,
+      totalElements: 1,
+      clientName: 'ACME FOREST',
+      messages: [],
+    });
+
+    renderPage([]);
+    await userEvent.type(await screen.findByLabelText('Opening ID'), '42');
+    const dateType = screen.getByRole('combobox', { name: 'Date type' });
+    await userEvent.click(dateType);
+    await userEvent.click(screen.getByRole('option', { name: 'Disturbance' }));
+    await userEvent.type(screen.getByLabelText('From'), '2024-01-15');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('1 rows returned')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
+    expect(screen.queryByText('1 rows returned')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Opening ID')).toHaveValue('');
+    expect(dateType).toHaveTextContent('Choose an option');
+    expect(screen.getByLabelText('From')).toBeDisabled();
+    await waitFor(() => expect(screen.getByLabelText('From')).toHaveValue(''));
+    expect(screen.getByRole('combobox', { name: 'Client' })).toHaveValue('00012345 — ACME FOREST');
   });
 
   it('locks a licensee to their own client and shows its name', async () => {
@@ -124,7 +272,7 @@ describe('SIL56 Opening Tenure Search', () => {
       messages: [],
     });
     renderPage(['RESULTS56OPENTENSRCHACTION/Details']);
-    await userEvent.type(await screen.findByLabelText('Licence No'), 'A1');
+    await userEvent.type(await screen.findByLabelText('Licence number'), 'A1');
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByText('1 rows returned')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Details' })).toBeInTheDocument();

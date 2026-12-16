@@ -17,11 +17,11 @@ import {
  * a stocking-standards event), and the RESULTS501 event-tracking entry.
  */
 
-test('Event Tracking > Opening Tenure Search, RESULTS610 and RESULTS615', async ({ page }) => {
+test('Event Tracking > Opening search, RESULTS610 and RESULTS615', async ({ page }) => {
   const openingId = await resolveOpeningId(page);
   await enterOrSkip(page, '/event-tracking/openings', 'et-openings');
-  await expect(heading(page, 'Opening Tenure Search')).toBeVisible();
-  await page.getByLabel('Opening Id', { exact: true }).fill(openingId);
+  await expect(heading(page, 'Opening search')).toBeVisible();
+  await page.getByLabel('Opening ID', { exact: true }).fill(openingId);
   await runSearch(page);
 
   const history = await firstEnabled(page, 'History');
