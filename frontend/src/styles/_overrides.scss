@@ -764,14 +764,14 @@ specificity so it wins.
   font-size: 0.875rem;
 }
 
-.cds--text-input,
+.cds--text-input:not(:where(.cds--text-input--sm, .cds--list-box--sm .cds--text-input)),
 .cds--text-area,
-.cds--select-input,
-.cds--date-picker__input,
+:where(.cds--select:not(.cds--select--sm)) .cds--select-input,
+.cds--date-picker__input:not(:where(.cds--date-picker__input--sm)),
 .cds--number__input,
 .cds--number input[type="number"],
-.cds--list-box__label,
-.cds--list-box__menu-item__option {
+:where(.cds--list-box:not(.cds--list-box--sm)) .cds--list-box__label,
+:where(.cds--list-box:not(.cds--list-box--sm)) .cds--list-box__menu-item__option {
   font-size: 1rem;
 }
 

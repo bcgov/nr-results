@@ -91,19 +91,19 @@ export const PAGES: readonly PageDef[] = [
   {
     path: '/submission/annual-silviculture',
     navId: 'annual-silv',
-    section: 'Data Submission',
+    section: 'Data submission',
     heading: 'Annual Silviculture Accomplishments',
   },
   {
     path: '/submission/amalgamation',
     navId: 'amalgamation',
-    section: 'Data Submission',
+    section: 'Data submission',
     heading: 'Opening Amalgamation',
   },
   {
     path: '/submission/frpa-108',
     navId: 'frpa-108',
-    section: 'Data Submission',
+    section: 'Data submission',
     heading: 'FRPA 108 Application',
   },
   {

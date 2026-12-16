@@ -78,6 +78,7 @@ interface ClientComboBoxProps {
   withLocation?: boolean;
   titleText?: string;
   helperText?: string;
+  size?: 'sm' | 'md' | 'lg';
   invalid?: boolean;
   invalidText?: string;
   disabled?: boolean;
@@ -107,6 +108,7 @@ const ClientComboBox: FC<ClientComboBoxProps> = ({
   withLocation = true,
   titleText = 'Client',
   helperText = 'Type a client number or name, then pick a client',
+  size,
   invalid,
   invalidText,
   disabled,
@@ -190,6 +192,7 @@ const ClientComboBox: FC<ClientComboBoxProps> = ({
       titleText={titleText}
       placeholder="Client number or name"
       helperText={readOnly ? undefined : helperText}
+      size={size}
       invalid={invalid}
       invalidText={invalidText}
       disabled={disabled}
