@@ -83,9 +83,9 @@
     color: var(--cds-text-primary);
   }
 
-  .cds--text-input:not(.cds--text-input--sm),
-  .cds--select:not(.cds--select--sm) .cds--select-input,
-  .cds--date-picker__input:not(.cds--date-picker__input--sm) {
+  .cds--text-input:not(:where(.cds--text-input--sm, .cds--list-box--sm .cds--text-input)),
+  :where(.cds--select:not(.cds--select--sm)) .cds--select-input,
+  .cds--date-picker__input:not(:where(.cds--date-picker__input--sm)) {
     font-size: 16px;
   }
 }
