@@ -1,7 +1,12 @@
 import { apiFetch } from '@/services/apiFetch';
 import { toRuleFailure } from '@/lib/ruleErrors';
 
-/** SIL56 criteria (backend OpeningSearchRequest). */
+/**
+ * SIL56 criteria (backend OpeningSearchRequest).
+ *
+ * R86: blockStatus and sortBy are omitted from the modernized UI; the backend
+ * defaults blank blockStatus to "" and blank sortBy to "O" (Opening).
+ */
 export interface OpeningSearchCriteria {
   orgUnitNo: string;
   clientNumber: string;
@@ -16,13 +21,11 @@ export interface OpeningSearchCriteria {
   cuttingPermitId: string;
   timberMark: string;
   cutBlockId: string;
-  blockStatus: string;
   openCategoryCode: string;
   openingStatusCode: string;
   dateType: '' | 'Disturbance' | 'Regen Delay' | 'Free Growing' | 'Update';
   dateFrom: string;
   dateTo: string;
-  sortBy: 'O' | 'L';
   includeOtherViewableCategories: boolean;
 }
 
@@ -40,13 +43,11 @@ export const EMPTY_CRITERIA: OpeningSearchCriteria = {
   cuttingPermitId: '',
   timberMark: '',
   cutBlockId: '',
-  blockStatus: '',
   openCategoryCode: '',
   openingStatusCode: '',
   dateType: '',
   dateFrom: '',
   dateTo: '',
-  sortBy: 'O',
   includeOtherViewableCategories: false,
 };
 
@@ -77,7 +78,6 @@ export interface OpeningSearchDefaults {
   orgUnitNo: string;
   clientNumber: string;
   clientName: string;
-  sortBy: 'O' | 'L';
   clientLocked: boolean;
 }
 

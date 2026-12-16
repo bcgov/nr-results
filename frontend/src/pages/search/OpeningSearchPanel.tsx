@@ -3,12 +3,9 @@ import {
   Checkbox,
   DataTable,
   DataTableSkeleton,
+  Dropdown,
   InlineNotification,
   Pagination,
-  RadioButton,
-  RadioButtonGroup,
-  Select,
-  SelectItem,
   Table,
   TableBody,
   TableCell,
@@ -19,8 +16,8 @@ import {
   TextInput,
   Tile,
 } from '@carbon/react';
-import { Search as SearchIcon } from '@carbon/icons-react';
-import { useCallback, useEffect, useState, type FC, type FormEvent } from 'react';
+import { Close, Search as SearchIcon } from '@carbon/icons-react';
+import { useCallback, useEffect, useMemo, useState, type FC, type FormEvent } from 'react';
 import DateField from '@/components/DateField';
 import { useNavigate } from 'react-router-dom';
 
@@ -41,24 +38,46 @@ import {
 } from '@/services/openingSearch';
 
 /**
- * SIL56 Opening Tenure Search (docs/legacy/screens.md "SIL56").
+ * SIL56 Opening search (docs/legacy/screens.md "SIL56").
  *
  * Fields, dropdown sources, defaults, validation messages, 50-row pages and
- * the Details / History row actions follow the legacy screen. Criteria and
- * results are kept for the browser tab, so returning to the screen shows
+ * the Details / History row actions follow the legacy screen. R86: Block Status
+ * and Sort By were removed in the Search-01 modernization (#11 / #19). Criteria
+ * and results are kept for the browser tab, so returning to the screen shows
  * them again as legacy's session form did.
  */
 
 const PAGE_SIZE = 50;
 const ACTION = 'RESULTS56OPENTENSRCHACTION';
 
-const DATE_TYPES: OpeningSearchCriteria['dateType'][] = [
-  '',
+type DropdownOption = { value: string; label: string };
+const CLEAR_OPTION: DropdownOption = { value: '', label: 'Clear selection' };
+const PLACEHOLDER = 'Choose an option';
+
+const DATE_TYPES: Exclude<OpeningSearchCriteria['dateType'], ''>[] = [
   'Disturbance',
   'Regen Delay',
   'Free Growing',
   'Update',
 ];
+
+const DATE_TYPE_ITEMS: DropdownOption[] = DATE_TYPES.map((t) => ({ value: t, label: t }));
+
+const withClearOption = (items: DropdownOption[], selected: string): DropdownOption[] =>
+  selected ? [CLEAR_OPTION, ...items] : items;
+
+const dropdownItemToElement = (item: DropdownOption | null) =>
+  item?.value === '' ? (
+    <span className="results-search__dropdown-clear">
+      <Close size={16} aria-hidden="true" />
+      <span>{item.label}</span>
+    </span>
+  ) : (
+    (item?.label ?? '')
+  );
+
+const selectedOption = (items: DropdownOption[], value: string): DropdownOption | null =>
+  value ? (items.find((o) => o.value === value) ?? null) : null;
 
 const HEADERS = [
   { key: 'forestFileId', header: 'Licence Number' },
@@ -109,7 +128,7 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
   const saved = loadState(persistKey);
 
   const [criteria, setCriteria] = useState<OpeningSearchCriteria>(
-    saved?.criteria ?? EMPTY_CRITERIA,
+    saved?.criteria ? { ...EMPTY_CRITERIA, ...saved.criteria } : EMPTY_CRITERIA,
   );
   const [clientName, setClientName] = useState(saved?.clientName ?? '');
   const [defaults, setDefaults] = useState<OpeningSearchDefaults | null>(null);
@@ -120,9 +139,22 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
   const [failure, setFailure] = useState<ApiRuleFailure | Error | null>(null);
 
   const orgUnits = useCodeList('sil.lookup.districtOrgUnitCode');
-  const blockStatuses = useCodeList('sil.lookup.blockStatus');
   const categories = useCodeList('sil.lookup.openCategory');
   const statuses = useCodeList('sil.lookup.openingStatus');
+
+  // sil.lookup.districtOrgUnitCode already returns description as "<code> - <name>".
+  const orgUnitItems = useMemo<DropdownOption[]>(
+    () => orgUnits.entries.map((o) => ({ value: o.code, label: o.description })),
+    [orgUnits.entries],
+  );
+  const statusItems = useMemo<DropdownOption[]>(
+    () => statuses.entries.map((o) => ({ value: o.code, label: label(o.code, o.description) })),
+    [statuses.entries],
+  );
+  const categoryItems = useMemo<DropdownOption[]>(
+    () => categories.entries.map((o) => ({ value: o.code, label: label(o.code, o.description) })),
+    [categories.entries],
+  );
 
   // Defaults (legacy setDefaults): applied on a fresh screen; also decide
   // whether the client number is locked (licensee users).
@@ -137,7 +169,6 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
             ...c,
             orgUnitNo: d.orgUnitNo,
             clientNumber: d.clientNumber,
-            sortBy: d.sortBy,
           }));
           setClientName(d.clientName);
         }
@@ -188,7 +219,6 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
       ...EMPTY_CRITERIA,
       orgUnitNo: defaults?.orgUnitNo ?? '',
       clientNumber: defaults?.clientNumber ?? '',
-      sortBy: defaults?.sortBy ?? 'O',
     });
     setClientName(defaults?.clientName ?? '');
     setResult(null);
@@ -200,26 +230,72 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
   const fieldError = (field: string) =>
     failure instanceof ApiRuleFailure ? failure.forField(field) : undefined;
   const clientLocked = defaults?.clientLocked ?? true;
+  const openingError = fieldError('openingNumber');
+  const dateTypeSelected = criteria.dateType !== '';
 
   const notices =
     result?.messages.filter((m) => !(result.totalElements === 0 && isNoRecordsMessage(m))) ?? [];
 
   return (
     <>
-      <Tile className="results-search__tile">
+      <Tile className="results-search__tile results-search__tile--compact">
         <form className="results-search__form" onSubmit={handleSubmit} noValidate>
           <div className="results-search__field-grid">
-            <Select
+            <TextInput
+              id="os-openingId"
+              size="sm"
+              labelText="Opening ID"
+              helperText="Other fields are ignored when Opening ID is entered."
+              value={criteria.openingId}
+              onChange={(e) => set('openingId', e.target.value)}
+              maxLength={10}
+              inputMode="numeric"
+              invalid={!!fieldError('openingId')}
+              invalidText={fieldError('openingId')}
+            />
+
+            <fieldset className="results-search__opening">
+              <legend className="cds--label">Opening</legend>
+              <div className="results-search__opening-parts">
+                {(
+                  [
+                    ['openingNumber1', 4, 'Opening part 1'],
+                    ['openingNumber2', 3, 'Opening part 2'],
+                    ['openingNumber3', 3, 'Opening part 3'],
+                    ['openingNumber4', 4, 'Opening part 4'],
+                  ] as const
+                ).map(([key, max, aria]) => (
+                  <TextInput
+                    key={key}
+                    id={`os-${key}`}
+                    size="sm"
+                    labelText=""
+                    hideLabel
+                    aria-label={aria}
+                    value={criteria[key]}
+                    onChange={(e) => set(key, e.target.value)}
+                    maxLength={max}
+                    invalid={key === 'openingNumber1' && !!openingError}
+                    invalidText={key === 'openingNumber1' ? openingError : undefined}
+                  />
+                ))}
+              </div>
+              {!openingError && (
+                <div className="cds--form__helper-text">Mapsheet and opening number</div>
+              )}
+            </fieldset>
+
+            <Dropdown<DropdownOption | null>
               id="os-orgUnit"
-              labelText="Org Unit"
-              value={criteria.orgUnitNo}
-              onChange={(e) => set('orgUnitNo', e.target.value)}
-            >
-              <SelectItem value="" text="" />
-              {orgUnits.entries.map((o) => (
-                <SelectItem key={o.code} value={o.code} text={o.description} />
-              ))}
-            </Select>
+              size="sm"
+              titleText="Org unit"
+              label={PLACEHOLDER}
+              items={withClearOption(orgUnitItems, criteria.orgUnitNo)}
+              selectedItem={selectedOption(orgUnitItems, criteria.orgUnitNo)}
+              itemToString={(item) => item?.label ?? ''}
+              itemToElement={dropdownItemToElement}
+              onChange={({ selectedItem }) => set('orgUnitNo', selectedItem?.value ?? '')}
+            />
 
             {/* One type-ahead field for client and location (nr-fta / nr-fsp-new ClientComboBox) in
                 place of legacy's client box, SIL21 magnifier and location box. A licensee keeps their
@@ -227,6 +303,9 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
                 client), and the server only suggests their own clients. */}
             <ClientComboBox
               id="os-client"
+              size="sm"
+              titleText="Client"
+              helperText="Enter a client number or name"
               clientNumber={criteria.clientNumber}
               clientLocnCode={criteria.clientLocnCode}
               clientName={clientName}
@@ -245,156 +324,125 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               }}
             />
 
-            <fieldset className="results-search__opening">
-              <legend className="cds--label">Opening</legend>
-              <div className="results-search__opening-parts">
-                {(
-                  [
-                    ['openingNumber1', 4, 'Mapsheet grid and letter'],
-                    ['openingNumber2', 3, 'Mapsheet square'],
-                    ['openingNumber3', 3, 'Quadrant.subquadrant'],
-                    ['openingNumber4', 4, 'Opening number'],
-                  ] as const
-                ).map(([key, max, aria]) => (
-                  <TextInput
-                    key={key}
-                    id={`os-${key}`}
-                    labelText=""
-                    hideLabel
-                    aria-label={aria}
-                    value={criteria[key]}
-                    onChange={(e) => set(key, e.target.value)}
-                    maxLength={max}
-                    invalid={key === 'openingNumber1' && !!fieldError('openingNumber')}
-                    invalidText={key === 'openingNumber1' ? fieldError('openingNumber') : undefined}
-                  />
-                ))}
-              </div>
-            </fieldset>
+            <Dropdown<DropdownOption | null>
+              id="os-status"
+              size="sm"
+              titleText="Status"
+              label={PLACEHOLDER}
+              items={withClearOption(statusItems, criteria.openingStatusCode)}
+              selectedItem={selectedOption(statusItems, criteria.openingStatusCode)}
+              itemToString={(item) => item?.label ?? ''}
+              itemToElement={dropdownItemToElement}
+              onChange={({ selectedItem }) => set('openingStatusCode', selectedItem?.value ?? '')}
+            />
 
             <TextInput
               id="os-licence"
-              labelText="Licence No"
+              size="sm"
+              labelText="Licence number"
               value={criteria.forestFileId}
               onChange={(e) => set('forestFileId', e.target.value)}
               maxLength={6}
             />
-            <TextInput
-              id="os-openingId"
-              labelText="Opening Id"
-              value={criteria.openingId}
-              onChange={(e) => set('openingId', e.target.value)}
-              maxLength={10}
-              inputMode="numeric"
-              invalid={!!fieldError('openingId')}
-              invalidText={fieldError('openingId')}
+
+            <Dropdown<DropdownOption | null>
+              id="os-category"
+              size="sm"
+              titleText="Open category"
+              label={PLACEHOLDER}
+              items={withClearOption(categoryItems, criteria.openCategoryCode)}
+              selectedItem={selectedOption(categoryItems, criteria.openCategoryCode)}
+              itemToString={(item) => item?.label ?? ''}
+              itemToElement={dropdownItemToElement}
+              onChange={({ selectedItem }) => set('openCategoryCode', selectedItem?.value ?? '')}
             />
+
+            <div className="results-search__checkbox-cell">
+              <Checkbox
+                id="os-viewable"
+                labelText="Include viewable categories"
+                checked={criteria.includeOtherViewableCategories}
+                onChange={(_, { checked }) => set('includeOtherViewableCategories', checked)}
+              />
+            </div>
+
             <TextInput
               id="os-licenseeOpeningId"
-              labelText="Licensee Opening Id"
+              size="sm"
+              labelText="Licensee opening ID"
               value={criteria.licenseeOpeningId}
               onChange={(e) => set('licenseeOpeningId', e.target.value)}
               maxLength={30}
             />
+
             <TextInput
               id="os-cp"
-              labelText="CP"
+              size="sm"
+              labelText="Cutting permit"
               value={criteria.cuttingPermitId}
               onChange={(e) => set('cuttingPermitId', e.target.value)}
               maxLength={3}
             />
-            <TextInput
-              id="os-timberMark"
-              labelText="Timber Mark"
-              value={criteria.timberMark}
-              onChange={(e) => set('timberMark', e.target.value)}
-              maxLength={6}
-            />
+
             <TextInput
               id="os-block"
+              size="sm"
               labelText="Block"
               value={criteria.cutBlockId}
               onChange={(e) => set('cutBlockId', e.target.value)}
               maxLength={10}
             />
 
-            <Select
-              id="os-blockStatus"
-              labelText="Block Status"
-              value={criteria.blockStatus}
-              onChange={(e) => set('blockStatus', e.target.value)}
-            >
-              <SelectItem value="" text="" />
-              {blockStatuses.entries.map((o) => (
-                <SelectItem key={o.code} value={o.code} text={label(o.code, o.description)} />
-              ))}
-            </Select>
-            <Select
-              id="os-category"
-              labelText="Open Category"
-              value={criteria.openCategoryCode}
-              onChange={(e) => set('openCategoryCode', e.target.value)}
-            >
-              <SelectItem value="" text="" />
-              {categories.entries.map((o) => (
-                <SelectItem key={o.code} value={o.code} text={label(o.code, o.description)} />
-              ))}
-            </Select>
-            <Select
-              id="os-status"
-              labelText="Status"
-              value={criteria.openingStatusCode}
-              onChange={(e) => set('openingStatusCode', e.target.value)}
-            >
-              <SelectItem value="" text="" />
-              {statuses.entries.map((o) => (
-                <SelectItem key={o.code} value={o.code} text={label(o.code, o.description)} />
-              ))}
-            </Select>
+            <TextInput
+              id="os-timberMark"
+              size="sm"
+              labelText="Timber mark"
+              value={criteria.timberMark}
+              onChange={(e) => set('timberMark', e.target.value)}
+              maxLength={6}
+            />
 
             <h2 className="results-search__group-heading">Dates</h2>
-            <Select
+            <Dropdown<DropdownOption | null>
               id="os-dateType"
               className="results-search__row-start"
-              labelText="Date Type"
-              value={criteria.dateType}
-              onChange={(e) => set('dateType', e.target.value as OpeningSearchCriteria['dateType'])}
+              size="sm"
+              titleText="Date type"
+              label={PLACEHOLDER}
+              items={withClearOption(DATE_TYPE_ITEMS, criteria.dateType)}
+              selectedItem={selectedOption(DATE_TYPE_ITEMS, criteria.dateType)}
+              itemToString={(item) => item?.label ?? ''}
+              itemToElement={dropdownItemToElement}
+              onChange={({ selectedItem }) => {
+                const nextType = (selectedItem?.value ?? '') as OpeningSearchCriteria['dateType'];
+                setCriteria((c) => ({
+                  ...c,
+                  dateType: nextType,
+                  ...(nextType === '' ? { dateFrom: '', dateTo: '' } : {}),
+                }));
+              }}
               invalid={!!fieldError('dateType')}
               invalidText={fieldError('dateType')}
-            >
-              {DATE_TYPES.map((t) => (
-                <SelectItem key={t} value={t} text={t} />
-              ))}
-            </Select>
+            />
             <DateField
               id="os-dateFrom"
-              labelText="From (YYYY-MM-DD)"
+              size="sm"
+              labelText="From"
               value={criteria.dateFrom}
               onChange={(v) => set('dateFrom', v)}
+              disabled={!dateTypeSelected}
+              helperText={dateTypeSelected ? 'YYYY-MM-DD' : 'Select a date type to enter dates'}
               invalidText={fieldError('dateFrom')}
             />
             <DateField
               id="os-dateTo"
+              size="sm"
               labelText="To"
               value={criteria.dateTo}
               onChange={(v) => set('dateTo', v)}
+              disabled={!dateTypeSelected}
+              helperText={dateTypeSelected ? 'YYYY-MM-DD' : 'Select a date type to enter dates'}
               invalidText={fieldError('dateTo')}
-            />
-
-            <RadioButtonGroup
-              legendText="Sort By"
-              name="os-sortBy"
-              valueSelected={criteria.sortBy}
-              onChange={(v) => set('sortBy', v as 'O' | 'L')}
-            >
-              <RadioButton id="os-sort-o" labelText="Opening" value="O" />
-              <RadioButton id="os-sort-l" labelText="Licence Number" value="L" />
-            </RadioButtonGroup>
-            <Checkbox
-              id="os-viewable"
-              labelText="Include Other Viewable Categories"
-              checked={criteria.includeOtherViewableCategories}
-              onChange={(_, { checked }) => set('includeOtherViewableCategories', checked)}
             />
           </div>
 
@@ -408,7 +456,7 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               onClick={handleClear}
               disabled={loading}
             >
-              Clear
+              Clear all
             </Button>
             <Button type="submit" size="md" disabled={loading} renderIcon={SearchIcon}>
               {loading ? 'Searching...' : 'Search'}
