@@ -11,7 +11,7 @@ const EventTrackingOpeningsPage = () => (
   <div className="results-search-page">
     <div className="results-search__header">
       <div>
-        <h1>Opening Tenure Search</h1>
+        <h1>Opening search</h1>
         <p className="results-search__subtitle">
           {OPENING_SEARCH_GUIDANCE} Then use History to see its event tracking.
         </p>

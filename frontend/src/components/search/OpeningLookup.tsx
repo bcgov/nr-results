@@ -25,7 +25,7 @@ const OpeningLookup: FC<{
         onClick={() => setOpen(true)}
         disabled={disabled}
       />
-      <LookupModal open={open} title="Opening Tenure Search" onClose={() => setOpen(false)}>
+      <LookupModal open={open} title="Opening search" onClose={() => setOpen(false)}>
         <OpeningSearchPanel
           onSelect={(row) => {
             setOpen(false);
