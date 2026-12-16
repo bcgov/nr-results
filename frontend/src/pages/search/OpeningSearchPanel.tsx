@@ -3,7 +3,6 @@ import {
   Checkbox,
   DataTable,
   DataTableSkeleton,
-  Dropdown,
   InlineNotification,
   Pagination,
   Table,
@@ -16,8 +15,9 @@ import {
   TextInput,
   Tile,
 } from '@carbon/react';
-import { Close, Search as SearchIcon } from '@carbon/icons-react';
+import { Search as SearchIcon } from '@carbon/icons-react';
 import { useCallback, useEffect, useMemo, useState, type FC, type FormEvent } from 'react';
+import ClearableDropdown from '@/components/ClearableDropdown';
 import DateField from '@/components/DateField';
 import { useNavigate } from 'react-router-dom';
 
@@ -51,7 +51,6 @@ const PAGE_SIZE = 50;
 const ACTION = 'RESULTS56OPENTENSRCHACTION';
 
 type DropdownOption = { value: string; label: string };
-const CLEAR_OPTION: DropdownOption = { value: '', label: 'Clear selection' };
 const PLACEHOLDER = 'Choose an option';
 
 const DATE_TYPES: Exclude<OpeningSearchCriteria['dateType'], ''>[] = [
@@ -62,19 +61,6 @@ const DATE_TYPES: Exclude<OpeningSearchCriteria['dateType'], ''>[] = [
 ];
 
 const DATE_TYPE_ITEMS: DropdownOption[] = DATE_TYPES.map((t) => ({ value: t, label: t }));
-
-const withClearOption = (items: DropdownOption[], selected: string): DropdownOption[] =>
-  selected ? [CLEAR_OPTION, ...items] : items;
-
-const dropdownItemToElement = (item: DropdownOption | null) =>
-  item?.value === '' ? (
-    <span className="results-search__dropdown-clear">
-      <Close size={16} aria-hidden="true" />
-      <span>{item.label}</span>
-    </span>
-  ) : (
-    (item?.label ?? '')
-  );
 
 const selectedOption = (items: DropdownOption[], value: string): DropdownOption | null =>
   value ? (items.find((o) => o.value === value) ?? null) : null;
@@ -285,15 +271,14 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               )}
             </fieldset>
 
-            <Dropdown<DropdownOption | null>
+            <ClearableDropdown<DropdownOption | null>
               id="os-orgUnit"
               size="sm"
               titleText="Org unit"
               label={PLACEHOLDER}
-              items={withClearOption(orgUnitItems, criteria.orgUnitNo)}
+              items={orgUnitItems}
               selectedItem={selectedOption(orgUnitItems, criteria.orgUnitNo)}
               itemToString={(item) => item?.label ?? ''}
-              itemToElement={dropdownItemToElement}
               onChange={({ selectedItem }) => set('orgUnitNo', selectedItem?.value ?? '')}
             />
 
@@ -324,15 +309,14 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               }}
             />
 
-            <Dropdown<DropdownOption | null>
+            <ClearableDropdown<DropdownOption | null>
               id="os-status"
               size="sm"
               titleText="Status"
               label={PLACEHOLDER}
-              items={withClearOption(statusItems, criteria.openingStatusCode)}
+              items={statusItems}
               selectedItem={selectedOption(statusItems, criteria.openingStatusCode)}
               itemToString={(item) => item?.label ?? ''}
-              itemToElement={dropdownItemToElement}
               onChange={({ selectedItem }) => set('openingStatusCode', selectedItem?.value ?? '')}
             />
 
@@ -345,15 +329,14 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               maxLength={6}
             />
 
-            <Dropdown<DropdownOption | null>
+            <ClearableDropdown<DropdownOption | null>
               id="os-category"
               size="sm"
               titleText="Open category"
               label={PLACEHOLDER}
-              items={withClearOption(categoryItems, criteria.openCategoryCode)}
+              items={categoryItems}
               selectedItem={selectedOption(categoryItems, criteria.openCategoryCode)}
               itemToString={(item) => item?.label ?? ''}
-              itemToElement={dropdownItemToElement}
               onChange={({ selectedItem }) => set('openCategoryCode', selectedItem?.value ?? '')}
             />
 
@@ -403,16 +386,15 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
             />
 
             <h2 className="results-search__group-heading">Dates</h2>
-            <Dropdown<DropdownOption | null>
+            <ClearableDropdown<DropdownOption | null>
               id="os-dateType"
               className="results-search__row-start"
               size="sm"
               titleText="Date type"
               label={PLACEHOLDER}
-              items={withClearOption(DATE_TYPE_ITEMS, criteria.dateType)}
+              items={DATE_TYPE_ITEMS}
               selectedItem={selectedOption(DATE_TYPE_ITEMS, criteria.dateType)}
               itemToString={(item) => item?.label ?? ''}
-              itemToElement={dropdownItemToElement}
               onChange={({ selectedItem }) => {
                 const nextType = (selectedItem?.value ?? '') as OpeningSearchCriteria['dateType'];
                 setCriteria((c) => ({

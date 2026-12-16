@@ -119,26 +119,28 @@ describe('SIL56 Opening search', () => {
     expect(await screen.findByRole('button', { name: 'Clear all' })).toBeInTheDocument();
   });
 
-  it('renders Carbon Dropdowns with code - description labels and Clear selection only when selected', async () => {
+  it('renders Carbon Dropdowns with code - description labels and clears in one click with the Clear selection button', async () => {
     renderPage([]);
 
     const orgUnit = await screen.findByRole('combobox', { name: 'Org unit' });
     expect(orgUnit).toHaveTextContent('Choose an option');
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).not.toBeInTheDocument();
+
     await userEvent.click(orgUnit);
-    // When nothing is selected, no blank or Clear selection row appears at the top.
+    // Clean option list with no blank or Clear selection row inside the menu.
     expect(screen.queryByRole('option', { name: 'Clear selection' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('option')[0]).toHaveTextContent('DAA - Alpha District');
     await userEvent.click(screen.getByRole('option', { name: 'DBB - Beta District' }));
     expect(orgUnit).toHaveTextContent('DBB - Beta District');
 
-    // Once selected, Clear selection appears first and resets back to placeholder.
-    await userEvent.click(orgUnit);
-    await userEvent.click(screen.getByRole('option', { name: 'Clear selection' }));
+    // Once selected, an × clear button appears beside the arrow and resets in one click without opening the menu.
+    const clearBtn = screen.getByRole('button', { name: 'Clear selection' });
+    expect(clearBtn).toHaveAttribute('aria-label', 'Clear selection');
+    await userEvent.click(clearBtn);
     expect(orgUnit).toHaveTextContent('Choose an option');
-
-    await userEvent.click(orgUnit);
-    expect(screen.queryByRole('option', { name: 'Clear selection' })).not.toBeInTheDocument();
-    await userEvent.click(orgUnit);
+    expect(orgUnit).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
 
     const category = screen.getByRole('combobox', { name: 'Open category' });
     await userEvent.click(category);
@@ -167,9 +169,8 @@ describe('SIL56 Opening search', () => {
     expect(from).toHaveValue('2024-01-15');
     expect(to).toHaveValue('2024-12-31');
 
-    // Clearing Date type empties and disables From and To.
-    await userEvent.click(dateType);
-    await userEvent.click(screen.getByRole('option', { name: 'Clear selection' }));
+    // Clearing Date type with the × button empties and disables From and To.
+    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
     expect(from).toBeDisabled();
     expect(to).toBeDisabled();
     await waitFor(() => {

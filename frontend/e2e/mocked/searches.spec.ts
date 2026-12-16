@@ -145,6 +145,16 @@ test.describe('SIL56 Opening search', () => {
     // Dropdowns from the code lists ("code - description"), with no empty option when unselected.
     await dropdown(page, 'Open category').click();
     await expect(main(page).getByRole('option')).toHaveText(['FTML - Made-up Major Licence']);
+    await page.keyboard.press('Escape');
+
+    // Single-select dropdowns clear in one click via the × button without opening the list.
+    const orgUnitWrap = main(page)
+      .locator('.results-clearable-dropdown')
+      .filter({ has: dropdown(page, 'Org unit') });
+    await orgUnitWrap.getByRole('button', { name: 'Clear selection' }).click();
+    await expect(dropdown(page, 'Org unit')).toContainText('Choose an option');
+    await expect(dropdown(page, 'Org unit')).toHaveAttribute('aria-expanded', 'false');
+    await expect(orgUnitWrap.getByRole('button', { name: 'Clear selection' })).toHaveCount(0);
     await expect(rowCount(page)).toHaveCount(0);
   });
 
