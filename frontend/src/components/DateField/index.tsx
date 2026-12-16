@@ -14,6 +14,8 @@ interface DateFieldProps {
   value: string;
   onChange: (value: string) => void;
   invalidText?: string | null;
+  helperText?: string;
+  size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
   hideLabel?: boolean;
 }
@@ -30,6 +32,8 @@ const DateField: FC<DateFieldProps> = ({
   value,
   onChange,
   invalidText,
+  helperText,
+  size,
   disabled,
   hideLabel,
 }) => (
@@ -48,6 +52,8 @@ const DateField: FC<DateFieldProps> = ({
       pattern={TYPED_DATE_PATTERN}
       invalid={!!invalidText}
       invalidText={invalidText ?? undefined}
+      helperText={helperText}
+      size={size}
       disabled={disabled}
       onChange={(e) => {
         const text = e.target.value;

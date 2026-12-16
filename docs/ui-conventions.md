@@ -10,6 +10,11 @@ per-screen grids, read-only fields and headings.
   (`.results-search__header`) has the same size and position.
 - Page titles are plain names ("Annual Silviculture Accomplishments"), without legacy screen codes.
 
+## Text and casing
+
+- **Sentence case** for all UI text: page titles, field labels, buttons, tabs, table headers, side navigation, and messages (Carbon content guidance).
+- Keep as-is: acronyms and IDs (`ID`, `BGC`, `RESULTS`, `FRPA`), and code-table values (e.g. `FTML - Forest Tenure`, status codes).
+
 ## Sections
 
 ```tsx
@@ -40,11 +45,11 @@ per-screen grids, read-only fields and headings.
 - Read-only values use `components/ReadOnlyField` (`label`, value as children; `compact` outside a form grid).
   Its label matches the Carbon input labels and its value row is as tall as an input.
 - Labels have no trailing colon.
-- Every action-button row is right-aligned with the primary button last (right-most), as nr-fta and nr-fsp-new:
-  form buttons in `.results-form-actions`; an entry row's buttons in its last grid cell with
-  `results-form-actions results-form-actions--inline`; the legacy "Go" headers (`results-tombstone__actions`)
-  list their secondary buttons (SP Map, History…) first, then Clear, then Go. Buttons inside a table row and the
-  `>>`/`<<` list-transfer controls are not action rows.
+- **Button placement** (aligned with #15 and Carbon Form guidance):
+  - **In-page forms** (search, edit, create on a page): action buttons sit below the form, **left-aligned** (`Clear all` / `Cancel` as `tertiary`, then `Search` / `Save` as `primary`), keeping actions in line with the form controls.
+  - **Modals, side panels, and wizards**: action buttons sit in the footer, **right-aligned** with the primary button last (`.results-dialog__actions`).
+  - **Page-level actions** (e.g. `Add activity`, `Download report`, `Save changes` in the page/section header): **top right**, with one primary button per area.
+  - Legacy-ported screens not yet reviewed still use right-aligned `.results-form-actions`, inline entry-row buttons (`results-form-actions--inline`), and legacy "Go" headers (`results-tombstone__actions`: secondary buttons first, then Clear, then Go) until modernized screen by screen. Buttons inside a table row and the `>>`/`<<` list-transfer controls are not action rows.
 - A criteria panel at the top of a screen (legacy "Go" header) is a grey `Tile` holding a `.results-form-grid`,
   as the search screens and the opening tombstone. Inputs keep Carbon's default (filled) look.
 

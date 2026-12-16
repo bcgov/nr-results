@@ -125,4 +125,17 @@ describe('ClientComboBox', () => {
       ),
     );
   });
+
+  it('applies the Carbon sm size class when size="sm" is passed', () => {
+    const { container } = render(
+      <ClientComboBox
+        id="c-sm"
+        size="sm"
+        helperText="Enter a client number or name"
+        onChange={() => undefined}
+      />,
+    );
+    expect(container.querySelector('.cds--combo-box')).toHaveClass('cds--list-box--sm');
+    expect(screen.getByText('Enter a client number or name')).toBeInTheDocument();
+  });
 });

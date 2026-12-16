@@ -20,7 +20,7 @@ import { env } from '../env';
  *
  * Departures from legacy, as nr-fta does:
  *   - Entries under Search drop legacy's "Search" suffix, as the heading
- *     already says it ("Opening Tenure Search" is "Opening Tenures").
+ *     already says it ("Opening Tenure Search" is "Openings").
  *   - Legacy's top-level links (Inbox, Openings, Reports) sit inside a section,
  *     so every heading behaves the same and the collapsed rail is one icon per
  *     section.
@@ -84,7 +84,7 @@ const NAV: MenuSection[] = [
     items: [
       {
         id: 'opening-search',
-        label: 'Opening Tenures',
+        label: 'Openings',
         path: '/search/openings',
         action: 'RESULTS56OPENTENSRCHACTION',
       },
@@ -96,7 +96,7 @@ const NAV: MenuSection[] = [
       },
       {
         id: 'su-search',
-        label: 'Standards Units',
+        label: 'Standards units',
         path: '/search/standards-units',
         action: 'RESULTS110STDUNITSRCHACTION',
       },
@@ -108,19 +108,19 @@ const NAV: MenuSection[] = [
       },
       {
         id: 'bgc-search',
-        label: 'BGC Zones/Subzones',
+        label: 'BGC zones/subzones',
         path: '/search/bgc',
         action: 'SIL52BGCSEARCHACTION',
       },
       {
         id: 'activity-code-search',
-        label: 'Activity Codes',
+        label: 'Activity codes',
         path: '/search/activity-codes',
         action: 'SIL67ACTIVITYCODESEARCHACTION',
       },
       {
         id: 'silv-system-search',
-        label: 'Silvicultural Systems',
+        label: 'Silvicultural systems',
         path: '/search/silviculture-systems',
         action: 'SIL35SILVSYSSRCHACTION',
       },
@@ -138,7 +138,7 @@ const NAV: MenuSection[] = [
       },
       {
         id: 'damage-agent-search',
-        label: 'Damage Agents',
+        label: 'Damage agents',
         path: '/search/damage-agents',
         action: 'RESULTS125DAMAGEAGENTSRCHACTION',
       },
@@ -180,7 +180,7 @@ const NAV: MenuSection[] = [
   },
   {
     id: 'data-submission',
-    label: 'Data Submission',
+    label: 'Data submission',
     icon: Upload,
     items: [
       // Legacy xml-url (= esf-url): XML submissions stay in ESF, which opens in
