@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 
 import { MeContext, type MeContextShape } from '@/context/me/MeContext';
 import { ApiRuleFailure } from '@/lib/ruleErrors';
+import { EMPTY_CRITERIA } from '@/services/openingSearch';
 import type * as OpeningSearchModule from '@/services/openingSearch';
 
 import OpeningSearchPage from './OpeningSearchPage';
@@ -278,5 +279,72 @@ describe('SIL56 Opening search', () => {
     expect(await screen.findByText('1 rows returned')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Details' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'History' })).not.toBeInTheDocument();
+  });
+
+  it('invalidates pre-upgrade session snapshots containing removed blockStatus or sortBy keys', async () => {
+    const staleCriteria = {
+      ...EMPTY_CRITERIA,
+      openingId: '42',
+      blockStatus: 'LOG',
+      sortBy: 'L',
+    };
+    sessionStorage.setItem(
+      'results:openingSearch',
+      JSON.stringify({
+        criteria: staleCriteria,
+        searched: staleCriteria,
+        clientName: 'OLD CLIENT',
+        result: {
+          content: [
+            {
+              forestFileId: 'A12345',
+              cuttingPermitId: null,
+              timberMark: null,
+              cutBlockId: '1',
+              opening: ' 82A 007 0.0   12',
+              disturbanceGrossArea: 12.5,
+              openCategoryCode: 'FTML',
+              openingStatusCode: 'APP',
+              amendmentInd: 'N',
+              openingId: 42,
+              licenseeOpeningId: null,
+            },
+          ],
+          page: 1,
+          size: 50,
+          totalElements: 100,
+          clientName: 'OLD CLIENT',
+          messages: [],
+        },
+        page: 1,
+      }),
+    );
+
+    searchOpenings.mockResolvedValue({
+      content: [],
+      page: 0,
+      size: 50,
+      totalElements: 0,
+      clientName: 'ACME FOREST',
+      messages: [],
+    });
+
+    renderPage([]);
+
+    expect(await screen.findByLabelText('Opening ID')).toHaveValue('');
+    expect(screen.queryByText('100 rows returned')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Client' })).toHaveValue(
+        '00012345 — ACME FOREST',
+      ),
+    );
+
+    await userEvent.type(screen.getByLabelText('Opening ID'), '99');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    await waitFor(() => expect(searchOpenings).toHaveBeenCalledTimes(1));
+    const [sentCriteria] = searchOpenings.mock.calls[0] as [Record<string, unknown>, number];
+    expect(sentCriteria).not.toHaveProperty('blockStatus');
+    expect(sentCriteria).not.toHaveProperty('sortBy');
   });
 });

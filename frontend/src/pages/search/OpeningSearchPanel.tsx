@@ -89,11 +89,29 @@ interface SavedState {
   page: number;
 }
 
+const REMOVED_CRITERIA_KEYS = ['blockStatus', 'sortBy'] as const;
+
+const hasRemovedCriteriaKeys = (obj: unknown): boolean =>
+  typeof obj === 'object' &&
+  obj !== null &&
+  REMOVED_CRITERIA_KEYS.some((k) => Object.prototype.hasOwnProperty.call(obj, k));
+
 function loadState(key: string | undefined): SavedState | null {
   if (!key) return null;
   try {
     const raw = sessionStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as SavedState) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedState> | null;
+    // R86: drop pre-upgrade snapshots so removed blockStatus/sortBy cannot leak to the API.
+    if (
+      !parsed ||
+      hasRemovedCriteriaKeys(parsed.criteria) ||
+      hasRemovedCriteriaKeys(parsed.searched)
+    ) {
+      sessionStorage.removeItem(key);
+      return null;
+    }
+    return parsed as SavedState;
   } catch {
     return null;
   }
