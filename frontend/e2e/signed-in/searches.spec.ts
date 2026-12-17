@@ -37,13 +37,13 @@ interface SearchCase {
 
 const CASES: SearchCase[] = [
   {
-    name: 'SIL56 Opening Tenure Search',
+    name: 'SIL56 Opening search',
     menuId: 'opening-search',
     path: '/search/openings',
-    heading: 'Opening Tenure Search',
+    heading: 'Opening search',
     needsOpening: true,
     search: async (page, openingId) => {
-      await page.getByLabel('Opening Id', { exact: true }).fill(openingId);
+      await page.getByLabel('Opening ID', { exact: true }).fill(openingId);
       await runSearch(page);
       await expect(page.getByText(/rows returned/)).toBeVisible();
     },

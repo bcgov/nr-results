@@ -45,8 +45,9 @@ async function discoverOpeningId(page: Page): Promise<string | { skip: string }>
     return { skip: 'the role may not use SIL56 to find an opening' };
   }
 
-  await page.getByLabel('Date Type').selectOption('Disturbance');
-  await page.getByLabel('From (YYYY-MM-DD)').fill(isoDate(-730));
+  await page.getByRole('combobox', { name: 'Date type' }).click();
+  await page.getByRole('option', { name: 'Disturbance' }).click();
+  await page.getByLabel('From', { exact: true }).fill(isoDate(-730));
   await page.keyboard.press('Escape');
   await page.getByRole('main').getByRole('button', { name: 'Search', exact: true }).click();
   await expectSearchOutcome(page);

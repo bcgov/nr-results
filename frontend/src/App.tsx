@@ -50,7 +50,7 @@ const withLayout = (node: ReactNode) => <Layout>{node}</Layout>;
 
 /** Legacy screen behind each menu path, shown on the placeholder until it is ported. */
 const LEGACY_SCREEN: Record<string, string> = {
-  '/search/openings': 'SIL56 Opening Tenure Search',
+  '/search/openings': 'SIL56 Opening search',
   '/search/activities': 'RESULTS105 Activity Search',
   '/search/standards-units': 'RESULTS110 Standards Unit Search',
   '/search/clients': 'SIL21 Client Search',

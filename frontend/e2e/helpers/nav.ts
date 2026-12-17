@@ -23,7 +23,7 @@ export const PAGES: readonly PageDef[] = [
     path: '/search/openings',
     navId: 'opening-search',
     section: 'Search',
-    heading: 'Opening Tenure Search',
+    heading: 'Opening search',
   },
   {
     path: '/search/activities',
@@ -134,7 +134,7 @@ export const PAGES: readonly PageDef[] = [
     path: '/event-tracking/openings',
     navId: 'et-openings',
     section: 'Event Tracking',
-    heading: 'Opening Tenure Search',
+    heading: 'Opening search',
   },
   {
     path: '/event-tracking/standards',

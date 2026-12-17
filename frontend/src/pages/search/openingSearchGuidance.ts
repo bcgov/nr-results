@@ -1,3 +1,3 @@
-/** OpeningSearchService.searchCriteria / dateType: one qualifying field; a Date Type needs both dates. */
+/** OpeningSearchService.searchCriteria / dateType: one qualifying field; a Date type needs both dates. */
 export const OPENING_SEARCH_GUIDANCE =
-  'Fill in at least one of: Opening, Opening ID, Licensee Opening ID, Licence No, Timber Mark, or Date Type with a date range.';
+  'Fill in at least one of: Opening, Opening ID, Licensee opening ID, Licence number, Timber mark, or Date type with a date range.';
