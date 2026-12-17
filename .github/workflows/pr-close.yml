@@ -14,7 +14,7 @@ permissions: {}
 jobs:
   cleanup:
     name: Cleanup and Image Promotion
-    uses: bcgov/quickstart-openshift-helpers/.github/workflows/.pr-close.yml@a11ad3d1b9288fb40757c4314a62eb86ff227931 # v1.2.1
+    uses: bcgov/actions-openshift/.github/workflows/.pr-close.yml@3005fc32a76ba3751ea3ab29e3fb731cafbeb40e # v1.0.0
     permissions:
       packages: write
     secrets:
@@ -26,8 +26,10 @@ jobs:
       # label each half on its own (app=<NAME>-backend-<ZONE>, app=<NAME>-frontend-<ZONE>,
       # backend/openshift.deploy.yml, frontend/openshift.*.yml), so the default matched
       # nothing and the job still passed ("Not found"). Name both labels.
-      cleanup_name: >-
+      cleanup_name: |
         ${{ github.event.repository.name }}-backend-${{ github.event.number }}
         ${{ github.event.repository.name }}-frontend-${{ github.event.number }}
-      packages: backend frontend
+      packages: |
+        backend
+        frontend
 

@@ -649,7 +649,7 @@ Because the root filesystem is read-only, the frontend Deployment uses an `initC
 | `reusable-tests.yml` | `workflow_call` | Playwright chromium against `https://nr-fspts-<slot|target>.apps.silver.devops.gov.bc.ca`, with `E2E_IDIR_USER/PASSWORD/TOTP_SECRET`. The whole suite runs in a **5-attempt retry loop** and the HTML report is uploaded |
 | `merge.yml` | push to main | `bcgov/action-get-pr` → deploy the PR's image tag to **TEST** (environment `test`, target `test`, 2+2 replicas) → e2e |
 | `release.yml` | release published | `bcgov/actions/image-tracker` resolves the digest for the SHA and tags it with the release tag (`shrink/actions-docker-registry-tag`) → deploy to **PROD** (3+3 replicas) → `bcgov/actions-openshift/sysdig-monitor` → retag as `:prod` |
-| `pr-close.yml` | PR closed | `bcgov/quickstart-openshift-helpers/.github/workflows/.pr-close.yml@…# v1.1.0` (label cleanup and image promotion), plus `bcgov/action-oc-runner` to delete the PR's NetworkPolicies |
+| `pr-close.yml` | PR closed | `bcgov/actions-openshift/.github/workflows/.pr-close.yml@…# v1.0.0` (label cleanup and image promotion), plus `bcgov/action-oc-runner` to delete the PR's NetworkPolicies |
 | `pr-validate.yml` | PR edits | quickstart-helpers `.pr-validate.yml` (posts preview links) |
 | `analysis.yml` | push, PR, weekly | Backend: setup-java 21 temurin + `mvn -B -DskipITs verify` + optional Sonar. Frontend: `bcgov/action-test-and-analyse` (`npm run lint`, `test:coverage`, both no-ops) + Sonar + dependency/supply scan. Trivy (continue-on-error) |
 | `scheduled.yml` | weekly | Stale PRs and branches, purge PR deployments older than one week, SchemaSpy, ZAP |
