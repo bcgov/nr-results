@@ -663,6 +663,10 @@
 }
 
 // Lookups (legacy sub-search) reuse the search panel inside a modal.
+.results-lookup-modal .results-search__subtitle {
+  margin: 0 0 1rem;
+}
+
 .results-lookup-modal .results-search__results-fullbleed {
   margin-inline: 0;
 }

@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
+import OpeningLookup from '@/components/search/OpeningLookup';
 import { MeContext, type MeContextShape } from '@/context/me/MeContext';
 import { ApiRuleFailure } from '@/lib/ruleErrors';
 import { EMPTY_CRITERIA } from '@/services/openingSearch';
@@ -88,13 +89,15 @@ describe('SIL56 Opening search', () => {
       can: () => false,
       reload: () => undefined,
     };
-    render(
+    const beforeTitle = document.title;
+    const { unmount } = render(
       <MemoryRouter>
         <MeContext.Provider value={me}>
           <OpeningSearchPage />
         </MeContext.Provider>
       </MemoryRouter>,
     );
+    expect(document.title).toBe('Opening search');
     expect(screen.getByRole('heading', { level: 1, name: 'Opening search' })).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -118,6 +121,9 @@ describe('SIL56 Opening search', () => {
     expect(screen.getByText('Enter a client number or name')).toBeInTheDocument();
     expect(screen.getByLabelText('Include viewable categories')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Clear all' })).toBeInTheDocument();
+
+    unmount();
+    expect(document.title).toBe(beforeTitle);
   });
 
   it('renders Carbon Dropdowns with code - description labels and clears in one click with the Clear selection button', async () => {
@@ -346,5 +352,32 @@ describe('SIL56 Opening search', () => {
     const [sentCriteria] = searchOpenings.mock.calls[0] as [Record<string, unknown>, number];
     expect(sentCriteria).not.toHaveProperty('blockStatus');
     expect(sentCriteria).not.toHaveProperty('sortBy');
+  });
+
+  it('shows the Opening search title and M5 guidance inside OpeningLookup modal', async () => {
+    const me: MeContextShape = {
+      me: null,
+      isLoading: false,
+      error: null,
+      can: () => false,
+      reload: () => undefined,
+    };
+    render(
+      <MemoryRouter>
+        <MeContext.Provider value={me}>
+          <OpeningLookup onSelect={vi.fn()} />
+        </MeContext.Provider>
+      </MemoryRouter>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Search for an opening' }));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Opening search' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Fill in at least one of: Opening, Opening ID, Licensee opening ID, Licence number, Timber mark, or Date type with a date range.',
+      ),
+    ).toBeInTheDocument();
   });
 });
