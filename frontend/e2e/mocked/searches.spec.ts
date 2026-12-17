@@ -150,7 +150,7 @@ test.describe('SIL56 Opening search', () => {
     // Single-select dropdowns clear in one click via the × button without opening the list.
     const orgUnitWrap = main(page)
       .locator('.results-clearable-dropdown')
-      .filter({ has: dropdown(page, 'Org unit') });
+      .filter({ has: page.getByRole('combobox', { name: 'Org unit', exact: true }) });
     await orgUnitWrap.getByRole('button', { name: 'Clear selection' }).click();
     await expect(dropdown(page, 'Org unit')).toContainText('Choose an option');
     await expect(dropdown(page, 'Org unit')).toHaveAttribute('aria-expanded', 'false');
