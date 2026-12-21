@@ -15,10 +15,11 @@ Before reading code or specs, confirm the workspace is up to date so triage neve
 
 ```bash
 git status -s && git branch --show-current
+git fetch origin main
 git log -n 5 --oneline
 ```
 
-Compare `HEAD` against `origin/main` and flag any local edits or stale commits before proceeding.
+Compare `HEAD` against the refreshed `origin/main` and flag any local edits or stale commits before proceeding. If fetching is unavailable (e.g., offline), explicitly mark freshness as unverified.
 
 ## 2. Gather UX sources (graceful with partial inputs)
 
@@ -94,6 +95,6 @@ When the user approves the drafts and asks to create them:
    ```bash
    id=$(gh api repos/<owner>/<repo>/issues/<issue-num> --jq .id)
    gh api -X POST repos/<owner>/<repo>/issues/<epic-num>/sub_issues -F sub_issue_id="$id"
-   gh api repos/<owner>/<repo>/issues/<epic-num>/sub_issues --jq '.[].number'
+   gh api --paginate repos/<owner>/<repo>/issues/<epic-num>/sub_issues --jq '.[].number'
    ```
 5. **Report back** with a concise table of created issue numbers, titles, points, stack involvement, and URLs confirming every issue is linked under the parent epic.
