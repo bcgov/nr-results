@@ -95,6 +95,11 @@
 }
 
 .results-search__tile--compact {
+  // Keep criteria column proportions balanced when the side nav collapses or on wide screens,
+  // while the results table below stretches full width.
+  inline-size: 100%;
+  max-inline-size: 75rem;
+
   .cds--label {
     font-size: 0.75rem;
     line-height: 1rem;
@@ -600,6 +605,10 @@
 .results-search__table,
 .results-search__table-container {
   inline-size: 100%;
+}
+
+.results-search__table-container {
+  overflow-x: auto;
 }
 
 // ── RESULTS additions ──────────────────────────────────────────────────

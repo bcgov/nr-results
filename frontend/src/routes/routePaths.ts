@@ -249,7 +249,7 @@ const NAV: MenuSection[] = [
     items: [
       {
         id: 'et-openings',
-        label: 'Opening Tenures',
+        label: 'Openings',
         path: '/event-tracking/openings',
         action: 'RESULTS610EVENTTRACKHISTACTION',
       },

@@ -19,6 +19,7 @@ export const LayoutHeader: FC = () => {
       <SkipToContent />
       <HeaderMenuButton
         aria-label={isSideNavExpanded ? 'Close menu' : 'Open menu'}
+        aria-expanded={isSideNavExpanded}
         isActive={isSideNavExpanded}
         onClick={toggleSideNav}
       />
