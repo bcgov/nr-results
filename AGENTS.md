@@ -38,6 +38,7 @@ Repository facts for automated coding assistants. Teams may edit or remove this 
 ## Skills (`.github/skills/`)
 - `screen-review`: review or change screens against legacy (one screen or many, including titles, labels and messages), keep linked files in step, record deviations.
 - `legacy-trace`: trace legacy behaviour to the Struts/JSP/PL/SQL source when `docs/legacy/` is not enough.
+- `ux-triage`: analyze UX review epics against Figma, companion pattern epics, handoff docs, legacy specs, and the codebase; run clarification loops; and draft or create right-sized dev issues.
 
 ## Sibling repositories
 - Legacy sources may be checked out next to this repo (`../nr-results-legacy` = `bcgov-c/nr-results`, `../nr-mof-db`).
