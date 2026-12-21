@@ -662,6 +662,49 @@
   list-style: disc;
 }
 
+.results-search__notification {
+  position: relative;
+  inline-size: 100%;
+
+  .cds--inline-notification {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  .cds--inline-notification__icon {
+    visibility: hidden;
+  }
+
+  .cds--inline-notification__text-wrapper {
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  // BC Sans only loads 400 and 700 faces, so 600 falls back to regular.
+  .cds--inline-notification__title {
+    font-weight: 700;
+    margin-inline-end: 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: 2px;
+  }
+}
+
+.results-search__notification-icon {
+  position: absolute;
+  inset-block-start: 0.875rem;
+  inset-inline-start: 1.0625rem;
+  pointer-events: none;
+  fill: var(--cds-support-error);
+}
+
+:root[data-carbon-theme='g100'] .results-search__notification-icon,
+.cds--g100 .results-search__notification-icon {
+  fill: var(--cds-support-error-inverse);
+}
+
 // Lookups (legacy sub-search) reuse the search panel inside a modal.
 .results-lookup-modal .results-search__subtitle {
   margin: 0 0 1rem;

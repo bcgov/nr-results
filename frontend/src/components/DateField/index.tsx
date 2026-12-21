@@ -1,11 +1,15 @@
 import { DatePicker, DatePickerInput } from '@carbon/react';
-import type { FC } from 'react';
+import type { FC, FocusEventHandler } from 'react';
 
 import { parseTypedDate, TYPED_DATE_PATTERN } from '@/utils/typedDate';
 
 /** yyyy-mm-dd in local time. */
 const toIsoDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Avoids feeding out-of-range typed dates into flatpickr, which would clear the input. */
+const isWithinBounds = (iso: string, minDate?: string, maxDate?: string) =>
+  (!minDate || iso >= minDate) && (!maxDate || iso <= maxDate);
 
 interface DateFieldProps {
   id: string;
@@ -18,6 +22,12 @@ interface DateFieldProps {
   size?: 'sm' | 'md' | 'lg';
   disabled?: boolean;
   hideLabel?: boolean;
+  /** Minimum selectable date (`YYYY-MM-DD`). */
+  minDate?: string;
+  /** Maximum selectable date (`YYYY-MM-DD`). */
+  maxDate?: string;
+  /** Called when the date input loses focus. */
+  onBlur?: FocusEventHandler<HTMLInputElement>;
 }
 
 /**
@@ -36,11 +46,16 @@ const DateField: FC<DateFieldProps> = ({
   size,
   disabled,
   hideLabel,
+  minDate,
+  maxDate,
+  onBlur,
 }) => (
   <DatePicker
     datePickerType="single"
     dateFormat="Y-m-d"
     value={value}
+    minDate={minDate}
+    maxDate={maxDate}
     invalid={!!invalidText}
     onChange={(dates: Date[]) => onChange(dates[0] ? toIsoDate(dates[0]) : '')}
   >
@@ -55,12 +70,13 @@ const DateField: FC<DateFieldProps> = ({
       helperText={helperText}
       size={size}
       disabled={disabled}
+      onBlur={onBlur}
       onChange={(e) => {
         const text = e.target.value;
         if (text.trim() === '') onChange('');
         else {
           const typed = parseTypedDate(text);
-          if (typed) onChange(typed);
+          if (typed && isWithinBounds(typed, minDate, maxDate)) onChange(typed);
         }
       }}
     />

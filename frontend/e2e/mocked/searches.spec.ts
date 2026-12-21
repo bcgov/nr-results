@@ -209,16 +209,65 @@ test.describe('SIL56 Opening search', () => {
     await expect(rowCount(page)).toHaveCount(0);
   });
 
-  test('the minimum-criteria rule from the API shows in the snackbar', async ({ page }) => {
-    const message =
-      'At least one of Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID must be entered.';
-    await open(page, '/search/openings', 'Opening search', api(rules([message])));
+  test('the minimum-criteria error shows in a closable inline notification above the form', async ({
+    page,
+  }) => {
+    await open(page, '/search/openings', 'Opening search', api(result([])));
     await searchButton(page).click();
-    await expect(snackbar(page, message)).toBeVisible();
+
+    const alert = main(page).locator('.cds--inline-notification[role="alert"]');
+    await expect(alert).toBeVisible();
+    await expect(alert).toContainText('Enter more search criteria');
+    await expect(alert).toContainText('Fill in one of the fields listed above.');
+    await expect(alert.locator('..')).toBeFocused();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Enter more search criteria' }),
+    ).toHaveCount(0);
     await expect(rowCount(page)).toHaveCount(0);
+
+    await alert.getByRole('button', { name: /close/i }).click();
+    await expect(alert).toHaveCount(0);
+
+    await searchButton(page).click();
+    await expect(alert).toBeVisible();
+    await field(page, 'Timber mark').fill('M');
+    await expect(alert).toHaveCount(0);
   });
 
-  test('a field rule from the API shows on its field', async ({ page }) => {
+  test('date pickers constrain bounds and validate inline on blur and Search', async ({ page }) => {
+    await open(page, '/search/openings', 'Opening search', api(result([])));
+    await selectDropdown(page, 'Date type', 'Disturbance');
+
+    const from = field(page, 'From');
+    const to = field(page, 'To');
+    const inlineAlert = main(page).locator('.cds--inline-notification[role="alert"]');
+    await expect(main(page).getByText('YYYY-MM-DD', { exact: true })).toHaveCount(0);
+
+    await searchButton(page).click();
+    await expectFieldError(from, 'Enter a date.');
+    await expectFieldError(to, 'Enter a date.');
+    await expect(from).toBeFocused();
+    await expect(inlineAlert).toHaveCount(0);
+
+    await from.fill('1899-05-01');
+    await from.blur();
+    await expectFieldError(from, 'Enter a date between 1900 and 2050.');
+
+    await from.fill('bad-date');
+    await from.blur();
+    await expectFieldError(from, 'Enter a valid date (YYYY-MM-DD).');
+
+    await from.fill('2024-06-01');
+    await to.fill('2024-01-01');
+    await to.blur();
+    await expectFieldError(to, 'From must be on or before To.');
+
+    await searchButton(page).click();
+    await expect(to).toBeFocused();
+    await expect(inlineAlert).toHaveCount(0);
+  });
+
+  test('a field rule from the API shows on its field without a snackbar', async ({ page }) => {
     await open(
       page,
       '/search/openings',
@@ -237,7 +286,8 @@ test.describe('SIL56 Opening search', () => {
       dropdown(page, 'Date type'),
       'Date Type must be entered when Date From is entered.',
     );
-    await expect(snackbar(page, 'Opening Id must be an integer.')).toBeVisible();
+    await expect(snackbar(page, 'Opening Id must be an integer.')).toHaveCount(0);
+    await expect(main(page).locator('.cds--inline-notification[role="alert"]')).toHaveCount(0);
   });
 
   test('Clear all restores the defaults and drops the results', async ({ page }) => {

@@ -78,7 +78,11 @@ per-screen grids, read-only fields and headings.
 
 ## Messages
 
-- Error alerts are snackbars (Carbon toast, top right, stays until closed), as in nr-fta and nr-fsp-new:
+- **Inline-above-form error notification** (modernized search screens, aligned with #15 and #25):
+  - Show missing-criteria and general/non-field errors in a closable Carbon `InlineNotification` (`kind="error"`, `role="alert"`, low contrast) placed above the form inside the criteria area rather than as a top-right toast.
+  - Move focus to the notification on failure; dismiss it via `×` or automatically when any criteria field changes.
+  - Field-level validation errors stay inline under the specific field (`invalid` / `invalidText`), moving focus to the first invalid field on submit without duplicating field-only errors in a top notification or toast.
+- Error alerts on legacy-ported screens not yet reviewed are snackbars (Carbon toast, top right, stays until closed), as in nr-fta and nr-fsp-new:
   - a failed request: `RuleErrorNotification failure={…}` (legacy rule messages one per line) or
     `useErrorToast(error)`;
   - a legacy message list after a save: `const shown = useMessageToasts(messages)` puts the ERROR messages in the
