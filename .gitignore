@@ -416,3 +416,6 @@ playwright-report/
 test-results/
 blob-report/
 frontend/e2e/.auth/
+
+# macOS
+.DS_Store

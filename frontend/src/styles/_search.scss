@@ -38,7 +38,11 @@
     line-height: 2.5rem;
     // 'BCSans' deliberately falls through to the system font, so every page
     // title renders the same.
-    font-family: 'BCSans', 'IBM Plex Sans', -apple-system, sans-serif;
+    font-family:
+      'BCSans',
+      'IBM Plex Sans',
+      -apple-system,
+      sans-serif;
   }
 }
 
@@ -105,6 +109,31 @@
   .cds--list-box__label,
   .cds--list-box__menu-item__option {
     font-size: 0.875rem;
+  }
+
+  .results-search__actions {
+    justify-content: flex-start;
+    gap: 1rem;
+    margin-block-start: 1rem;
+  }
+
+  .results-search__checkbox-cell {
+    align-self: start;
+
+    @media (min-width: 672px) {
+      padding-block-start: 1.5rem;
+    }
+  }
+
+  @media (min-width: 1056px) {
+    .results-search__field-grid {
+      gap: 1.5rem 2rem;
+    }
+
+    .results-search__field-grid .results-search__group-heading {
+      margin: 0.5rem 0 -0.5rem;
+      color: var(--cds-text-primary);
+    }
   }
 }
 
@@ -418,15 +447,21 @@
   line-height: 1;
   white-space: nowrap;
 
-  svg { flex-shrink: 0; }
+  svg {
+    flex-shrink: 0;
+  }
 }
 
-.results-search__bool--yes svg { fill: #007b00; }
+.results-search__bool--yes svg {
+  fill: #007b00;
+}
 
 .results-search__bool--no {
   color: #525252;
 
-  svg { fill: #858585; }
+  svg {
+    fill: #858585;
+  }
 }
 
 // Footer / pagination bar — shared by every search-style results table:
@@ -567,7 +602,6 @@
   inline-size: 100%;
 }
 
-
 // ── RESULTS additions ──────────────────────────────────────────────────
 // The legacy four-box opening number (grid+letter / square / quad.sub / number).
 .results-search__opening {
@@ -592,6 +626,10 @@
     .cds--text-input {
       padding-inline: 0.5rem;
     }
+  }
+
+  .cds--form__helper-text {
+    margin-block-start: 0.25rem;
   }
 }
 
@@ -625,6 +663,10 @@
 }
 
 // Lookups (legacy sub-search) reuse the search panel inside a modal.
+.results-lookup-modal .results-search__subtitle {
+  margin: 0 0 1rem;
+}
+
 .results-lookup-modal .results-search__results-fullbleed {
   margin-inline: 0;
 }

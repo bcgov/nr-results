@@ -3,6 +3,7 @@ import { Search } from '@carbon/icons-react';
 import { useState, type FC } from 'react';
 
 import OpeningSearchPanel from '@/pages/search/OpeningSearchPanel';
+import { OPENING_SEARCH_GUIDANCE } from '@/pages/search/openingSearchGuidance';
 import type { OpeningSearchRow } from '@/services/openingSearch';
 
 import LookupModal from './LookupModal';
@@ -25,7 +26,8 @@ const OpeningLookup: FC<{
         onClick={() => setOpen(true)}
         disabled={disabled}
       />
-      <LookupModal open={open} title="Opening Tenure Search" onClose={() => setOpen(false)}>
+      <LookupModal open={open} title="Opening search" onClose={() => setOpen(false)}>
+        <p className="results-search__subtitle">{OPENING_SEARCH_GUIDANCE}</p>
         <OpeningSearchPanel
           onSelect={(row) => {
             setOpen(false);

@@ -77,14 +77,19 @@ const leaveAndReturn = async (page: Page, path: string, heading: string) => {
 
 // ---------------------------------------------------------------------------
 
-test.describe('SIL56 Opening Tenure Search', () => {
+test.describe('SIL56 Opening search', () => {
   const PATH = '/v1/results/opening-search';
   const DEFAULTS = {
     orgUnitNo: '1002',
     clientNumber: '00000001',
     clientName: 'MADE-UP FORESTS LTD.',
-    sortBy: 'L',
     clientLocked: false,
+  };
+  const dropdown = (page: Page, label: string) =>
+    main(page).getByRole('combobox', { name: label, exact: true });
+  const selectDropdown = async (page: Page, label: string, optionLabel: string) => {
+    await dropdown(page, label).click();
+    await main(page).getByRole('option', { name: optionLabel, exact: true }).click();
   };
   const opening = (id: number, extra: Record<string, unknown> = {}) => ({
     forestFileId: 'A00001',
@@ -110,36 +115,46 @@ test.describe('SIL56 Opening Tenure Search', () => {
   });
 
   test('the criteria form renders with the defaults applied', async ({ page }) => {
-    await open(page, '/search/openings', 'Opening Tenure Search', api(result([])));
+    await open(page, '/search/openings', 'Opening search', api(result([])));
     for (const label of [
-      'Licence No',
-      'Opening Id',
-      'Licensee Opening Id',
-      'CP',
-      'Timber Mark',
+      'Opening ID',
+      'Licence number',
+      'Licensee opening ID',
+      'Cutting permit',
+      'Timber mark',
       'Block',
-      'Block Status',
-      'Open Category',
-      'Status',
-      'Date Type',
-      'From (YYYY-MM-DD)',
+      'From',
       'To',
-      'Include Other Viewable Categories',
+      'Include viewable categories',
     ]) {
       await expect(field(page, label), label).toBeVisible();
     }
-    // Legacy setDefaults(): the user's org unit, client and sort.
-    await expect(field(page, 'Org Unit')).toHaveValue('1002');
+    for (const label of ['Org unit', 'Status', 'Open category', 'Date type']) {
+      await expect(dropdown(page, label), label).toBeVisible();
+    }
+    await expect(field(page, 'Block Status')).toHaveCount(0);
+    await expect(main(page).getByText('Sort By')).toHaveCount(0);
+    await expect(field(page, 'From')).toBeDisabled();
+    await expect(field(page, 'To')).toBeDisabled();
+
+    // Legacy setDefaults(): the user's org unit and client.
+    await expect(dropdown(page, 'Org unit')).toContainText('DBB - Beta Made-up District');
     await expect(main(page).getByRole('combobox', { name: 'Client' })).toHaveValue(
       '00000001 — MADE-UP FORESTS LTD.',
     );
-    await expect(radio(page, 'Sort By', 'Licence Number')).toBeChecked();
-    // Dropdowns from the code lists ("code - description").
-    await expect(field(page, 'Block Status').getByRole('option')).toHaveText([
-      '',
-      'HB - Harvested',
-      'PB - Planned',
-    ]);
+    // Dropdowns from the code lists ("code - description"), with no empty option when unselected.
+    await dropdown(page, 'Open category').click();
+    await expect(main(page).getByRole('option')).toHaveText(['FTML - Made-up Major Licence']);
+    await page.keyboard.press('Escape');
+
+    // Single-select dropdowns clear in one click via the × button without opening the list.
+    const orgUnitWrap = main(page)
+      .locator('.results-clearable-dropdown')
+      .filter({ has: page.getByRole('combobox', { name: 'Org unit', exact: true }) });
+    await orgUnitWrap.getByRole('button', { name: 'Clear selection' }).click();
+    await expect(dropdown(page, 'Org unit')).toContainText('Choose an option');
+    await expect(dropdown(page, 'Org unit')).toHaveAttribute('aria-expanded', 'false');
+    await expect(orgUnitWrap.getByRole('button', { name: 'Clear selection' })).toHaveCount(0);
     await expect(rowCount(page)).toHaveCount(0);
   });
 
@@ -147,17 +162,17 @@ test.describe('SIL56 Opening Tenure Search', () => {
     await open(
       page,
       '/search/openings',
-      'Opening Tenure Search',
+      'Opening search',
       api(result([opening(9000001), opening(9000002, { cutBlockId: 'B77' })])),
     );
-    await field(page, 'Opening Id').fill('9000001');
-    await field(page, 'Licence No').fill('A00001');
-    await field(page, 'Block Status').selectOption('HB');
-    await field(page, 'Date Type').selectOption('Disturbance');
+    await field(page, 'Opening ID').fill('9000001');
+    await field(page, 'Licence number').fill('A00001');
+    await selectDropdown(page, 'Open category', 'FTML - Made-up Major Licence');
+    await selectDropdown(page, 'Date type', 'Disturbance');
     // Typed dates reach the criteria as YYYY-MM-DD, with or without the dashes.
-    await field(page, 'From (YYYY-MM-DD)').fill('2024-01-15');
+    await field(page, 'From').fill('2024-01-15');
     await field(page, 'To').fill('20241231');
-    await field(page, 'Include Other Viewable Categories').check({ force: true });
+    await field(page, 'Include viewable categories').check({ force: true });
 
     const call = nextCall(page, 'POST', PATH);
     await searchButton(page).click();
@@ -168,11 +183,10 @@ test.describe('SIL56 Opening Tenure Search', () => {
       clientNumber: '00000001',
       openingId: '9000001',
       forestFileId: 'A00001',
-      blockStatus: 'HB',
+      openCategoryCode: 'FTML',
       dateType: 'Disturbance',
       dateFrom: '2024-01-15',
       dateTo: '2024-12-31',
-      sortBy: 'L',
       includeOtherViewableCategories: true,
     });
 
@@ -185,10 +199,10 @@ test.describe('SIL56 Opening Tenure Search', () => {
     await open(
       page,
       '/search/openings',
-      'Opening Tenure Search',
+      'Opening search',
       api(result([], { messages: ['No records found.'] })),
     );
-    await field(page, 'Opening Id').fill('9000001');
+    await field(page, 'Opening ID').fill('9000001');
     await searchButton(page).click();
     await expect(emptyState(page)).toBeVisible();
     await expect(main(page).getByText('No records found.')).toHaveCount(0);
@@ -198,7 +212,7 @@ test.describe('SIL56 Opening Tenure Search', () => {
   test('the minimum-criteria rule from the API shows in the snackbar', async ({ page }) => {
     const message =
       'At least one of Opening, Licence No, Timber Mark, Date Type & Date Range, Opening ID or Licensee Opening ID must be entered.';
-    await open(page, '/search/openings', 'Opening Tenure Search', api(rules([message])));
+    await open(page, '/search/openings', 'Opening search', api(rules([message])));
     await searchButton(page).click();
     await expect(snackbar(page, message)).toBeVisible();
     await expect(rowCount(page)).toHaveCount(0);
@@ -208,7 +222,7 @@ test.describe('SIL56 Opening Tenure Search', () => {
     await open(
       page,
       '/search/openings',
-      'Opening Tenure Search',
+      'Opening search',
       api(
         rules(
           ['Opening Id must be an integer.', 'openingId'],
@@ -216,36 +230,34 @@ test.describe('SIL56 Opening Tenure Search', () => {
         ),
       ),
     );
-    await field(page, 'Opening Id').fill('12x');
+    await field(page, 'Opening ID').fill('12x');
     await searchButton(page).click();
-    await expectFieldError(field(page, 'Opening Id'), 'Opening Id must be an integer.');
+    await expectFieldError(field(page, 'Opening ID'), 'Opening Id must be an integer.');
     await expectFieldError(
-      field(page, 'Date Type'),
+      dropdown(page, 'Date type'),
       'Date Type must be entered when Date From is entered.',
     );
     await expect(snackbar(page, 'Opening Id must be an integer.')).toBeVisible();
   });
 
-  test('Clear restores the defaults and drops the results', async ({ page }) => {
-    await open(page, '/search/openings', 'Opening Tenure Search', api(result([opening(9000001)])));
-    await field(page, 'Org Unit').selectOption('1001');
-    await field(page, 'Opening Id').fill('9000001');
-    await radio(page, 'Sort By', 'Opening').check({ force: true });
+  test('Clear all restores the defaults and drops the results', async ({ page }) => {
+    await open(page, '/search/openings', 'Opening search', api(result([opening(9000001)])));
+    await selectDropdown(page, 'Org unit', 'DAA - Alpha Made-up District');
+    await field(page, 'Opening ID').fill('9000001');
     await searchButton(page).click();
     await expect(rowCount(page)).toHaveText('1 rows returned');
 
-    await clearButton(page).click();
+    await main(page).getByRole('button', { name: 'Clear all', exact: true }).click();
     await expect(rowCount(page)).toHaveCount(0);
-    await expect(field(page, 'Opening Id')).toHaveValue('');
-    await expect(field(page, 'Org Unit')).toHaveValue('1002');
-    await expect(radio(page, 'Sort By', 'Licence Number')).toBeChecked();
+    await expect(field(page, 'Opening ID')).toHaveValue('');
+    await expect(dropdown(page, 'Org unit')).toContainText('DBB - Beta Made-up District');
   });
 
   test('page 2 re-runs the searched criteria with page=1', async ({ page }) => {
     await open(
       page,
       '/search/openings',
-      'Opening Tenure Search',
+      'Opening search',
       api((r) =>
         pageParam(r) === '1'
           ? result([opening(9000051)], { page: 1, totalElements: 51 })
@@ -255,12 +267,12 @@ test.describe('SIL56 Opening Tenure Search', () => {
             ),
       ),
     );
-    await field(page, 'Opening Id').fill('9000001');
+    await field(page, 'Opening ID').fill('9000001');
     await searchButton(page).click();
     await expect(rowCount(page)).toHaveText('51 rows returned');
 
     // Legacy's pager re-ran the searched criteria, not the edited ones (screens.md 0.5).
-    await field(page, 'Opening Id').fill('7');
+    await field(page, 'Opening ID').fill('7');
     const call = nextCall(page, 'POST', PATH);
     await nextPage(page).click();
     const request = await call;
@@ -274,10 +286,10 @@ test.describe('SIL56 Opening Tenure Search', () => {
     await open(
       page,
       '/search/openings',
-      'Opening Tenure Search',
+      'Opening search',
       api(result([opening(9000001), opening(0, { openingId: null, licenseeOpeningId: 'NOID' })])),
     );
-    await field(page, 'Opening Id').fill('9000001');
+    await field(page, 'Opening ID').fill('9000001');
     await searchButton(page).click();
     // No opening id, no Details or History (legacy hid them).
     await expect(row(page, 'NOID').getByRole('button')).toHaveCount(0);
@@ -291,9 +303,9 @@ test.describe('SIL56 Opening Tenure Search', () => {
   });
 
   test('criteria and rows survive leaving the screen and coming back', async ({ page }) => {
-    await open(page, '/search/openings', 'Opening Tenure Search', api(result([opening(9000001)])));
-    await field(page, 'Org Unit').selectOption('1001');
-    await field(page, 'Timber Mark').fill('MK001');
+    await open(page, '/search/openings', 'Opening search', api(result([opening(9000001)])));
+    await selectDropdown(page, 'Org unit', 'DAA - Alpha Made-up District');
+    await field(page, 'Timber mark').fill('MK001');
     await searchButton(page).click();
     await expect(rowCount(page)).toHaveText('1 rows returned');
 
@@ -301,10 +313,10 @@ test.describe('SIL56 Opening Tenure Search', () => {
     await expect(page).toHaveURL(/\/openings\/9000001\/inquiry$/);
     await page.goBack();
 
-    await expect(pageHeading(page, 'Opening Tenure Search')).toBeVisible();
-    await expect(field(page, 'Timber Mark')).toHaveValue('MK001');
+    await expect(pageHeading(page, 'Opening search')).toBeVisible();
+    await expect(field(page, 'Timber mark')).toHaveValue('MK001');
     // The saved org unit wins over the defaults, which apply to a fresh screen only.
-    await expect(field(page, 'Org Unit')).toHaveValue('1001');
+    await expect(dropdown(page, 'Org unit')).toContainText('DAA - Alpha Made-up District');
     await expect(row(page, 'LIC-9000001')).toBeVisible();
   });
 });

@@ -225,7 +225,7 @@ test.describe('licensees (BCeID Business)', () => {
   test('a licensee is not offered Reports, and the page refuses them', async ({ page }) => {
     await signIn(page, { roles: ['RESULTS_UPDATE'], idp: 'BCEID' });
     await openShell(page, '/search/openings');
-    await expect(pageHeading(page, 'Opening Tenure Search')).toBeVisible();
+    await expect(pageHeading(page, 'Opening search')).toBeVisible();
     await expect(navLink(page, 'opening-search')).toHaveCount(1);
     await expect(navLink(page, 'reports')).toHaveCount(0);
     await openShell(page, '/reports');
