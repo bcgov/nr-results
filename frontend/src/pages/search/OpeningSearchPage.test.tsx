@@ -386,6 +386,43 @@ describe('SIL56 Opening search', () => {
     expect(sent.dateTo).toBe('2024-06-30');
   });
 
+  it('clears previous results when a follow-up Search fails local validation', async () => {
+    searchOpenings.mockResolvedValue({
+      content: [
+        {
+          forestFileId: 'A12345',
+          cuttingPermitId: null,
+          timberMark: null,
+          cutBlockId: '1',
+          opening: ' 82A 007 0.0   12',
+          disturbanceGrossArea: 12.5,
+          openCategoryCode: 'FTML',
+          openingStatusCode: 'APP',
+          amendmentInd: 'N',
+          openingId: 42,
+          licenseeOpeningId: null,
+        },
+      ],
+      page: 0,
+      size: 50,
+      totalElements: 1,
+      clientName: 'ACME FOREST',
+      messages: [],
+    });
+
+    renderPage(['RESULTS56OPENTENSRCHACTION/Details']);
+    const openingId = await screen.findByLabelText('Opening ID');
+    await userEvent.type(openingId, '42');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('1 rows returned')).toBeInTheDocument();
+
+    // Clearing the qualifying criterion and searching again clears stale rows.
+    await userEvent.clear(openingId);
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(getInlineAlert()).toBeInTheDocument());
+    expect(screen.queryByText('1 rows returned')).not.toBeInTheDocument();
+  });
+
   it('offers Details and History only with those grants', async () => {
     searchOpenings.mockResolvedValue({
       content: [

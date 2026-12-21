@@ -431,6 +431,7 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
         setDateErrors(nextDateErrors);
         setInlineError(null);
         setFailure(null);
+        setResult(null);
         focusField(nextDateErrors.dateFrom ? 'os-dateFrom' : 'os-dateTo');
         return;
       }
@@ -450,6 +451,7 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
     if (!hasQualifyingCriteria(criteria, rawFrom, rawTo)) {
       setInlineError({ title: CRITERIA_ERROR_TITLE, subtitle: CRITERIA_ERROR_BODY });
       setFailure(null);
+      setResult(null);
       setNotificationFocusTick((n) => n + 1);
       return;
     }
