@@ -288,6 +288,47 @@ describe('SIL56 Opening search', () => {
     expect(alert).toHaveTextContent('Fill in one of the fields listed above.');
   });
 
+  it('shows orgUnitNo field errors inline and falls back to the notification for unmapped fields', async () => {
+    searchOpenings.mockRejectedValueOnce(
+      new ApiRuleFailure(
+        'x',
+        [
+          {
+            key: 'sil.error.usr.invalid.value',
+            field: 'orgUnitNo',
+            severity: 'ERROR',
+            message: 'Org Unit is invalid.',
+          },
+        ],
+        422,
+      ),
+    );
+    renderPage([]);
+    await userEvent.type(await screen.findByLabelText('Opening ID'), '123');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('Org Unit is invalid.')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Org unit' })).toHaveFocus();
+    expect(getInlineAlert()).not.toBeInTheDocument();
+
+    searchOpenings.mockRejectedValueOnce(
+      new ApiRuleFailure(
+        'x',
+        [
+          {
+            key: 'sil.error.usr.invalid.value',
+            field: 'unknownField',
+            severity: 'ERROR',
+            message: 'Unexpected validation failure.',
+          },
+        ],
+        422,
+      ),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(getInlineAlert()).toBeInTheDocument());
+    expect(getInlineAlert()).toHaveTextContent('Unexpected validation failure.');
+  });
+
   it('validates Opening search dates inline on blur and Search, focusing the first invalid field', async () => {
     renderPage([]);
     const dateType = await screen.findByRole('combobox', { name: 'Date type' });

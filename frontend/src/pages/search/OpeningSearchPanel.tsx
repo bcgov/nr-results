@@ -82,6 +82,7 @@ interface InlineErrorState {
 const FIELD_FOCUS_IDS: Record<string, string> = {
   openingId: 'os-openingId',
   openingNumber: 'os-openingNumber1',
+  orgUnitNo: 'os-orgUnit',
   clientNumber: 'os-client',
   clientLocnCode: 'os-client',
   dateType: 'os-dateType',
@@ -92,6 +93,7 @@ const FIELD_FOCUS_IDS: Record<string, string> = {
 const FIELD_ORDER = [
   'openingId',
   'openingNumber',
+  'orgUnitNo',
   'clientNumber',
   'clientLocnCode',
   'dateType',
@@ -291,7 +293,12 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
 
   const focusField = useCallback((id: string) => {
     const el = formRef.current?.querySelector<HTMLElement>(`[id="${id}"]`);
-    el?.focus();
+    if (!el) return;
+    // Carbon Dropdown puts `id` on its wrapper div; focus the inner combobox button when so.
+    const target = el.matches('input, button, select, textarea, [tabindex]')
+      ? el
+      : el.querySelector<HTMLElement>('button[role="combobox"], input, button, select, textarea');
+    target?.focus();
   }, []);
 
   const readDateInput = (key: DateFieldKey): string => {
@@ -376,14 +383,16 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
         setResult(null);
         if (err instanceof ApiRuleFailure) {
           const hasCriteriaError = err.rules.some((r) => r.key === CRITERIA_ERROR_KEY);
-          const nonFieldRules = err.rules.filter((r) => !r.field && r.key !== CRITERIA_ERROR_KEY);
+          const unmappedRules = err.rules.filter(
+            (r) => r.key !== CRITERIA_ERROR_KEY && (!r.field || !(r.field in FIELD_FOCUS_IDS)),
+          );
           if (hasCriteriaError) {
             setInlineError({ title: CRITERIA_ERROR_TITLE, subtitle: CRITERIA_ERROR_BODY });
             setNotificationFocusTick((n) => n + 1);
-          } else if (nonFieldRules.length > 0) {
+          } else if (unmappedRules.length > 0) {
             setInlineError({
               title: 'Please correct the following',
-              rules: nonFieldRules.map((r) => r.message),
+              rules: unmappedRules.map((r) => r.message),
             });
             setNotificationFocusTick((n) => n + 1);
           } else if (err.rules.length === 0) {
@@ -575,6 +584,8 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               selectedItem={selectedOption(orgUnitItems, criteria.orgUnitNo)}
               itemToString={(item) => item?.label ?? ''}
               onChange={({ selectedItem }) => set('orgUnitNo', selectedItem?.value ?? '')}
+              invalid={!!fieldError('orgUnitNo')}
+              invalidText={fieldError('orgUnitNo')}
             />
 
             {/* One type-ahead field for client and location (nr-fta / nr-fsp-new ClientComboBox) in
