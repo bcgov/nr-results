@@ -175,6 +175,7 @@ export default function App() {
     return <div aria-busy="true" />;
   }
 
+  
   // Signed in, but the token carries no RESULTS role (legacy: "there are no
   // RESULTS roles associated with user").
   const hasRole = isLoggedIn && (user?.roles?.length ?? 0) > 0;
