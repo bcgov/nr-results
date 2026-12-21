@@ -16,6 +16,7 @@ Before reading code or specs, confirm the workspace is up to date so triage neve
 ```bash
 git status -s && git branch --show-current
 git fetch origin main
+git rev-list --left-right --count HEAD...origin/main
 git log -n 5 --oneline
 ```
 
@@ -25,7 +26,7 @@ Compare `HEAD` against the refreshed `origin/main` and flag any local edits or s
 
 Collect every available UX source before inspecting the implementation:
 
-1. **GitHub epic:** read the epic body, comments, and existing sub-issues (`gh issue view <epic> --comments` and the sub-issues list) so completed or in-flight work is accounted for.
+1. **GitHub epic:** read the epic body, comments, and existing sub-issues (`gh issue view <epic> --comments` and `gh api --paginate repos/<owner>/<repo>/issues/<epic>/sub_issues --jq '.[] | {number, state, title}'`) so completed or in-flight work is accounted for.
 2. **Attached specs and handoff docs:** download and read any attached `*-handoff*.md` or pattern markdown files linked in the epic or its comments. Note any **"Already built"** or **"Pending — build last"** sections.
 3. **Figma frames and handoff notes:** when a Figma link and Figma MCP tools are available, inspect the linked frames, handoff note cards, and any `"Question for dev"` cards.
 4. **Companion and pattern epics:** cross-check any linked or companion UX/pattern epics, shared Figma pages/components, attached specs, and repo docs (`docs/ui-conventions.md`, `docs/migration-plan.md`, `docs/legacy/`) **before** flagging a question, so items already answered in shared patterns are not asked twice.
@@ -47,7 +48,7 @@ Collect every available UX source before inspecting the implementation:
    - Backend API, DTO, validation, sorting, or pagination impacts (`backend/src/main/java/`)
    - Write, transaction, and state-sync impacts (dirty-form guards, optimistic-lock `revisionCount`, multi-step modal atomicity, status locks such as `RET`/`AMG`, summary-card refreshes)
    - Code-list label formatting assumptions (`code - description` vs. descriptions that already include the code)
-   - RBAC and permission impacts (`security/webade-action-grants.csv`, `docs/rbac.md`, `docs/rbac-guide.md`)
+   - RBAC and permission impacts (`backend/src/main/resources/security/webade-action-grants.csv`, `docs/rbac.md`, `docs/rbac-guide.md`)
    - Doc and register updates (`docs/ui-conventions.md`, `docs/migration-plan.md`)
 6. **Detect contradictions:** report any disagreement across the epic checklist, Figma frames/notes, handoff `.md`, companion pattern epics, `docs/ui-conventions.md`, and `main`.
 
@@ -79,7 +80,7 @@ Apply these sizing and output rules:
   1. **Recommended implementation order** and explicit dependencies (`Depends on #...`)
   2. **Fibonacci story-point estimate** (`1, 2, 3, 5, 8, 13`) grounded in the already-built audit
   3. **Stack involvement** (`Frontend only`, `Backend only`, or `Both Frontend + Backend`, plus doc updates)
-- **Make each draft implementation-ready:** cite Figma node IDs / handoff sections, exact affected file paths, legacy parity rules vs. deliberate deviations (`docs/migration-plan.md`), Given/When/Then acceptance criteria, and verification commands.
+- **Make each draft implementation-ready:** cite Figma node IDs / handoff sections when available (otherwise note which source is missing), exact affected file paths, legacy parity rules vs. deliberate deviations (`docs/migration-plan.md`), Given/When/Then acceptance criteria, and verification commands.
 
 ## 6. Create and link GitHub issues (only after user approval)
 
