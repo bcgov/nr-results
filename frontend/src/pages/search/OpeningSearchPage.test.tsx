@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -222,10 +222,10 @@ describe('SIL56 Opening search', () => {
     await userEvent.type(screen.getByLabelText('From'), '2024-01-15');
     await userEvent.type(screen.getByLabelText('To'), '2024-12-31');
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByText('1 rows returned')).toBeInTheDocument();
+    expect(await screen.findByText('Total search results: 1')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear all' }));
-    expect(screen.queryByText('1 rows returned')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total search results: 1')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Opening ID')).toHaveValue('');
     expect(dateType).toHaveTextContent('Choose an option');
     expect(screen.getByLabelText('From')).toBeDisabled();
@@ -414,16 +414,16 @@ describe('SIL56 Opening search', () => {
     const openingId = await screen.findByLabelText('Opening ID');
     await userEvent.type(openingId, '42');
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByText('1 rows returned')).toBeInTheDocument();
+    expect(await screen.findByText('Total search results: 1')).toBeInTheDocument();
 
     // Clearing the qualifying criterion and searching again clears stale rows.
     await userEvent.clear(openingId);
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     await waitFor(() => expect(getInlineAlert()).toBeInTheDocument());
-    expect(screen.queryByText('1 rows returned')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total search results: 1')).not.toBeInTheDocument();
   });
 
-  it('offers Details and History only with those grants', async () => {
+  it('omits History on Search > Openings, shows it when showHistory is set, and disables Details in RESULTS301 lookup', async () => {
     searchOpenings.mockResolvedValue({
       content: [
         {
@@ -441,17 +441,230 @@ describe('SIL56 Opening search', () => {
         },
       ],
       page: 0,
-      size: 50,
+      size: 10,
       totalElements: 1,
       clientName: 'ACME FOREST',
       messages: [],
     });
+    const first = renderPage([
+      'RESULTS56OPENTENSRCHACTION/Details',
+      'RESULTS56OPENTENSRCHACTION/History',
+    ]);
+    await userEvent.type(await screen.findByLabelText('Licence number'), 'A1');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('Total search results: 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Details' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'History' })).not.toBeInTheDocument();
+    first.unmount();
+
+    const me: MeContextShape = {
+      me: null,
+      isLoading: false,
+      error: null,
+      can: (a) =>
+        ['RESULTS56OPENTENSRCHACTION/Details', 'RESULTS56OPENTENSRCHACTION/History'].includes(a),
+      reload: () => undefined,
+    };
+    const second = render(
+      <MemoryRouter>
+        <MeContext.Provider value={me}>
+          <OpeningSearchPanel showHistory />
+        </MeContext.Provider>
+      </MemoryRouter>,
+    );
+    await userEvent.type(await screen.findByLabelText('Licence number'), 'A1');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('Total search results: 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'History' })).toBeInTheDocument();
+    second.unmount();
+
+    render(
+      <MemoryRouter>
+        <MeContext.Provider value={me}>
+          <OpeningLookup onSelect={vi.fn()} disableDetails />
+        </MeContext.Provider>
+      </MemoryRouter>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Search for an opening' }));
+    await userEvent.type(await screen.findByLabelText('Licence number'), 'A1');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('Total search results: 1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Details' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Select' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'History' })).not.toBeInTheDocument();
+  });
+
+  it('renders modernized 12 columns, status tags, Yes/No amend, empty cells, server-side sorting, page sizes, and zero-result empty state', async () => {
+    const rowFor = (openingId: number, status: string, amend: string | null) => ({
+      forestFileId: 'A12345',
+      cuttingPermitId: null,
+      timberMark: 'TM1',
+      cutBlockId: 'CB1',
+      opening: ' 82A 007 0.0   12',
+      disturbanceGrossArea: 12.5,
+      openCategoryCode: 'FTML',
+      openingStatusCode: status,
+      amendmentInd: amend,
+      openingId,
+      licenseeOpeningId: null,
+    });
+
+    const resolvedPage = {
+      content: [
+        rowFor(1, 'DFT', 'Y'),
+        rowFor(2, 'APP', 'N'),
+        rowFor(3, 'FG', null),
+        rowFor(4, 'SUB', 'Y'),
+        rowFor(5, 'AMD', 'N'),
+        rowFor(6, 'AMG', 'N'),
+        rowFor(7, 'RET', 'N'),
+        rowFor(8, 'RMD', 'N'),
+      ],
+      page: 0,
+      size: 10,
+      totalElements: 25,
+      clientName: 'ACME FOREST',
+      messages: [],
+    };
+    searchOpenings.mockResolvedValue(resolvedPage);
+
+    // Loading skeleton renders all 12 identical columns while pending.
+    let resolvePending!: (value: Awaited<ReturnType<typeof searchOpenings>>) => void;
+    searchOpenings.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePending = resolve;
+        }),
+    );
+
     renderPage(['RESULTS56OPENTENSRCHACTION/Details']);
     await userEvent.type(await screen.findByLabelText('Licence number'), 'A1');
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
-    expect(await screen.findByText('1 rows returned')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Details' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'History' })).not.toBeInTheDocument();
+
+    expect(
+      await screen.findByText('Searching...', { selector: '.results-search__results-count' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())).toEqual([
+      'Actions',
+      'Opening ID',
+      'Status',
+      'Licence number',
+      'Cut block',
+      'Timber mark',
+      'Cutting permit',
+      'Mapsheet key',
+      'Harvest area (ha)',
+      'Category',
+      'Amend',
+      'Licensee opening ID',
+    ]);
+
+    resolvePending(resolvedPage);
+
+    expect(await screen.findByText('Total search results: 25')).toBeInTheDocument();
+    expect(searchOpenings).toHaveBeenLastCalledWith(expect.anything(), 0, {
+      size: 10,
+      sortField: 'opening',
+      sortDir: 'ASC',
+    });
+
+    const headers = screen.getAllByRole('columnheader');
+    expect(
+      headers.map((h) =>
+        (h.querySelector('.cds--table-header-label')?.textContent ?? h.textContent)?.trim(),
+      ),
+    ).toEqual([
+      'Actions',
+      'Opening ID',
+      'Status',
+      'Licence number',
+      'Cut block',
+      'Timber mark',
+      'Cutting permit',
+      'Mapsheet key',
+      'Harvest area (ha)',
+      'Category',
+      'Amend',
+      'Licensee opening ID',
+    ]);
+
+    // Default sort is Mapsheet key ascending; aria-sort appears only on the active column.
+    expect(headers[0]).not.toHaveAttribute('aria-sort');
+    expect(headers[1]).not.toHaveAttribute('aria-sort');
+    expect(headers[7]).toHaveAttribute('aria-sort', 'ascending');
+
+    // Status tags with agreed #15 colours & labels.
+    expect(screen.getByText('Draft').closest('.cds--tag')).toHaveClass('cds--tag--gray');
+    expect(screen.getByText('Approved').closest('.cds--tag')).toHaveClass('cds--tag--green');
+    expect(screen.getByText('Free growing').closest('.cds--tag')).toHaveClass('cds--tag--teal');
+    expect(screen.getByText('Submitted').closest('.cds--tag')).toHaveClass('cds--tag--blue');
+    expect(screen.getByText('Amended').closest('.cds--tag')).toHaveClass('cds--tag--purple');
+    expect(screen.getByText('Amalgamate').closest('.cds--tag')).toHaveClass('cds--tag--magenta');
+    expect(screen.getByText('Retired').closest('.cds--tag')).toHaveClass('cds--tag--red');
+    expect(screen.getByText('Removed').closest('.cds--tag')).toHaveClass('cds--tag--outline');
+
+    // Amend Yes/No and empty cell — + No value.
+    expect(screen.getAllByText('Yes').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('No').length).toBeGreaterThanOrEqual(5);
+    expect(screen.getAllByText('No value').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+
+    // Clicking another sortable column sorts ascending from page 0; clicking again toggles DESC.
+    await userEvent.click(screen.getByRole('button', { name: /Opening ID/ }));
+    await waitFor(() => {
+      expect(searchOpenings).toHaveBeenLastCalledWith(expect.anything(), 0, {
+        size: 10,
+        sortField: 'openingId',
+        sortDir: 'ASC',
+      });
+      const updatedHeaders = screen.getAllByRole('columnheader');
+      expect(updatedHeaders[1]).toHaveAttribute('aria-sort', 'ascending');
+      expect(updatedHeaders[7]).not.toHaveAttribute('aria-sort');
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /Opening ID/ }));
+    await waitFor(() => {
+      expect(searchOpenings).toHaveBeenLastCalledWith(expect.anything(), 0, {
+        size: 10,
+        sortField: 'openingId',
+        sortDir: 'DESC',
+      });
+      const updatedHeaders = screen.getAllByRole('columnheader');
+      expect(updatedHeaders[1]).toHaveAttribute('aria-sort', 'descending');
+    });
+
+    // Page size Carbon Dropdown supports [10, 20, 50, 100] and changing size re-queries page 0.
+    const pageSizeButton = screen.getByRole('combobox', { name: /Items per page/i });
+    await userEvent.click(pageSizeButton);
+    const pageSizeMenu = screen.getByRole('listbox', { name: /Items per page/i });
+    expect(
+      within(pageSizeMenu)
+        .getAllByRole('option')
+        .map((o) => o.textContent?.trim()),
+    ).toEqual(['10', '20', '50', '100']);
+    await userEvent.click(within(pageSizeMenu).getByRole('option', { name: '20' }));
+    await waitFor(() =>
+      expect(searchOpenings).toHaveBeenLastCalledWith(expect.anything(), 0, {
+        size: 20,
+        sortField: 'openingId',
+        sortDir: 'DESC',
+      }),
+    );
+
+    // Zero results keep criteria, show Total search results: 0 above NoSearchResults, and omit table/pagination.
+    searchOpenings.mockResolvedValueOnce({
+      content: [],
+      page: 0,
+      size: 20,
+      totalElements: 0,
+      clientName: 'ACME FOREST',
+      messages: ['No records found.'],
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('Total search results: 0')).toBeInTheDocument();
+    expect(screen.getByText('No results found')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Licence number')).toHaveValue('A1');
   });
 
   it('invalidates pre-upgrade session snapshots containing removed blockStatus or sortBy keys', async () => {
@@ -505,7 +718,7 @@ describe('SIL56 Opening search', () => {
     renderPage([]);
 
     expect(await screen.findByLabelText('Opening ID')).toHaveValue('');
-    expect(screen.queryByText('100 rows returned')).not.toBeInTheDocument();
+    expect(screen.queryByText('Total search results: 100')).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByRole('combobox', { name: 'Client' })).toHaveValue(
         '00012345 — ACME FOREST',
