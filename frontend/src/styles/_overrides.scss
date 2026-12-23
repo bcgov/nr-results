@@ -630,10 +630,14 @@ Light → dark token map (light values intentionally left in the page SCSS):
 :root[data-carbon-theme='g100'] {
   // ── Header band + label ──
   .results-search__table .cds--data-table thead th,
-  .results-search__table .cds--data-table thead th .cds--table-header-label,
-  .results-inbox__table .cds--data-table thead th,
-  .results-inbox__table .cds--data-table thead th .cds--table-header-label {
+  .results-inbox__table .cds--data-table thead th {
     background-color: var(--cds-layer-accent-01);
+    color: var(--cds-text-primary);
+  }
+
+  .results-search__table .cds--data-table thead th .cds--table-header-label,
+  .results-inbox__table .cds--data-table thead th .cds--table-header-label {
+    background-color: transparent;
     color: var(--cds-text-primary);
   }
 
@@ -664,7 +668,8 @@ Light → dark token map (light values intentionally left in the page SCSS):
   // lines on the dark bar. Both scopes, mirroring the shared light block.
   .results-search__results,
   .results-inbox__results {
-    .cds--pagination .cds--select__item-count {
+    .cds--pagination .cds--select__item-count,
+    .cds--pagination .results-search__page-size-dropdown.cds--dropdown__wrapper--inline {
       border-inline-end-color: var(--cds-border-strong-01);
     }
     .cds--pagination__right {

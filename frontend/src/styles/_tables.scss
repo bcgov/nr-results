@@ -24,10 +24,37 @@
   --cds-text-secondary: var(--cds-text-primary);
 }
 
-// Header fill on the cell only — leave the sort button's own :hover
-// background intact for sortable columns.
+// Header fill on the cell only — let `.cds--table-sort` inherit it cleanly
+// and darken only on hover (never stuck on `.cds--table-sort--active`).
 .cds--data-table thead th {
   background-color: #dfdfe1;
+}
+
+.cds--data-table thead th .cds--table-sort {
+  background-color: transparent;
+}
+
+.cds--data-table thead th .cds--table-sort .cds--table-header-label {
+  background-color: transparent;
+}
+
+.cds--data-table thead th .cds--table-sort.cds--table-sort--active {
+  background-color: transparent;
+}
+
+.cds--data-table thead th .cds--table-sort:hover,
+.cds--data-table thead th .cds--table-sort.cds--table-sort--active:hover {
+  background-color: #d2d2d5;
+}
+
+.cds--data-table thead th .cds--table-sort:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.cds--data-table thead th .cds--table-sort:focus-visible {
+  outline: 2px solid var(--cds-focus);
+  outline-offset: -2px;
 }
 
 // Header typography. Target the th (covers plain headers + cascades) plus
@@ -107,6 +134,17 @@
 
   .cds--data-table thead th {
     background-color: var(--cds-layer-accent-01);
+  }
+
+  .cds--data-table thead th .cds--table-sort,
+  .cds--data-table thead th .cds--table-sort .cds--table-header-label,
+  .cds--data-table thead th .cds--table-sort.cds--table-sort--active {
+    background-color: transparent;
+  }
+
+  .cds--data-table thead th .cds--table-sort:hover,
+  .cds--data-table thead th .cds--table-sort.cds--table-sort--active:hover {
+    background-color: var(--cds-layer-hover-01);
   }
 
   .cds--data-table thead th,

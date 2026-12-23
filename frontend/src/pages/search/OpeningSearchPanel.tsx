@@ -3,8 +3,11 @@ import {
   Checkbox,
   DataTable,
   DataTableSkeleton,
+  Dropdown,
+  IconButton,
   InlineNotification,
-  Pagination,
+  Select,
+  SelectItem,
   Table,
   TableBody,
   TableCell,
@@ -15,7 +18,13 @@ import {
   TextInput,
   Tile,
 } from '@carbon/react';
-import { CloseFilled, Search as SearchIcon } from '@carbon/icons-react';
+import {
+  CaretLeft,
+  CaretRight,
+  CloseFilled,
+  Search as SearchIcon,
+  View,
+} from '@carbon/icons-react';
 import {
   useCallback,
   useEffect,
@@ -32,6 +41,8 @@ import { useNavigate } from 'react-router-dom';
 
 import { isNoRecordsMessage, NoSearchResults } from '@/components/EmptyState/NoResults';
 import ClientComboBox from '@/components/ClientComboBox';
+import { openingStatus } from '@/components/StatusTag/openingStatus';
+import StatusTag from '@/components/StatusTag/StatusTag';
 import { useMe } from '@/context/me/useMe';
 import { useCodeList } from '@/hooks/useCodeList';
 import { ApiRuleFailure } from '@/lib/ruleErrors';
@@ -43,22 +54,28 @@ import {
   type OpeningSearchDefaults,
   type OpeningSearchResult,
   type OpeningSearchRow,
+  type OpeningSortDir,
 } from '@/services/openingSearch';
 import { parseTypedDate } from '@/utils/typedDate';
 
 /**
  * SIL56 Opening search (docs/legacy/screens.md "SIL56").
  *
- * Fields, dropdown sources, defaults, 50-row pages and the Details / History
- * row actions follow the legacy screen. R86: Block Status and Sort By were
- * removed in Search-01 (#11 / #19). M6: missing-criteria and general errors
- * render in a closable inline notification above the form (no toast), and date
- * validation uses shorter field-level messages (Search-02 / Search-03, #11 / #25).
- * Criteria and results are kept for the browser tab, so returning to the screen
- * shows them again as legacy's session form did.
+ * Fields, dropdown sources, defaults, and Details / History row actions follow
+ * the legacy screen. R86: Block Status and Sort By were removed in Search-01
+ * (#11 / #19). M6: missing-criteria and general errors render in a closable
+ * inline notification above the form (no toast), and date validation uses
+ * shorter field-level messages (Search-02 / Search-03, #11 / #25). R87: Results
+ * use modernized column order, StatusTag, Yes/No amend, — empty cells,
+ * server-side sorting, selectable page sizes (default 10), and Search > Openings
+ * omits History (Search-04 / Search-05, #11 / #26). Criteria and results are
+ * kept for the browser tab, so returning to the screen shows them again.
  */
 
-const PAGE_SIZE = 50;
+const DEFAULT_PAGE_SIZE = 10;
+const PAGE_SIZES = [10, 20, 50, 100];
+const DEFAULT_SORT_FIELD = 'opening';
+const DEFAULT_SORT_DIR: OpeningSortDir = 'ASC';
 const ACTION = 'RESULTS56OPENTENSRCHACTION';
 
 const OPENING_SEARCH_MIN_DATE = '1900-01-01';
@@ -149,19 +166,129 @@ const selectedOption = (items: DropdownOption[], value: string): DropdownOption 
   value ? (items.find((o) => o.value === value) ?? null) : null;
 
 const HEADERS = [
-  { key: 'forestFileId', header: 'Licence Number' },
-  { key: 'cuttingPermitId', header: 'CP' },
-  { key: 'timberMark', header: 'Timber Mark' },
-  { key: 'cutBlockId', header: 'Cut Block' },
-  { key: 'opening', header: 'Opening' },
-  { key: 'disturbanceGrossArea', header: 'Harvest Area(ha)' },
-  { key: 'openCategoryCode', header: 'Category' },
-  { key: 'openingStatusCode', header: 'Open Status' },
-  { key: 'amendmentInd', header: 'Amend' },
+  { key: 'actions', header: 'Actions' },
   { key: 'openingId', header: 'Opening ID' },
-  { key: 'licenseeOpeningId', header: 'Licensee Opening Ref ID' },
-  { key: 'actions', header: '' },
+  { key: 'openingStatusCode', header: 'Status' },
+  { key: 'forestFileId', header: 'Licence number' },
+  { key: 'cutBlockId', header: 'Cut block' },
+  { key: 'timberMark', header: 'Timber mark' },
+  { key: 'cuttingPermitId', header: 'Cutting permit' },
+  { key: 'opening', header: 'Mapsheet key' },
+  { key: 'disturbanceGrossArea', header: 'Harvest area (ha)' },
+  { key: 'openCategoryCode', header: 'Category' },
+  { key: 'amendmentInd', header: 'Amend' },
+  { key: 'licenseeOpeningId', header: 'Licensee opening ID' },
 ];
+
+const EmptyCell: FC = () => (
+  <span>
+    <span aria-hidden="true">—</span>
+    <span className="cds--visually-hidden">No value</span>
+  </span>
+);
+
+interface OpeningPaginationProps {
+  page: number;
+  pageSize: number;
+  pageSizes: number[];
+  totalItems: number;
+  onPageChange: (nextPageOneBased: number) => void;
+  onPageSizeChange: (nextSize: number) => void;
+}
+
+const OpeningPagination: FC<OpeningPaginationProps> = ({
+  page,
+  pageSize,
+  pageSizes,
+  totalItems,
+  onPageChange,
+  onPageSizeChange,
+}) => {
+  const totalPages = Math.max(Math.ceil(totalItems / pageSize), 1);
+  const startItem = Math.min(pageSize * (page - 1) + 1, totalItems);
+  const endItem = Math.min(page * pageSize, totalItems);
+  const backDisabled = page <= 1;
+  const forwardDisabled = page >= totalPages;
+
+  return (
+    <div className="cds--pagination cds--pagination--md cds--layout--size-md results-search__pagination">
+      <div className="cds--pagination__left">
+        <Dropdown<number>
+          id="os-page-size"
+          className="results-search__page-size-dropdown"
+          type="inline"
+          size="md"
+          direction="top"
+          titleText="Items per page:"
+          label={String(pageSize)}
+          items={pageSizes}
+          selectedItem={pageSize}
+          itemToString={(n) => (n != null ? String(n) : '')}
+          onChange={({ selectedItem }) => {
+            if (selectedItem != null && selectedItem !== pageSize) {
+              onPageSizeChange(selectedItem);
+            }
+          }}
+        />
+        <span className="cds--pagination__text cds--pagination__items-count">
+          {`${startItem}–${endItem} of ${totalItems} items`}
+        </span>
+      </div>
+      <div className="cds--pagination__right">
+        <Select
+          id="os-page-number"
+          className="cds--select__page-number"
+          labelText={`Page of ${totalPages} ${totalPages === 1 ? 'page' : 'pages'}`}
+          inline
+          hideLabel
+          value={page}
+          disabled={totalPages <= 1}
+          onChange={(e) => {
+            const nextPage = Number(e.target.value);
+            if (nextPage >= 1 && nextPage <= totalPages && nextPage !== page) {
+              onPageChange(nextPage);
+            }
+          }}
+        >
+          {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((p) => (
+            <SelectItem key={p} value={p} text={String(p)} />
+          ))}
+        </Select>
+        <span className="cds--pagination__text">
+          {`of ${totalPages} ${totalPages === 1 ? 'page' : 'pages'}`}
+        </span>
+        <div className="cds--pagination__control-buttons">
+          <IconButton
+            align="top"
+            disabled={backDisabled}
+            kind="ghost"
+            className={`cds--pagination__button cds--pagination__button--backward${
+              backDisabled ? ' cds--pagination__button--no-index' : ''
+            }`}
+            label="Previous page"
+            aria-label="Previous page"
+            onClick={() => onPageChange(page - 1)}
+          >
+            <CaretLeft />
+          </IconButton>
+          <IconButton
+            align="top"
+            disabled={forwardDisabled}
+            kind="ghost"
+            className={`cds--pagination__button cds--pagination__button--forward${
+              forwardDisabled ? ' cds--pagination__button--no-index' : ''
+            }`}
+            label="Next page"
+            aria-label="Next page"
+            onClick={() => onPageChange(page + 1)}
+          >
+            <CaretRight />
+          </IconButton>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 interface SavedState {
   criteria: OpeningSearchCriteria;
@@ -170,6 +297,9 @@ interface SavedState {
   clientName: string;
   result: OpeningSearchResult | null;
   page: number;
+  pageSize?: number;
+  sortField?: string;
+  sortDir?: OpeningSortDir;
 }
 
 const REMOVED_CRITERIA_KEYS = ['blockStatus', 'sortBy'] as const;
@@ -207,9 +337,18 @@ interface PanelProps {
   onSelect?: (row: OpeningSearchRow) => void;
   /** Keep criteria and results for the tab (menu screen only). */
   persistKey?: string;
+  /** Show History row action (Event Tracking entry point -> RESULTS610). */
+  showHistory?: boolean;
+  /** Disable Details row action (OpeningLookup opened from RESULTS301 Opening Inquiry). */
+  disableDetails?: boolean;
 }
 
-const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
+const OpeningSearchPanel: FC<PanelProps> = ({
+  onSelect,
+  persistKey,
+  showHistory = false,
+  disableDetails = false,
+}) => {
   const navigate = useNavigate();
   const { can } = useMe();
   const saved = loadState(persistKey);
@@ -222,6 +361,9 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
   const [searched, setSearched] = useState<OpeningSearchCriteria | null>(saved?.searched ?? null);
   const [result, setResult] = useState<OpeningSearchResult | null>(saved?.result ?? null);
   const [page, setPage] = useState(saved?.page ?? 0);
+  const [pageSize, setPageSize] = useState(saved?.pageSize ?? DEFAULT_PAGE_SIZE);
+  const [sortField, setSortField] = useState(saved?.sortField ?? DEFAULT_SORT_FIELD);
+  const [sortDir, setSortDir] = useState<OpeningSortDir>(saved?.sortDir ?? DEFAULT_SORT_DIR);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<ApiRuleFailure | Error | null>(null);
   const [inlineError, setInlineError] = useState<InlineErrorState | null>(null);
@@ -281,9 +423,18 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
 
   useEffect(() => {
     if (!persistKey) return;
-    const state: SavedState = { criteria, searched, clientName, result, page };
+    const state: SavedState = {
+      criteria,
+      searched,
+      clientName,
+      result,
+      page,
+      pageSize,
+      sortField,
+      sortDir,
+    };
     sessionStorage.setItem(persistKey, JSON.stringify(state));
-  }, [persistKey, criteria, searched, clientName, result, page]);
+  }, [persistKey, criteria, searched, clientName, result, page, pageSize, sortField, sortDir]);
 
   useEffect(() => {
     if (notificationFocusTick > 0) {
@@ -367,15 +518,28 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
   };
 
   const run = useCallback(
-    async (c: OpeningSearchCriteria, nextPage: number) => {
+    async (
+      c: OpeningSearchCriteria,
+      nextPage: number,
+      nextSize = pageSize,
+      nextSortField = sortField,
+      nextSortDir = sortDir,
+    ) => {
       setLoading(true);
       setFailure(null);
       setInlineError(null);
       try {
-        const r = await searchOpenings(c, nextPage);
+        const r = await searchOpenings(c, nextPage, {
+          size: nextSize,
+          sortField: nextSortField,
+          sortDir: nextSortDir,
+        });
         setResult(r);
         setSearched(c);
         setPage(nextPage);
+        setPageSize(nextSize);
+        setSortField(nextSortField);
+        setSortDir(nextSortDir);
         setClientName(r.clientName);
       } catch (e) {
         const err = e instanceof Error ? e : new Error('The search could not be completed.');
@@ -410,8 +574,14 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
         setLoading(false);
       }
     },
-    [focusField],
+    [focusField, pageSize, sortDir, sortField],
   );
+
+  const handleSort = (headerKey: string) => {
+    if (headerKey === 'actions' || !searched || loading) return;
+    const nextDir: OpeningSortDir = headerKey === sortField && sortDir === 'ASC' ? 'DESC' : 'ASC';
+    void run(searched, 0, pageSize, headerKey, nextDir);
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -469,6 +639,8 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
     setResult(null);
     setSearched(null);
     setPage(0);
+    setSortField(DEFAULT_SORT_FIELD);
+    setSortDir(DEFAULT_SORT_DIR);
     setFailure(null);
     setInlineError(null);
     setDateErrors({});
@@ -778,127 +950,203 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               />
             )}
             {loading ? (
-              <div className="results-search__table-container">
-                <DataTableSkeleton
-                  headers={HEADERS}
-                  rowCount={10}
-                  showHeader={false}
-                  showToolbar={false}
-                />
-              </div>
-            ) : result && result.totalElements > 0 ? (
               <>
                 <div className="results-search__results-header">
-                  <span className="results-search__results-count">
-                    {result.totalElements.toLocaleString()} rows returned
+                  <span className="results-search__results-count results-search__results-count--searching">
+                    <span className="results-search__searching-spinner" aria-hidden="true" />
+                    Searching...
                   </span>
                 </div>
                 <div className="results-search__table-container">
-                  <div className="results-search__table">
-                    <DataTable
-                      rows={result.content.map((r, i) => ({
-                        id: `${r.openingId ?? 'x'}-${i}`,
-                        ...r,
-                        actions: '',
-                      }))}
+                  <div className="results-search__table results-search__table--opening">
+                    <DataTableSkeleton
                       headers={HEADERS}
-                    >
-                      {({ rows, headers, getTableProps, getHeaderProps, getRowProps }) => (
-                        <TableContainer>
-                          <Table {...getTableProps()} size="md">
-                            <TableHead>
-                              <TableRow>
-                                {headers.map((h) => {
-                                  const { key, ...headerProps } = getHeaderProps({ header: h });
-                                  return (
-                                    <TableHeader key={key} {...headerProps}>
-                                      {h.header}
-                                    </TableHeader>
-                                  );
-                                })}
-                              </TableRow>
-                            </TableHead>
-                            <TableBody>
-                              {rows.map((row, i) => {
-                                const data = result.content[i];
-                                const { key: rowKey, ...rowProps } = getRowProps({ row });
-                                return (
-                                  <TableRow key={rowKey} {...rowProps}>
-                                    {row.cells.map((cell) =>
-                                      cell.info.header === 'actions' ? (
-                                        <TableCell
-                                          key={cell.id}
-                                          className="results-search__row-actions"
-                                        >
-                                          {data.openingId !== null && can(`${ACTION}/Details`) && (
-                                            <Button
-                                              kind="ghost"
-                                              size="sm"
-                                              onClick={() =>
-                                                navigate(`/openings/${data.openingId}/inquiry`)
-                                              }
-                                            >
-                                              Details
-                                            </Button>
-                                          )}
-                                          {onSelect && (
-                                            <Button
-                                              kind="ghost"
-                                              size="sm"
-                                              onClick={() => onSelect(data)}
-                                            >
-                                              Select
-                                            </Button>
-                                          )}
-                                          {data.openingId !== null && can(`${ACTION}/History`) && (
-                                            <Button
-                                              kind="ghost"
-                                              size="sm"
-                                              onClick={() =>
-                                                navigate(
-                                                  `/event-tracking/history?type=O&openingId=${data.openingId}`,
-                                                )
-                                              }
-                                            >
-                                              History
-                                            </Button>
-                                          )}
-                                        </TableCell>
-                                      ) : (
-                                        <TableCell
-                                          key={cell.id}
-                                          className={
-                                            cell.info.header === 'disturbanceGrossArea'
-                                              ? 'results-search__numeric'
-                                              : undefined
-                                          }
-                                        >
-                                          {(cell.value as string | number | null) ?? ''}
-                                        </TableCell>
-                                      ),
-                                    )}
-                                  </TableRow>
-                                );
-                              })}
-                            </TableBody>
-                          </Table>
-                        </TableContainer>
-                      )}
-                    </DataTable>
+                      columnCount={HEADERS.length}
+                      rowCount={pageSize}
+                      size="md"
+                      showHeader={false}
+                      showToolbar={false}
+                    />
                   </div>
                 </div>
-                <Pagination
-                  page={page + 1}
-                  pageSize={PAGE_SIZE}
-                  pageSizes={[PAGE_SIZE]}
-                  totalItems={result.totalElements}
-                  onChange={({ page: p }) => searched && void run(searched, p - 1)}
-                  size="md"
-                />
               </>
-            ) : (
-              result && <NoSearchResults />
-            )}
+            ) : result ? (
+              <>
+                <div className="results-search__results-header">
+                  <span className="results-search__results-count">
+                    Total search results: {result.totalElements.toLocaleString()}
+                  </span>
+                </div>
+                {result.totalElements > 0 ? (
+                  <>
+                    <div className="results-search__table-container">
+                      <div className="results-search__table results-search__table--opening">
+                        <DataTable
+                          rows={result.content.map((r, i) => ({
+                            id: `${r.openingId ?? 'x'}-${i}`,
+                            ...r,
+                            actions: '',
+                          }))}
+                          headers={HEADERS}
+                        >
+                          {({ rows, headers, getTableProps, getHeaderProps, getRowProps }) => (
+                            <TableContainer>
+                              <Table {...getTableProps()} size="md">
+                                <TableHead>
+                                  <TableRow>
+                                    {headers.map((h) => {
+                                      const sortable = h.key !== 'actions';
+                                      const isActive = sortable && h.key === sortField;
+                                      const { key, ...headerProps } = getHeaderProps({
+                                        header: h,
+                                        isSortable: sortable,
+                                      });
+                                      return (
+                                        <TableHeader
+                                          key={key}
+                                          {...headerProps}
+                                          isSortable={sortable}
+                                          isSortHeader={isActive}
+                                          sortDirection={isActive ? sortDir : 'NONE'}
+                                          onClick={sortable ? () => handleSort(h.key) : undefined}
+                                          ref={(node: HTMLTableCellElement | null) => {
+                                            if (node && !isActive)
+                                              node.removeAttribute('aria-sort');
+                                          }}
+                                        >
+                                          {h.header}
+                                        </TableHeader>
+                                      );
+                                    })}
+                                  </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                  {rows.map((row, i) => {
+                                    const data = result.content[i];
+                                    const { key: rowKey, ...rowProps } = getRowProps({ row });
+                                    return (
+                                      <TableRow key={rowKey} {...rowProps}>
+                                        {row.cells.map((cell) => {
+                                          if (cell.info.header === 'actions') {
+                                            return (
+                                              <TableCell
+                                                key={cell.id}
+                                                className="results-search__row-actions"
+                                              >
+                                                {data.openingId !== null &&
+                                                  can(`${ACTION}/Details`) && (
+                                                    <Button
+                                                      kind="ghost"
+                                                      size="sm"
+                                                      renderIcon={View}
+                                                      disabled={disableDetails}
+                                                      onClick={() =>
+                                                        navigate(
+                                                          `/openings/${data.openingId}/inquiry`,
+                                                        )
+                                                      }
+                                                    >
+                                                      Details
+                                                    </Button>
+                                                  )}
+                                                {onSelect && (
+                                                  <Button
+                                                    kind="ghost"
+                                                    size="sm"
+                                                    onClick={() => onSelect(data)}
+                                                  >
+                                                    Select
+                                                  </Button>
+                                                )}
+                                                {showHistory &&
+                                                  data.openingId !== null &&
+                                                  can(`${ACTION}/History`) && (
+                                                    <Button
+                                                      kind="ghost"
+                                                      size="sm"
+                                                      onClick={() =>
+                                                        navigate(
+                                                          `/event-tracking/history?type=O&openingId=${data.openingId}`,
+                                                        )
+                                                      }
+                                                    >
+                                                      History
+                                                    </Button>
+                                                  )}
+                                              </TableCell>
+                                            );
+                                          }
+                                          if (cell.info.header === 'openingStatusCode') {
+                                            const st = openingStatus(data.openingStatusCode);
+                                            return (
+                                              <TableCell key={cell.id}>
+                                                {st ? (
+                                                  <StatusTag status={st.label} tagType={st.type} />
+                                                ) : (
+                                                  <EmptyCell />
+                                                )}
+                                              </TableCell>
+                                            );
+                                          }
+                                          if (cell.info.header === 'amendmentInd') {
+                                            const amend =
+                                              data.amendmentInd === 'Y'
+                                                ? 'Yes'
+                                                : data.amendmentInd === 'N'
+                                                  ? 'No'
+                                                  : null;
+                                            return (
+                                              <TableCell key={cell.id}>
+                                                {amend ?? <EmptyCell />}
+                                              </TableCell>
+                                            );
+                                          }
+                                          const raw = cell.value as string | number | null;
+                                          const empty =
+                                            raw === null ||
+                                            raw === undefined ||
+                                            (typeof raw === 'string' && raw.trim() === '');
+                                          return (
+                                            <TableCell
+                                              key={cell.id}
+                                              className={
+                                                cell.info.header === 'disturbanceGrossArea'
+                                                  ? 'results-search__numeric'
+                                                  : undefined
+                                              }
+                                            >
+                                              {empty ? <EmptyCell /> : raw}
+                                            </TableCell>
+                                          );
+                                        })}
+                                      </TableRow>
+                                    );
+                                  })}
+                                </TableBody>
+                              </Table>
+                            </TableContainer>
+                          )}
+                        </DataTable>
+                      </div>
+                    </div>
+                    <OpeningPagination
+                      page={page + 1}
+                      pageSize={pageSize}
+                      pageSizes={PAGE_SIZES}
+                      totalItems={result.totalElements}
+                      onPageChange={(p) => {
+                        if (searched) void run(searched, p - 1, pageSize, sortField, sortDir);
+                      }}
+                      onPageSizeChange={(nextSize) => {
+                        if (searched) void run(searched, 0, nextSize, sortField, sortDir);
+                      }}
+                    />
+                  </>
+                ) : (
+                  <NoSearchResults />
+                )}
+              </>
+            ) : null}
           </div>
         </div>
       )}

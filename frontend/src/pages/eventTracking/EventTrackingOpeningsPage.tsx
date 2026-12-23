@@ -17,7 +17,7 @@ const EventTrackingOpeningsPage = () => (
         </p>
       </div>
     </div>
-    <OpeningSearchPanel persistKey="results:eventTrackingOpeningSearch" />
+    <OpeningSearchPanel persistKey="results:eventTrackingOpeningSearch" showHistory />
   </div>
 );
 
