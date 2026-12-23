@@ -25,8 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class OpeningSearchService {
 
-  /** Legacy header.jsp maxRecords: results are shown 50 per page. */
+  /** Legacy header.jsp maxRecords: default 50 rows per page; UI may request 1..100. */
   public static final int PAGE_SIZE = 50;
+  public static final int MAX_PAGE_SIZE = 100;
 
   static final Set<String> DATE_TYPES = Set.of("", "Disturbance", "Regen Delay", "Free Growing", "Update");
 
@@ -61,6 +62,11 @@ public class OpeningSearchService {
 
   @Transactional(readOnly = true)
   public OpeningSearchResponse search(OpeningSearchRequest r, int page, UserContext user) {
+    return search(r, page, PAGE_SIZE, user);
+  }
+
+  @Transactional(readOnly = true)
+  public OpeningSearchResponse search(OpeningSearchRequest r, int page, int size, UserContext user) {
     boolean licensee = !user.ministry();
     // A licensee's client field is locked to their own client (the JSP disabled it).
     String clientNumber = licensee ? user.clientNumber() : ClientField.resolve(jdbc, r.clientNumber());
@@ -82,19 +88,21 @@ public class OpeningSearchService {
         r.licenseeOpeningId(), r.cuttingPermitId().toUpperCase(), r.timberMark().toUpperCase(),
         r.cutBlockId().toUpperCase(), r.blockStatus(), r.openCategoryCode(), r.openingStatusCode(), r.dateType(),
         LegacyValidators.parse(dates[0]), LegacyValidators.parse(dates[1]),
-        r.includeOtherViewableCategories(), "L".equals(r.sortBy()) ? "L" : "O");
+        r.includeOtherViewableCategories(), "L".equals(r.sortBy()) ? "L" : "O",
+        r.sortField(), r.sortDir());
 
     String effectiveClient = c.clientNumber();
     String clientName = effectiveClient == null || effectiveClient.isEmpty() ? "" : nz(clients.clientName(effectiveClient));
 
     long total = dao.count(c);
     int safePage = Math.max(0, page);
-    List<OpeningSearchRow> rows = total == 0 ? List.of() : dao.page(c, safePage * PAGE_SIZE, PAGE_SIZE);
+    int safeSize = Math.max(1, Math.min(MAX_PAGE_SIZE, size));
+    List<OpeningSearchRow> rows = total == 0 ? List.of() : dao.page(c, safePage * safeSize, safeSize);
 
     List<String> info = new ArrayList<>();
     if (!r.openingId().isBlank()) info.add(text("sil.web.warning.search.criteria.ignored.opening"));
     if (total == 0) info.add(text("sil.web.error.usr.noRecord"));
-    return new OpeningSearchResponse(rows, safePage, PAGE_SIZE, total, clientName, info);
+    return new OpeningSearchResponse(rows, safePage, safeSize, total, clientName, info);
   }
 
   /** The validators legacy registered for "Search", in order (Sil56OpenTenSrchForm.initValidators). */

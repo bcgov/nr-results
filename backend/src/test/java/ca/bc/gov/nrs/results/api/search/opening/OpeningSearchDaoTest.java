@@ -58,4 +58,44 @@ class OpeningSearchDaoTest {
     String sql = OpeningSearchDao.build(crit(null, "", null, "", false, "Free Growing")).sql();
     assertThat(sql).contains("(sm.due_early_date BETWEEN :from AND :to) OR (sm.due_late_date BETWEEN :from AND :to)");
   }
+
+  private static OpeningSearchDao.Criteria sortCrit(String sortBy, String sortField, String sortDir) {
+    return new OpeningSearchDao.Criteria(null, "", "", null, " 82A", "", "", "", "", null, "", "", "",
+        "", "", "", "", "", null, null, false, sortBy, sortField, sortDir);
+  }
+
+  @Test
+  void orderBySupportsAllElevenDataColumnsAndTieBreaker() {
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "openingId", "DESC"))).isEqualTo("opening_id DESC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "openingStatusCode", "ASC")))
+        .isEqualTo("opening_status_code ASC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "forestFileId", "desc")))
+        .isEqualTo("forest_file_id DESC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "cutBlockId", "ASC")))
+        .isEqualTo("cut_block_id ASC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "timberMark", "DESC")))
+        .isEqualTo("timber_mark DESC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "cuttingPermitId", "ASC")))
+        .isEqualTo("cutting_permit_id ASC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "opening", "DESC")))
+        .isEqualTo("opening DESC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "disturbanceGrossArea", "DESC")))
+        .isEqualTo("disturbance_gross_area DESC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "openCategoryCode", "ASC")))
+        .isEqualTo("open_category_code ASC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "amendmentInd", "DESC")))
+        .isEqualTo("amendment_ind DESC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "licenseeOpeningId", "ASC")))
+        .isEqualTo("licensee_opening_id ASC, opening_id ASC");
+  }
+
+  @Test
+  void orderByFallsBackForInvalidSortFieldAndDirection() {
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "DROP TABLE opening", "DESC")))
+        .isEqualTo("opening ASC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("L", "", "")))
+        .isEqualTo("forest_file_id ASC, opening_id ASC");
+    assertThat(OpeningSearchDao.orderBy(sortCrit("O", "timberMark", "INVALID")))
+        .isEqualTo("timber_mark ASC, opening_id ASC");
+  }
 }

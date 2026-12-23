@@ -4,6 +4,7 @@ import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -31,6 +32,20 @@ public class OpeningSearchDao {
       + " disturbance_gross_area, open_category_code, opening_status_code, amendment_ind, opening_id,"
       + " licensee_opening_id";
 
+  /** Strict allowlist of frontend sort keys to outer-query column names across all 11 data columns. */
+  static final Map<String, String> SORT_COLUMNS = Map.ofEntries(
+      Map.entry("openingId", "opening_id"),
+      Map.entry("openingStatusCode", "opening_status_code"),
+      Map.entry("forestFileId", "forest_file_id"),
+      Map.entry("cutBlockId", "cut_block_id"),
+      Map.entry("timberMark", "timber_mark"),
+      Map.entry("cuttingPermitId", "cutting_permit_id"),
+      Map.entry("opening", "opening"),
+      Map.entry("disturbanceGrossArea", "disturbance_gross_area"),
+      Map.entry("openCategoryCode", "open_category_code"),
+      Map.entry("amendmentInd", "amendment_ind"),
+      Map.entry("licenseeOpeningId", "licensee_opening_id"));
+
   private final NamedParameterJdbcTemplate jdbc;
 
   public OpeningSearchDao(NamedParameterJdbcTemplate jdbc) {
@@ -43,7 +58,20 @@ public class OpeningSearchDao {
       String p1, String p2, String p3, String p4, String forestFileId, Long openingId,
       String licenseeOpeningId, String cuttingPermitId, String timberMark, String cutBlockId,
       String blockStatus, String openCategoryCode, String openingStatusCode, String dateType,
-      LocalDate from, LocalDate to, boolean includeViewable, String sortBy) {}
+      LocalDate from, LocalDate to, boolean includeViewable, String sortBy,
+      String sortField, String sortDir) {
+
+    Criteria(
+        Long orgUnitNo, String clientNumber, String clientLocnCode, String userClientNumber,
+        String p1, String p2, String p3, String p4, String forestFileId, Long openingId,
+        String licenseeOpeningId, String cuttingPermitId, String timberMark, String cutBlockId,
+        String blockStatus, String openCategoryCode, String openingStatusCode, String dateType,
+        LocalDate from, LocalDate to, boolean includeViewable, String sortBy) {
+      this(orgUnitNo, clientNumber, clientLocnCode, userClientNumber, p1, p2, p3, p4, forestFileId, openingId,
+          licenseeOpeningId, cuttingPermitId, timberMark, cutBlockId, blockStatus, openCategoryCode,
+          openingStatusCode, dateType, from, to, includeViewable, sortBy, "", "");
+    }
+  }
 
   record Query(String sql, MapSqlParameterSource params) {}
 
@@ -55,9 +83,7 @@ public class OpeningSearchDao {
 
   public List<OpeningSearchRow> page(Criteria c, int offset, int size) {
     Query q = build(c);
-    // Legacy ORDER BY 1 (licence) or 5 (opening); opening_id added so paging is stable.
-    String order = "L".equals(c.sortBy()) ? "forest_file_id, opening_id" : "opening, opening_id";
-    String sql = "SELECT " + COLUMNS + " FROM (" + q.sql() + ") ORDER BY " + order
+    String sql = "SELECT " + COLUMNS + " FROM (" + q.sql() + ") ORDER BY " + orderBy(c)
         + " OFFSET :offset ROWS FETCH NEXT :size ROWS ONLY";
     MapSqlParameterSource p = q.params().addValue("offset", offset).addValue("size", size);
     return jdbc.query(sql, p, (rs, i) -> new OpeningSearchRow(
@@ -65,6 +91,19 @@ public class OpeningSearchDao {
         rs.getString("cut_block_id"), rs.getString("opening"), rs.getBigDecimal("disturbance_gross_area"),
         rs.getString("open_category_code"), rs.getString("opening_status_code"), rs.getString("amendment_ind"),
         rs.getObject("opening_id") == null ? null : rs.getLong("opening_id"), rs.getString("licensee_opening_id")));
+  }
+
+  /**
+   * Builds a safe ORDER BY clause from the allowlisted sortField and sortDir, keeping
+   * legacy sortBy ("O" opening / "L" licence) as fallback and opening_id as stable tie-breaker.
+   */
+  static String orderBy(Criteria c) {
+    String col = c.sortField() == null ? null : SORT_COLUMNS.get(c.sortField());
+    if (col == null) {
+      return "L".equals(c.sortBy()) ? "forest_file_id ASC, opening_id ASC" : "opening ASC, opening_id ASC";
+    }
+    String dir = "DESC".equalsIgnoreCase(c.sortDir()) ? "DESC" : "ASC";
+    return "opening_id".equals(col) ? "opening_id " + dir : col + " " + dir + ", opening_id ASC";
   }
 
   /** The package's query, without its ORDER BY (applied by the caller around the union). */
