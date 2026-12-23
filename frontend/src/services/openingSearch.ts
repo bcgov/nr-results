@@ -87,15 +87,31 @@ export async function getOpeningSearchDefaults(): Promise<OpeningSearchDefaults>
   return (await res.json()) as OpeningSearchDefaults;
 }
 
-/** Runs the search; `page` is 0-based, 50 rows per page as legacy. */
+export type OpeningSortDir = 'ASC' | 'DESC';
+
+export interface OpeningSearchOptions {
+  size?: number;
+  sortField?: string;
+  sortDir?: OpeningSortDir;
+}
+
+/** Runs the search; `page` is 0-based, defaulting to 10 rows per page (1..100 supported). */
 export async function searchOpenings(
   criteria: OpeningSearchCriteria,
   page: number,
+  options: OpeningSearchOptions = {},
 ): Promise<OpeningSearchResult> {
-  const res = await apiFetch(`/v1/results/opening-search?page=${page}`, {
+  const size = options.size ?? 10;
+  const body = {
+    ...criteria,
+    ...(options.sortField
+      ? { sortField: options.sortField, sortDir: options.sortDir ?? 'ASC' }
+      : {}),
+  };
+  const res = await apiFetch(`/v1/results/opening-search?page=${page}&size=${size}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(criteria),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw await toRuleFailure(res, 'The search could not be completed.');
   return (await res.json()) as OpeningSearchResult;

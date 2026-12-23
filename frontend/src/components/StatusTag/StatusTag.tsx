@@ -1,4 +1,6 @@
+import { Tag } from '@carbon/react';
 import type { FC } from 'react';
+import type { OpeningTagType } from './openingStatus';
 import './StatusTag.css';
 
 // Map a status description to a pill variant. Substring matching keeps it
@@ -37,22 +39,28 @@ interface StatusTagProps {
    * StatusTag/clientStatus.ts). Falls back to matching on `status` when absent.
    */
   variant?: string;
+  /** Carbon/FDS read-only Tag colour (used for Opening status codes per #15 / #26). */
+  tagType?: OpeningTagType;
   /** Extra classes. */
   className?: string;
 }
 
 /**
- * FSP status pill, shared across every list page so the size, shape, and
- * colour palette are identical everywhere.
+ * FSP / Carbon status pill, shared across list pages.
  */
-const StatusTag: FC<StatusTagProps> = ({ status, variant, className }) => (
-  <span
-    className={`bc-status-tag bc-status-tag--${variant ?? statusVariant(status)}${
-      className ? ` ${className}` : ''
-    }`}
-  >
-    {status}
-  </span>
-);
+const StatusTag: FC<StatusTagProps> = ({ status, variant, tagType, className }) =>
+  tagType ? (
+    <Tag type={tagType} size="md" className={className}>
+      {status}
+    </Tag>
+  ) : (
+    <span
+      className={`bc-status-tag bc-status-tag--${variant ?? statusVariant(status)}${
+        className ? ` ${className}` : ''
+      }`}
+    >
+      {status}
+    </span>
+  );
 
 export default StatusTag;
