@@ -360,8 +360,11 @@ const OpeningSearchPanel: FC<PanelProps> = ({
   const [defaults, setDefaults] = useState<OpeningSearchDefaults | null>(null);
   const [searched, setSearched] = useState<OpeningSearchCriteria | null>(saved?.searched ?? null);
   const [result, setResult] = useState<OpeningSearchResult | null>(saved?.result ?? null);
+  const restoredPageSize = saved?.pageSize ?? saved?.result?.size;
   const [page, setPage] = useState(saved?.page ?? 0);
-  const [pageSize, setPageSize] = useState(saved?.pageSize ?? DEFAULT_PAGE_SIZE);
+  const [pageSize, setPageSize] = useState(
+    restoredPageSize && restoredPageSize > 0 ? restoredPageSize : DEFAULT_PAGE_SIZE,
+  );
   const [sortField, setSortField] = useState(saved?.sortField ?? DEFAULT_SORT_FIELD);
   const [sortDir, setSortDir] = useState<OpeningSortDir>(saved?.sortDir ?? DEFAULT_SORT_DIR);
   const [loading, setLoading] = useState(false);
@@ -371,6 +374,8 @@ const OpeningSearchPanel: FC<PanelProps> = ({
   const [notificationFocusTick, setNotificationFocusTick] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const notificationRef = useRef<HTMLDivElement>(null);
+  const headerRefs = useRef<Record<string, HTMLTableCellElement | null>>({});
+  const pendingSortFocusRef = useRef<string | null>(null);
 
   const orgUnits = useCodeList('sil.lookup.districtOrgUnitCode');
   const categories = useCodeList('sil.lookup.openCategory');
@@ -441,6 +446,16 @@ const OpeningSearchPanel: FC<PanelProps> = ({
       notificationRef.current?.focus();
     }
   }, [notificationFocusTick]);
+
+  useEffect(() => {
+    if (loading) return;
+    const key = pendingSortFocusRef.current;
+    if (!key) return;
+    pendingSortFocusRef.current = null;
+    if (!result || result.totalElements === 0) return;
+    const btn = headerRefs.current[key]?.querySelector<HTMLButtonElement>('button.cds--table-sort');
+    btn?.focus();
+  }, [loading, result]);
 
   const focusField = useCallback((id: string) => {
     const el = formRef.current?.querySelector<HTMLElement>(`[id="${id}"]`);
@@ -577,8 +592,9 @@ const OpeningSearchPanel: FC<PanelProps> = ({
     [focusField, pageSize, sortDir, sortField],
   );
 
-  const handleSort = (headerKey: string) => {
+  const handleSort = (headerKey: string, keyboardActivated = false) => {
     if (headerKey === 'actions' || !searched || loading) return;
+    pendingSortFocusRef.current = keyboardActivated ? headerKey : null;
     const nextDir: OpeningSortDir = headerKey === sortField && sortDir === 'ASC' ? 'DESC' : 'ASC';
     void run(searched, 0, pageSize, headerKey, nextDir);
   };
@@ -1008,8 +1024,13 @@ const OpeningSearchPanel: FC<PanelProps> = ({
                                           isSortable={sortable}
                                           isSortHeader={isActive}
                                           sortDirection={isActive ? sortDir : 'NONE'}
-                                          onClick={sortable ? () => handleSort(h.key) : undefined}
+                                          onClick={
+                                            sortable
+                                              ? (e) => handleSort(h.key, e.detail === 0)
+                                              : undefined
+                                          }
                                           ref={(node: HTMLTableCellElement | null) => {
+                                            headerRefs.current[h.key] = node;
                                             if (node && !isActive)
                                               node.removeAttribute('aria-sort');
                                           }}

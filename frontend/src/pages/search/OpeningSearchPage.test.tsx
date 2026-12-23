@@ -633,6 +633,39 @@ describe('SIL56 Opening search', () => {
       expect(updatedHeaders[1]).toHaveAttribute('aria-sort', 'descending');
     });
 
+    // Keyboard activation restores focus to the sorted column header so Enter toggles direction immediately.
+    const statusSortBtn = screen.getByRole('button', { name: /Status/ });
+    statusSortBtn.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(searchOpenings).toHaveBeenLastCalledWith(expect.anything(), 0, {
+        size: 10,
+        sortField: 'openingStatusCode',
+        sortDir: 'ASC',
+      });
+      expect(screen.getByRole('button', { name: /Status/ })).toHaveFocus();
+    });
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(searchOpenings).toHaveBeenLastCalledWith(expect.anything(), 0, {
+        size: 10,
+        sortField: 'openingStatusCode',
+        sortDir: 'DESC',
+      });
+      expect(screen.getByRole('button', { name: /Status/ })).toHaveFocus();
+    });
+
+    // Re-sort by Opening ID DESC before page-size check below.
+    await userEvent.click(screen.getByRole('button', { name: /Opening ID/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Opening ID/ }));
+    await waitFor(() =>
+      expect(searchOpenings).toHaveBeenLastCalledWith(expect.anything(), 0, {
+        size: 10,
+        sortField: 'openingId',
+        sortDir: 'DESC',
+      }),
+    );
+
     // Page size Carbon Dropdown supports [10, 20, 50, 100] and changing size re-queries page 0.
     const pageSizeButton = screen.getByRole('combobox', { name: /Items per page/i });
     await userEvent.click(pageSizeButton);
@@ -759,5 +792,71 @@ describe('SIL56 Opening search', () => {
         'Fill in at least one of these fields: Opening, Opening ID, Licensee opening ID, Licence number, Timber mark, or Date type with a date range.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('restores cached response page size from PR #30 session snapshots without losing pagination offset', async () => {
+    const legacySnapshotCriteria = {
+      ...EMPTY_CRITERIA,
+      openingId: '42',
+    };
+    sessionStorage.setItem(
+      'results:openingSearch',
+      JSON.stringify({
+        criteria: legacySnapshotCriteria,
+        searched: legacySnapshotCriteria,
+        clientName: 'ACME FOREST',
+        result: {
+          content: [
+            {
+              forestFileId: 'A12345',
+              cuttingPermitId: null,
+              timberMark: null,
+              cutBlockId: '1',
+              opening: ' 82A 007 0.0   12',
+              disturbanceGrossArea: 12.5,
+              openCategoryCode: 'FTML',
+              openingStatusCode: 'APP',
+              amendmentInd: 'N',
+              openingId: 42,
+              licenseeOpeningId: null,
+            },
+          ],
+          page: 1,
+          size: 50,
+          totalElements: 120,
+          clientName: 'ACME FOREST',
+          messages: [],
+        },
+        page: 1,
+      }),
+    );
+
+    searchOpenings.mockResolvedValue({
+      content: [],
+      page: 2,
+      size: 50,
+      totalElements: 120,
+      clientName: 'ACME FOREST',
+      messages: [],
+    });
+
+    renderPage([]);
+
+    expect(await screen.findByText('Total search results: 120')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Items per page/i })).toHaveTextContent('50');
+    expect(screen.getByText('51–100 of 120 items')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await waitFor(() =>
+      expect(searchOpenings).toHaveBeenLastCalledWith(
+        expect.objectContaining({ openingId: '42' }),
+        2,
+        {
+          size: 50,
+          sortField: 'opening',
+          sortDir: 'ASC',
+        },
+      ),
+    );
   });
 });
