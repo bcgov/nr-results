@@ -15,15 +15,23 @@ import {
   TextInput,
   Tile,
 } from '@carbon/react';
-import { Search as SearchIcon } from '@carbon/icons-react';
-import { useCallback, useEffect, useMemo, useState, type FC, type FormEvent } from 'react';
+import { CloseFilled, Search as SearchIcon } from '@carbon/icons-react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FC,
+  type FocusEvent,
+  type FormEvent,
+} from 'react';
 import ClearableDropdown from '@/components/ClearableDropdown';
 import DateField from '@/components/DateField';
 import { useNavigate } from 'react-router-dom';
 
 import { isNoRecordsMessage, NoSearchResults } from '@/components/EmptyState/NoResults';
 import ClientComboBox from '@/components/ClientComboBox';
-import RuleErrorNotification from '@/components/search/RuleErrorNotification';
 import { useMe } from '@/context/me/useMe';
 import { useCodeList } from '@/hooks/useCodeList';
 import { ApiRuleFailure } from '@/lib/ruleErrors';
@@ -36,19 +44,94 @@ import {
   type OpeningSearchResult,
   type OpeningSearchRow,
 } from '@/services/openingSearch';
+import { parseTypedDate } from '@/utils/typedDate';
 
 /**
  * SIL56 Opening search (docs/legacy/screens.md "SIL56").
  *
- * Fields, dropdown sources, defaults, validation messages, 50-row pages and
- * the Details / History row actions follow the legacy screen. R86: Block Status
- * and Sort By were removed in the Search-01 modernization (#11 / #19). Criteria
- * and results are kept for the browser tab, so returning to the screen shows
- * them again as legacy's session form did.
+ * Fields, dropdown sources, defaults, 50-row pages and the Details / History
+ * row actions follow the legacy screen. R86: Block Status and Sort By were
+ * removed in Search-01 (#11 / #19). M6: missing-criteria and general errors
+ * render in a closable inline notification above the form (no toast), and date
+ * validation uses shorter field-level messages (Search-02 / Search-03, #11 / #25).
+ * Criteria and results are kept for the browser tab, so returning to the screen
+ * shows them again as legacy's session form did.
  */
 
 const PAGE_SIZE = 50;
 const ACTION = 'RESULTS56OPENTENSRCHACTION';
+
+const OPENING_SEARCH_MIN_DATE = '1900-01-01';
+const OPENING_SEARCH_MAX_DATE = '2050-12-31';
+const CRITERIA_ERROR_KEY = 'results.web.error.user.searchCriteriaRequired';
+const CRITERIA_ERROR_TITLE = 'Enter more search criteria';
+const CRITERIA_ERROR_BODY = 'Fill in one of the fields listed above.';
+const DATE_REQUIRED_MSG = 'Enter a date.';
+const DATE_RANGE_ORDER_MSG = 'From must be on or before To.';
+const DATE_YEAR_RANGE_MSG = 'Enter a date between 1900 and 2050.';
+const DATE_FORMAT_MSG = 'Enter a valid date (YYYY-MM-DD).';
+
+type DateFieldKey = 'dateFrom' | 'dateTo';
+
+interface InlineErrorState {
+  title: string;
+  subtitle?: string;
+  rules?: string[];
+}
+
+const FIELD_FOCUS_IDS: Record<string, string> = {
+  openingId: 'os-openingId',
+  openingNumber: 'os-openingNumber1',
+  orgUnitNo: 'os-orgUnit',
+  clientNumber: 'os-client',
+  clientLocnCode: 'os-client',
+  dateType: 'os-dateType',
+  dateFrom: 'os-dateFrom',
+  dateTo: 'os-dateTo',
+};
+
+const FIELD_ORDER = [
+  'openingId',
+  'openingNumber',
+  'orgUnitNo',
+  'clientNumber',
+  'clientLocnCode',
+  'dateType',
+  'dateFrom',
+  'dateTo',
+] as const;
+
+/** Mirrors OpeningSearchService.searchCriteria (SIL56: at least 1 of the 6 qualifying fields). */
+function hasQualifyingCriteria(
+  c: OpeningSearchCriteria,
+  dateFrom: string,
+  dateTo: string,
+): boolean {
+  return (
+    [
+      c.openingNumber1,
+      c.openingNumber2,
+      c.openingNumber3,
+      c.openingNumber4,
+      c.openingId,
+      c.licenseeOpeningId,
+      c.timberMark,
+      c.forestFileId,
+    ].some((v) => v.trim() !== '') ||
+    (c.dateType !== '' && (dateFrom.trim() !== '' || dateTo.trim() !== ''))
+  );
+}
+
+/** Validates a single typed date string against legacy SIL56 rules with M6 copy. */
+function validateSingleDate(raw: string): { error?: string; iso?: string } {
+  const trimmed = raw.trim();
+  if (trimmed === '') return { error: DATE_REQUIRED_MSG };
+  const parsed = parseTypedDate(trimmed);
+  if (!parsed) return { error: DATE_FORMAT_MSG };
+  const year = Number(parsed.slice(0, 4));
+  if (year < 1900 || year > 2050) return { error: DATE_YEAR_RANGE_MSG };
+  return { iso: parsed };
+}
 
 type DropdownOption = { value: string; label: string };
 const PLACEHOLDER = 'Choose an option';
@@ -141,6 +224,11 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
   const [page, setPage] = useState(saved?.page ?? 0);
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<ApiRuleFailure | Error | null>(null);
+  const [inlineError, setInlineError] = useState<InlineErrorState | null>(null);
+  const [dateErrors, setDateErrors] = useState<Partial<Record<DateFieldKey, string>>>({});
+  const [notificationFocusTick, setNotificationFocusTick] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  const notificationRef = useRef<HTMLDivElement>(null);
 
   const orgUnits = useCodeList('sil.lookup.districtOrgUnitCode');
   const categories = useCodeList('sil.lookup.openCategory');
@@ -178,7 +266,12 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
         }
       })
       .catch((e: unknown) => {
-        if (!cancelled) setFailure(e instanceof Error ? e : new Error('Unable to load defaults.'));
+        if (!cancelled) {
+          const err = e instanceof Error ? e : new Error('Unable to load defaults.');
+          setFailure(err);
+          setInlineError({ title: err.message });
+          setNotificationFocusTick((n) => n + 1);
+        }
       });
     return () => {
       cancelled = true;
@@ -192,28 +285,176 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
     sessionStorage.setItem(persistKey, JSON.stringify(state));
   }, [persistKey, criteria, searched, clientName, result, page]);
 
-  const set = <K extends keyof OpeningSearchCriteria>(key: K, value: OpeningSearchCriteria[K]) =>
-    setCriteria((c) => ({ ...c, [key]: value }));
-
-  const run = useCallback(async (c: OpeningSearchCriteria, nextPage: number) => {
-    setLoading(true);
-    setFailure(null);
-    try {
-      const r = await searchOpenings(c, nextPage);
-      setResult(r);
-      setSearched(c);
-      setPage(nextPage);
-      setClientName(r.clientName);
-    } catch (e) {
-      setFailure(e instanceof Error ? e : new Error('The search could not be completed.'));
-      setResult(null);
-    } finally {
-      setLoading(false);
+  useEffect(() => {
+    if (notificationFocusTick > 0) {
+      notificationRef.current?.focus();
     }
+  }, [notificationFocusTick]);
+
+  const focusField = useCallback((id: string) => {
+    const el = formRef.current?.querySelector<HTMLElement>(`[id="${id}"]`);
+    if (!el) return;
+    // Carbon Dropdown puts `id` on its wrapper div; focus the inner combobox button when so.
+    const target = el.matches('input, button, select, textarea, [tabindex]')
+      ? el
+      : el.querySelector<HTMLElement>('button[role="combobox"], input, button, select, textarea');
+    target?.focus();
   }, []);
+
+  const readDateInput = (key: DateFieldKey): string => {
+    const id = key === 'dateFrom' ? 'os-dateFrom' : 'os-dateTo';
+    const el = formRef.current?.querySelector<HTMLInputElement>(`[id="${id}"]`);
+    return el ? el.value : criteria[key];
+  };
+
+  const clearDateInputs = () => {
+    for (const id of ['os-dateFrom', 'os-dateTo']) {
+      const el = formRef.current?.querySelector<HTMLInputElement>(`[id="${id}"]`);
+      if (el) el.value = '';
+    }
+  };
+
+  const clearDateError = (key: DateFieldKey) => {
+    setDateErrors((prev) => {
+      if (!prev[key] && !(key === 'dateFrom' && prev.dateTo === DATE_RANGE_ORDER_MSG)) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[key];
+      if (key === 'dateFrom' && next.dateTo === DATE_RANGE_ORDER_MSG) {
+        delete next.dateTo;
+      }
+      return next;
+    });
+  };
+
+  const set = <K extends keyof OpeningSearchCriteria>(key: K, value: OpeningSearchCriteria[K]) => {
+    setCriteria((c) => ({ ...c, [key]: value }));
+    setInlineError(null);
+    if (key === 'dateFrom' || key === 'dateTo') clearDateError(key);
+  };
+
+  const handleDateBlur = (key: DateFieldKey, e: FocusEvent<HTMLInputElement>) => {
+    if (criteria.dateType === '') return;
+    const fromRaw = readDateInput('dateFrom');
+    const toRaw = readDateInput('dateTo');
+    const currentRaw = key === 'dateFrom' ? fromRaw : toRaw;
+    // Skip empty-field blur while focus moves into the picker's own calendar popup
+    // (Carbon moves Tab focus there too), so picking a date doesn't flash "Enter a date.".
+    if (
+      currentRaw.trim() === '' &&
+      e.relatedTarget instanceof Element &&
+      e.relatedTarget.closest('.flatpickr-calendar')
+    ) {
+      return;
+    }
+    const currentRes = validateSingleDate(currentRaw);
+    setDateErrors((prev) => {
+      const next = { ...prev };
+      if (currentRes.error) next[key] = currentRes.error;
+      else delete next[key];
+
+      const fromRes = key === 'dateFrom' ? currentRes : validateSingleDate(fromRaw);
+      const toRes = key === 'dateTo' ? currentRes : validateSingleDate(toRaw);
+      if (fromRes.iso && toRes.iso) {
+        if (fromRes.iso > toRes.iso) next.dateTo = DATE_RANGE_ORDER_MSG;
+        else if (next.dateTo === DATE_RANGE_ORDER_MSG) delete next.dateTo;
+      } else if (next.dateTo === DATE_RANGE_ORDER_MSG) {
+        delete next.dateTo;
+      }
+      return next;
+    });
+  };
+
+  const run = useCallback(
+    async (c: OpeningSearchCriteria, nextPage: number) => {
+      setLoading(true);
+      setFailure(null);
+      setInlineError(null);
+      try {
+        const r = await searchOpenings(c, nextPage);
+        setResult(r);
+        setSearched(c);
+        setPage(nextPage);
+        setClientName(r.clientName);
+      } catch (e) {
+        const err = e instanceof Error ? e : new Error('The search could not be completed.');
+        setFailure(err);
+        setResult(null);
+        if (err instanceof ApiRuleFailure) {
+          const hasCriteriaError = err.rules.some((r) => r.key === CRITERIA_ERROR_KEY);
+          const unmappedRules = err.rules.filter(
+            (r) => r.key !== CRITERIA_ERROR_KEY && (!r.field || !(r.field in FIELD_FOCUS_IDS)),
+          );
+          if (hasCriteriaError) {
+            setInlineError({ title: CRITERIA_ERROR_TITLE, subtitle: CRITERIA_ERROR_BODY });
+            setNotificationFocusTick((n) => n + 1);
+          } else if (unmappedRules.length > 0) {
+            setInlineError({
+              title: 'Please correct the following',
+              rules: unmappedRules.map((r) => r.message),
+            });
+            setNotificationFocusTick((n) => n + 1);
+          } else if (err.rules.length === 0) {
+            setInlineError({ title: err.message });
+            setNotificationFocusTick((n) => n + 1);
+          } else {
+            const firstField = FIELD_ORDER.find((f) => err.forField(f));
+            if (firstField) focusField(FIELD_FOCUS_IDS[firstField]);
+          }
+        } else {
+          setInlineError({ title: err.message });
+          setNotificationFocusTick((n) => n + 1);
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [focusField],
+  );
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    const rawFrom = readDateInput('dateFrom');
+    const rawTo = readDateInput('dateTo');
+
+    if (criteria.dateType !== '') {
+      const fromRes = validateSingleDate(rawFrom);
+      const toRes = validateSingleDate(rawTo);
+      const nextDateErrors: Partial<Record<DateFieldKey, string>> = {};
+      if (fromRes.error) nextDateErrors.dateFrom = fromRes.error;
+      if (toRes.error) nextDateErrors.dateTo = toRes.error;
+      if (fromRes.iso && toRes.iso && fromRes.iso > toRes.iso) {
+        nextDateErrors.dateTo = DATE_RANGE_ORDER_MSG;
+      }
+      if (Object.keys(nextDateErrors).length > 0) {
+        setDateErrors(nextDateErrors);
+        setInlineError(null);
+        setFailure(null);
+        setResult(null);
+        focusField(nextDateErrors.dateFrom ? 'os-dateFrom' : 'os-dateTo');
+        return;
+      }
+      setDateErrors({});
+      void run(
+        {
+          ...criteria,
+          dateFrom: fromRes.iso ?? '',
+          dateTo: toRes.iso ?? '',
+        },
+        0,
+      );
+      return;
+    }
+
+    setDateErrors({});
+    if (!hasQualifyingCriteria(criteria, rawFrom, rawTo)) {
+      setInlineError({ title: CRITERIA_ERROR_TITLE, subtitle: CRITERIA_ERROR_BODY });
+      setFailure(null);
+      setResult(null);
+      setNotificationFocusTick((n) => n + 1);
+      return;
+    }
     void run(criteria, 0);
   };
 
@@ -229,12 +470,17 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
     setSearched(null);
     setPage(0);
     setFailure(null);
+    setInlineError(null);
+    setDateErrors({});
+    clearDateInputs();
   };
 
   const fieldError = (field: string) =>
     failure instanceof ApiRuleFailure ? failure.forField(field) : undefined;
   const clientLocked = defaults?.clientLocked ?? true;
   const openingError = fieldError('openingNumber');
+  const dateFromError = dateErrors.dateFrom ?? fieldError('dateFrom');
+  const dateToError = dateErrors.dateTo ?? fieldError('dateTo');
   const dateTypeSelected = criteria.dateType !== '';
 
   const notices =
@@ -243,7 +489,49 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
   return (
     <>
       <Tile className="results-search__tile results-search__tile--compact">
-        <form className="results-search__form" onSubmit={handleSubmit} noValidate>
+        <form
+          ref={formRef}
+          className="results-search__form"
+          onSubmit={handleSubmit}
+          onChangeCapture={(e) => {
+            setInlineError(null);
+            if (e.target instanceof HTMLInputElement) {
+              if (e.target.id === 'os-dateFrom') clearDateError('dateFrom');
+              else if (e.target.id === 'os-dateTo') clearDateError('dateTo');
+            }
+          }}
+          noValidate
+        >
+          {inlineError && (
+            <div ref={notificationRef} tabIndex={-1} className="results-search__notification">
+              <InlineNotification
+                kind="error"
+                lowContrast
+                role="alert"
+                title={inlineError.title}
+                subtitle={inlineError.subtitle}
+                onClose={() => {
+                  setInlineError(null);
+                  setFailure(null);
+                  return false;
+                }}
+              >
+                {inlineError.rules && inlineError.rules.length > 0 && (
+                  <ul className="results-search__rule-list">
+                    {inlineError.rules.map((msg) => (
+                      <li key={msg}>{msg}</li>
+                    ))}
+                  </ul>
+                )}
+              </InlineNotification>
+              {/* Figma uses CloseFilled (× in circle) rather than Carbon's default ErrorFilled (\). */}
+              <CloseFilled
+                size={20}
+                className="results-search__notification-icon"
+                aria-hidden="true"
+              />
+            </div>
+          )}
           <div className="results-search__field-grid">
             <TextInput
               id="os-openingId"
@@ -298,6 +586,8 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               selectedItem={selectedOption(orgUnitItems, criteria.orgUnitNo)}
               itemToString={(item) => item?.label ?? ''}
               onChange={({ selectedItem }) => set('orgUnitNo', selectedItem?.value ?? '')}
+              invalid={!!fieldError('orgUnitNo')}
+              invalidText={fieldError('orgUnitNo')}
             />
 
             {/* One type-ahead field for client and location (nr-fta / nr-fsp-new ClientComboBox) in
@@ -415,6 +705,11 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               itemToString={(item) => item?.label ?? ''}
               onChange={({ selectedItem }) => {
                 const nextType = (selectedItem?.value ?? '') as OpeningSearchCriteria['dateType'];
+                setInlineError(null);
+                if (nextType === '') {
+                  setDateErrors({});
+                  clearDateInputs();
+                }
                 setCriteria((c) => ({
                   ...c,
                   dateType: nextType,
@@ -430,9 +725,12 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               labelText="From"
               value={criteria.dateFrom}
               onChange={(v) => set('dateFrom', v)}
+              onBlur={(e) => handleDateBlur('dateFrom', e)}
               disabled={!dateTypeSelected}
-              helperText={dateTypeSelected ? 'YYYY-MM-DD' : 'Select a date type to enter dates'}
-              invalidText={fieldError('dateFrom')}
+              minDate={OPENING_SEARCH_MIN_DATE}
+              maxDate={criteria.dateTo || OPENING_SEARCH_MAX_DATE}
+              helperText={dateTypeSelected ? undefined : 'Select a date type to enter dates'}
+              invalidText={dateFromError}
             />
             <DateField
               id="os-dateTo"
@@ -440,13 +738,14 @@ const OpeningSearchPanel: FC<PanelProps> = ({ onSelect, persistKey }) => {
               labelText="To"
               value={criteria.dateTo}
               onChange={(v) => set('dateTo', v)}
+              onBlur={(e) => handleDateBlur('dateTo', e)}
               disabled={!dateTypeSelected}
-              helperText={dateTypeSelected ? 'YYYY-MM-DD' : 'Select a date type to enter dates'}
-              invalidText={fieldError('dateTo')}
+              minDate={criteria.dateFrom || OPENING_SEARCH_MIN_DATE}
+              maxDate={OPENING_SEARCH_MAX_DATE}
+              helperText={dateTypeSelected ? undefined : 'Select a date type to enter dates'}
+              invalidText={dateToError}
             />
           </div>
-
-          <RuleErrorNotification failure={failure} inline={!!onSelect} />
 
           <div className="results-search__actions">
             <Button

@@ -74,6 +74,9 @@ function renderPage(actions: string[]) {
   );
 }
 
+const getInlineAlert = () =>
+  document.querySelector<HTMLElement>('.cds--inline-notification[role="alert"]');
+
 describe('SIL56 Opening search', () => {
   beforeEach(() => {
     sessionStorage.clear();
@@ -101,7 +104,7 @@ describe('SIL56 Opening search', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Opening search' })).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Fill in at least one of: Opening, Opening ID, Licensee opening ID, Licence number, Timber mark, or Date type with a date range.',
+        'Fill in at least one of these fields: Opening, Opening ID, Licensee opening ID, Licence number, Timber mark, or Date type with a date range.',
       ),
     ).toBeInTheDocument();
 
@@ -169,7 +172,8 @@ describe('SIL56 Opening search', () => {
 
     expect(from).toBeEnabled();
     expect(to).toBeEnabled();
-    expect(screen.getAllByText('YYYY-MM-DD')).toHaveLength(2);
+    expect(screen.queryByText('YYYY-MM-DD')).not.toBeInTheDocument();
+    expect(screen.queryByText('Select a date type to enter dates')).not.toBeInTheDocument();
 
     await userEvent.type(from, '2024-01-15');
     await userEvent.type(to, '2024-12-31');
@@ -216,6 +220,7 @@ describe('SIL56 Opening search', () => {
     await userEvent.click(dateType);
     await userEvent.click(screen.getByRole('option', { name: 'Disturbance' }));
     await userEvent.type(screen.getByLabelText('From'), '2024-01-15');
+    await userEvent.type(screen.getByLabelText('To'), '2024-12-31');
     await userEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByText('1 rows returned')).toBeInTheDocument();
 
@@ -236,7 +241,30 @@ describe('SIL56 Opening search', () => {
     await waitFor(() => expect(client).toHaveValue('00012345 — ACME FOREST'));
   });
 
-  it('shows the legacy rule messages the API returns', async () => {
+  it('shows a closable inline notification above the form when minimum criteria are missing', async () => {
+    renderPage([]);
+    await userEvent.click(await screen.findByRole('button', { name: 'Search' }));
+
+    expect(searchOpenings).not.toHaveBeenCalled();
+    await waitFor(() => expect(getInlineAlert()).toBeInTheDocument());
+    const alert = getInlineAlert()!;
+    expect(alert).toHaveTextContent('Enter more search criteria');
+    expect(alert).toHaveTextContent('Fill in one of the fields listed above.');
+    expect(alert.parentElement).toHaveFocus();
+
+    // Closing via × dismisses the notification.
+    await userEvent.click(screen.getByRole('button', { name: /close notification/i }));
+    expect(getInlineAlert()).not.toBeInTheDocument();
+
+    // Re-submitting re-opens and re-focuses it; editing any field closes it automatically.
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(getInlineAlert()).toBeInTheDocument());
+    expect(getInlineAlert()!.parentElement).toHaveFocus();
+    await userEvent.type(screen.getByLabelText('Licence number'), 'A');
+    expect(getInlineAlert()).not.toBeInTheDocument();
+  });
+
+  it('shows non-field API rule errors in the top inline notification', async () => {
     searchOpenings.mockRejectedValue(
       new ApiRuleFailure(
         'x',
@@ -252,8 +280,147 @@ describe('SIL56 Opening search', () => {
       ),
     );
     renderPage([]);
-    await userEvent.click(await screen.findByRole('button', { name: 'Search' }));
-    expect(await screen.findByText(/must be entered/)).toBeInTheDocument();
+    await userEvent.type(await screen.findByLabelText('Opening ID'), '123');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(getInlineAlert()).toBeInTheDocument());
+    const alert = getInlineAlert()!;
+    expect(alert).toHaveTextContent('Enter more search criteria');
+    expect(alert).toHaveTextContent('Fill in one of the fields listed above.');
+  });
+
+  it('shows orgUnitNo field errors inline and falls back to the notification for unmapped fields', async () => {
+    searchOpenings.mockRejectedValueOnce(
+      new ApiRuleFailure(
+        'x',
+        [
+          {
+            key: 'sil.error.usr.invalid.value',
+            field: 'orgUnitNo',
+            severity: 'ERROR',
+            message: 'Org Unit is invalid.',
+          },
+        ],
+        422,
+      ),
+    );
+    renderPage([]);
+    await userEvent.type(await screen.findByLabelText('Opening ID'), '123');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('Org Unit is invalid.')).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Org unit' })).toHaveFocus();
+    expect(getInlineAlert()).not.toBeInTheDocument();
+
+    searchOpenings.mockRejectedValueOnce(
+      new ApiRuleFailure(
+        'x',
+        [
+          {
+            key: 'sil.error.usr.invalid.value',
+            field: 'unknownField',
+            severity: 'ERROR',
+            message: 'Unexpected validation failure.',
+          },
+        ],
+        422,
+      ),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(getInlineAlert()).toBeInTheDocument());
+    expect(getInlineAlert()).toHaveTextContent('Unexpected validation failure.');
+  });
+
+  it('validates Opening search dates inline on blur and Search, focusing the first invalid field', async () => {
+    renderPage([]);
+    const dateType = await screen.findByRole('combobox', { name: 'Date type' });
+    await userEvent.click(dateType);
+    await userEvent.click(screen.getByRole('option', { name: 'Disturbance' }));
+
+    const from = screen.getByLabelText('From');
+    const to = screen.getByLabelText('To');
+
+    // Leaving From or To empty on Search shows inline errors and focuses From.
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(searchOpenings).not.toHaveBeenCalled();
+    expect(screen.getAllByText('Enter a date.')).toHaveLength(2);
+    expect(from).toHaveFocus();
+    expect(getInlineAlert()).not.toBeInTheDocument();
+
+    // Invalid format on blur.
+    await userEvent.type(from, 'not-a-date');
+    await userEvent.tab();
+    expect(screen.getByText('Enter a valid date (YYYY-MM-DD).')).toBeInTheDocument();
+
+    // Out-of-range year on blur.
+    await userEvent.clear(from);
+    await userEvent.type(from, '1899-05-01');
+    await userEvent.tab();
+    expect(screen.getByText('Enter a date between 1900 and 2050.')).toBeInTheDocument();
+
+    // Valid From after To shows range error on To and focuses To on Search.
+    await userEvent.clear(from);
+    await userEvent.type(from, '2024-06-01');
+    await userEvent.type(to, '2024-01-01');
+    await userEvent.tab();
+    expect(screen.getByText('From must be on or before To.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(searchOpenings).not.toHaveBeenCalled();
+    expect(to).toHaveFocus();
+    expect(getInlineAlert()).not.toBeInTheDocument();
+
+    // Fixing To allows the search to submit with normalized dates.
+    searchOpenings.mockResolvedValue({
+      content: [],
+      page: 0,
+      size: 50,
+      totalElements: 0,
+      clientName: 'ACME FOREST',
+      messages: [],
+    });
+    await userEvent.clear(to);
+    await userEvent.type(to, '2024-06-30');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(searchOpenings).toHaveBeenCalledTimes(1));
+    const [sent] = searchOpenings.mock.calls[0] as [Record<string, unknown>, number];
+    expect(sent.dateFrom).toBe('2024-06-01');
+    expect(sent.dateTo).toBe('2024-06-30');
+  });
+
+  it('clears previous results when a follow-up Search fails local validation', async () => {
+    searchOpenings.mockResolvedValue({
+      content: [
+        {
+          forestFileId: 'A12345',
+          cuttingPermitId: null,
+          timberMark: null,
+          cutBlockId: '1',
+          opening: ' 82A 007 0.0   12',
+          disturbanceGrossArea: 12.5,
+          openCategoryCode: 'FTML',
+          openingStatusCode: 'APP',
+          amendmentInd: 'N',
+          openingId: 42,
+          licenseeOpeningId: null,
+        },
+      ],
+      page: 0,
+      size: 50,
+      totalElements: 1,
+      clientName: 'ACME FOREST',
+      messages: [],
+    });
+
+    renderPage(['RESULTS56OPENTENSRCHACTION/Details']);
+    const openingId = await screen.findByLabelText('Opening ID');
+    await userEvent.type(openingId, '42');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(await screen.findByText('1 rows returned')).toBeInTheDocument();
+
+    // Clearing the qualifying criterion and searching again clears stale rows.
+    await userEvent.clear(openingId);
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() => expect(getInlineAlert()).toBeInTheDocument());
+    expect(screen.queryByText('1 rows returned')).not.toBeInTheDocument();
   });
 
   it('offers Details and History only with those grants', async () => {
@@ -376,7 +543,7 @@ describe('SIL56 Opening search', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        'Fill in at least one of: Opening, Opening ID, Licensee opening ID, Licence number, Timber mark, or Date type with a date range.',
+        'Fill in at least one of these fields: Opening, Opening ID, Licensee opening ID, Licence number, Timber mark, or Date type with a date range.',
       ),
     ).toBeInTheDocument();
   });

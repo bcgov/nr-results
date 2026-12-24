@@ -114,8 +114,8 @@
 /* Tooltip = the link's own label, repurposed. Rather than rely on a
    data-attribute reaching the DOM, we take the real .cds--side-nav__link-text
    (always rendered by Carbon) out of flow and float it to the right of the
-   icon as a dark pill, hidden until the link is hovered. Guaranteed to have
-   text and to match the design. */
+   icon as a dark pill, hidden until the link is hovered or focused.
+   Guaranteed to have text and to match the design. */
 .side-nav-drawer:not(.side-nav-drawer--open) .cds--side-nav__link-text {
   position: absolute;
   inset-inline-start: calc(100% + 8px);
@@ -138,8 +138,21 @@
   z-index: 9500;
 }
 
-.side-nav-drawer:not(.side-nav-drawer--open) .cds--side-nav__link:hover .cds--side-nav__link-text {
+.side-nav-drawer:not(.side-nav-drawer--open) .cds--side-nav__link:hover .cds--side-nav__link-text,
+.side-nav-drawer:not(.side-nav-drawer--open) .cds--side-nav__link:focus .cds--side-nav__link-text,
+.side-nav-drawer:not(.side-nav-drawer--open)
+  .cds--side-nav__link:focus-visible
+  .cds--side-nav__link-text {
   opacity: 1;
+}
+
+.side-nav-drawer:not(.side-nav-drawer--open) .cds--side-nav__link:focus {
+  outline: none;
+}
+
+.side-nav-drawer:not(.side-nav-drawer--open) .cds--side-nav__link:focus-visible {
+  outline: 2px solid var(--cds-focus);
+  outline-offset: -2px;
 }
 
 /* ───────────────────────────────────────────────────────────────────────────

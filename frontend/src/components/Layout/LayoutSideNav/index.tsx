@@ -29,7 +29,7 @@ const SUPPORT_EMAIL = env.VITE_SUPPORT_EMAIL ?? '';
  *   opens on load; the rest stay closed.
  * - Collapsed: a 48px rail with one icon per section. The icons do not
  *   navigate: clicking one expands the nav and opens that section. Hovering
- *   names the section.
+ *   or focusing names the section.
  *
  * Highlighting, as nr-fta: a destination is highlighted (grey fill, blue bar,
  * bold label) only on its own page. Detail pages reached from a list (an
@@ -131,7 +131,7 @@ export const LayoutSideNav: FC = () => {
             LayoutSideNav.css). A plain mailto: rather than a route: it opens
             the user's own mail client with the shared mailbox pre-addressed.
             The heading is hidden in the collapsed rail, where the link's
-            hover tooltip carries the label instead. */}
+            hover/focus tooltip carries the label instead. */}
         {SUPPORT_EMAIL ? (
           <>
             <li className="side-nav-support-heading" aria-hidden="true">

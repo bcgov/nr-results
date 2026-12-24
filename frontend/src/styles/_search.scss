@@ -95,6 +95,11 @@
 }
 
 .results-search__tile--compact {
+  // Keep criteria column proportions balanced when the side nav collapses or on wide screens,
+  // while the results table below stretches full width.
+  inline-size: 100%;
+  max-inline-size: 75rem;
+
   .cds--label {
     font-size: 0.75rem;
     line-height: 1rem;
@@ -602,6 +607,10 @@
   inline-size: 100%;
 }
 
+.results-search__table-container {
+  overflow-x: auto;
+}
+
 // ── RESULTS additions ──────────────────────────────────────────────────
 // The legacy four-box opening number (grid+letter / square / quad.sub / number).
 .results-search__opening {
@@ -660,6 +669,49 @@
   margin: 0.25rem 0 0;
   padding-inline-start: 1.25rem;
   list-style: disc;
+}
+
+.results-search__notification {
+  position: relative;
+  inline-size: 100%;
+
+  .cds--inline-notification {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  .cds--inline-notification__icon {
+    visibility: hidden;
+  }
+
+  .cds--inline-notification__text-wrapper {
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+
+  // BC Sans only loads 400 and 700 faces, so 600 falls back to regular.
+  .cds--inline-notification__title {
+    font-weight: 700;
+    margin-inline-end: 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: 2px;
+  }
+}
+
+.results-search__notification-icon {
+  position: absolute;
+  inset-block-start: 0.875rem;
+  inset-inline-start: 1.0625rem;
+  pointer-events: none;
+  fill: var(--cds-support-error);
+}
+
+:root[data-carbon-theme='g100'] .results-search__notification-icon,
+.cds--g100 .results-search__notification-icon {
+  fill: var(--cds-support-error-inverse);
 }
 
 // Lookups (legacy sub-search) reuse the search panel inside a modal.
