@@ -748,6 +748,19 @@ equal specificity (0,1,0) so it wins.
   letter-spacing: 0.16px;
 }
 
+// Keep browser autofill from painting Carbon date inputs with a pale-blue wash.
+.cds--date-picker__input:-webkit-autofill,
+.cds--date-picker__input:-webkit-autofill:hover,
+.cds--date-picker__input:-webkit-autofill:focus,
+.cds--date-picker__input:-webkit-autofill:active,
+.cds--date-picker__input:autofill {
+  -webkit-box-shadow: 0 0 0 1000px var(--cds-field) inset;
+  box-shadow: 0 0 0 1000px var(--cds-field) inset;
+  -webkit-text-fill-color: var(--cds-text-primary);
+  caret-color: var(--cds-text-primary);
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 /* ---------------------------------------------------------------
 Editable form fields — bump the label and the value/input text for
 readability during data entry:

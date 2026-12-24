@@ -19,6 +19,7 @@ describe('DateField', () => {
 
     const input = screen.getByLabelText('From');
     expect(input).toHaveAttribute('placeholder', 'YYYY-MM-DD');
+    expect(input).toHaveAttribute('autocomplete', 'off');
     expect(input).toBeDisabled();
     expect(input).toHaveClass('cds--date-picker__input--sm');
     expect(screen.getByText('Select a date type to enter dates')).toBeInTheDocument();

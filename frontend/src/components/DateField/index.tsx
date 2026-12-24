@@ -65,6 +65,7 @@ const DateField: FC<DateFieldProps> = ({
       hideLabel={hideLabel}
       placeholder="YYYY-MM-DD"
       pattern={TYPED_DATE_PATTERN}
+      {...({ autoComplete: 'off' } as Record<string, string>)}
       invalid={!!invalidText}
       invalidText={invalidText ?? undefined}
       helperText={helperText}
