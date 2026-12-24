@@ -284,7 +284,7 @@ Preview and the project roles are add-ons, so their columns show only what they 
 
 1. Licensee staff only find their own forest client's records. Ministry staff find everything.
 2. Only openings the person may see. Ministry staff see every opening. Licensee staff see their own forest client's
-   openings, plus openings in a few special categories that everyone may see.
+   openings, plus openings in a few special categories that everyone may see. Opening event history (`History`) is opened from **Event Tracking > Openings** rather than **Search > Openings**, and `Details` is disabled in the opening lookup launched from Opening Inquiry.
 3. Ministry staff (IDIR sign-in) only. Licensee staff (BCeID sign-in) can't run these reports, because the reports
    show every client's data.
 4. Only on openings the person's organisation may change: licensee staff on their forest client's openings, district
@@ -394,6 +394,7 @@ differences people will notice are listed here.
 | Rules checked when saving | Many rules only greyed out buttons | The same rules are also checked when saving. If something changed in the meantime (for example, the opening's status), the save is refused with a message |
 | Comments | Could be added to any opening the person could see | Only on openings the person may change, like every other change (to confirm: [decision 6](#7-decisions-needed-from-the-business)) |
 | Region-level access | Some users had a region as their organisation | No region roles. Users are district, licensee or headquarters |
+| Opening search `History` & lookup `Details` | Opening search offered `History`; opening lookup from Opening Inquiry still offered `Details` | `History` is shown only on **Event Tracking > Openings** (omitted from **Search > Openings**); `Details` is disabled when launching the opening lookup from Opening Inquiry |
 
 ## 6. Help desk: "Why can't I…?"
 
