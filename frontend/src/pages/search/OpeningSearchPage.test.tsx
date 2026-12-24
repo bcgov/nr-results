@@ -655,9 +655,29 @@ describe('SIL56 Opening search', () => {
       expect(screen.getByRole('button', { name: /Status/ })).toHaveFocus();
     });
 
+    // If user moves focus into criteria while a keyboard sort is pending, completion must not steal focus.
+    let resolveDeferredSort!: (value: Awaited<ReturnType<typeof searchOpenings>>) => void;
+    searchOpenings.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveDeferredSort = resolve;
+        }),
+    );
+    const openingIdBtn = screen.getByRole('button', { name: /Opening ID/ });
+    openingIdBtn.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(
+      await screen.findByText('Searching...', { selector: '.results-search__results-count' }),
+    ).toBeInTheDocument();
+    const openingIdInput = screen.getByLabelText('Opening ID');
+    await userEvent.click(openingIdInput);
+    expect(openingIdInput).toHaveFocus();
+    resolveDeferredSort(resolvedPage);
+    expect(await screen.findByText('Total search results: 25')).toBeInTheDocument();
+    expect(openingIdInput).toHaveFocus();
+
     // Re-sort by Opening ID DESC before page-size check below.
     await userEvent.click(screen.getByRole('button', { name: /Opening ID/ }));
-    await userEvent.click(await screen.findByRole('button', { name: /Opening ID/ }));
     await waitFor(() =>
       expect(searchOpenings).toHaveBeenLastCalledWith(expect.anything(), 0, {
         size: 10,
@@ -666,9 +686,10 @@ describe('SIL56 Opening search', () => {
       }),
     );
 
-    // Page size Carbon Dropdown supports [10, 20, 50, 100] and changing size re-queries page 0.
+    // Page size Carbon Dropdown supports [10, 20, 50, 100], changing size re-queries page 0, and restores focus.
     const pageSizeButton = screen.getByRole('combobox', { name: /Items per page/i });
-    await userEvent.click(pageSizeButton);
+    pageSizeButton.focus();
+    await userEvent.keyboard('{Enter}');
     const pageSizeMenu = screen.getByRole('listbox', { name: /Items per page/i });
     expect(
       within(pageSizeMenu)
@@ -676,13 +697,14 @@ describe('SIL56 Opening search', () => {
         .map((o) => o.textContent?.trim()),
     ).toEqual(['10', '20', '50', '100']);
     await userEvent.click(within(pageSizeMenu).getByRole('option', { name: '20' }));
-    await waitFor(() =>
+    await waitFor(() => {
       expect(searchOpenings).toHaveBeenLastCalledWith(expect.anything(), 0, {
         size: 20,
         sortField: 'openingId',
         sortDir: 'DESC',
-      }),
-    );
+      });
+      expect(screen.getByRole('combobox', { name: /Items per page/i })).toHaveFocus();
+    });
 
     // Zero results keep criteria, show Total search results: 0 above NoSearchResults, and omit table/pagination.
     searchOpenings.mockResolvedValueOnce({

@@ -34,6 +34,7 @@ import {
   type FC,
   type FocusEvent,
   type FormEvent,
+  type Ref,
 } from 'react';
 import ClearableDropdown from '@/components/ClearableDropdown';
 import DateField from '@/components/DateField';
@@ -192,6 +193,7 @@ interface OpeningPaginationProps {
   pageSize: number;
   pageSizes: number[];
   totalItems: number;
+  containerRef?: Ref<HTMLDivElement>;
   onPageChange: (nextPageOneBased: number) => void;
   onPageSizeChange: (nextSize: number) => void;
 }
@@ -201,6 +203,7 @@ const OpeningPagination: FC<OpeningPaginationProps> = ({
   pageSize,
   pageSizes,
   totalItems,
+  containerRef,
   onPageChange,
   onPageSizeChange,
 }) => {
@@ -211,7 +214,10 @@ const OpeningPagination: FC<OpeningPaginationProps> = ({
   const forwardDisabled = page >= totalPages;
 
   return (
-    <div className="cds--pagination cds--pagination--md cds--layout--size-md results-search__pagination">
+    <div
+      ref={containerRef}
+      className="cds--pagination cds--pagination--md cds--layout--size-md results-search__pagination"
+    >
       <div className="cds--pagination__left">
         <Dropdown<number>
           id="os-page-size"
@@ -375,7 +381,8 @@ const OpeningSearchPanel: FC<PanelProps> = ({
   const formRef = useRef<HTMLFormElement>(null);
   const notificationRef = useRef<HTMLDivElement>(null);
   const headerRefs = useRef<Record<string, HTMLTableCellElement | null>>({});
-  const pendingSortFocusRef = useRef<string | null>(null);
+  const paginationRef = useRef<HTMLDivElement | null>(null);
+  const pendingFocusRef = useRef<{ kind: 'sort'; key: string } | { kind: 'pageSize' } | null>(null);
 
   const orgUnits = useCodeList('sil.lookup.districtOrgUnitCode');
   const categories = useCodeList('sil.lookup.openCategory');
@@ -449,12 +456,24 @@ const OpeningSearchPanel: FC<PanelProps> = ({
 
   useEffect(() => {
     if (loading) return;
-    const key = pendingSortFocusRef.current;
-    if (!key) return;
-    pendingSortFocusRef.current = null;
+    const target = pendingFocusRef.current;
+    if (!target) return;
+    pendingFocusRef.current = null;
     if (!result || result.totalElements === 0) return;
-    const btn = headerRefs.current[key]?.querySelector<HTMLButtonElement>('button.cds--table-sort');
-    btn?.focus();
+
+    // Do not steal focus back if the user moved into another control while loading.
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== document.documentElement) return;
+
+    if (target.kind === 'sort') {
+      headerRefs.current[target.key]
+        ?.querySelector<HTMLButtonElement>('button.cds--table-sort')
+        ?.focus();
+    } else {
+      paginationRef.current
+        ?.querySelector<HTMLButtonElement>('#os-page-size button[role="combobox"]')
+        ?.focus();
+    }
   }, [loading, result]);
 
   const focusField = useCallback((id: string) => {
@@ -594,13 +613,14 @@ const OpeningSearchPanel: FC<PanelProps> = ({
 
   const handleSort = (headerKey: string, keyboardActivated = false) => {
     if (headerKey === 'actions' || !searched || loading) return;
-    pendingSortFocusRef.current = keyboardActivated ? headerKey : null;
+    pendingFocusRef.current = keyboardActivated ? { kind: 'sort', key: headerKey } : null;
     const nextDir: OpeningSortDir = headerKey === sortField && sortDir === 'ASC' ? 'DESC' : 'ASC';
     void run(searched, 0, pageSize, headerKey, nextDir);
   };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    pendingFocusRef.current = null;
     const rawFrom = readDateInput('dateFrom');
     const rawTo = readDateInput('dateTo');
 
@@ -1155,11 +1175,15 @@ const OpeningSearchPanel: FC<PanelProps> = ({
                       pageSize={pageSize}
                       pageSizes={PAGE_SIZES}
                       totalItems={result.totalElements}
+                      containerRef={paginationRef}
                       onPageChange={(p) => {
+                        pendingFocusRef.current = null;
                         if (searched) void run(searched, p - 1, pageSize, sortField, sortDir);
                       }}
                       onPageSizeChange={(nextSize) => {
-                        if (searched) void run(searched, 0, nextSize, sortField, sortDir);
+                        if (!searched) return;
+                        pendingFocusRef.current = { kind: 'pageSize' };
+                        void run(searched, 0, nextSize, sortField, sortDir);
                       }}
                     />
                   </>
