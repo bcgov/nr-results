@@ -45,7 +45,7 @@ const CASES: SearchCase[] = [
     search: async (page, openingId) => {
       await page.getByLabel('Opening ID', { exact: true }).fill(openingId);
       await runSearch(page);
-      await expect(page.getByText(/rows returned/)).toBeVisible();
+      await expect(page.getByText(/Total search results:/)).toBeVisible();
     },
     details: async (page) => {
       const details = await firstEnabled(page, 'Details');

@@ -413,9 +413,12 @@
   --cds-text-secondary: var(--cds-text-primary);
 }
 
+.results-search__table .cds--data-table thead th {
+  background-color: #dfdfe1;
+}
+
 .results-search__table .cds--data-table thead th,
 .results-search__table .cds--data-table thead th .cds--table-header-label {
-  background-color: #dfdfe1;
   color: var(--cds-text-primary, #131315);
   font-size: 14px;
   font-weight: 700;
@@ -424,6 +427,10 @@
   // Keep every column heading on a single line (e.g. the narrow "FSP ID"
   // column would otherwise wrap to "FSP" / "ID"), matching the design.
   white-space: nowrap;
+}
+
+.results-search__table .cds--data-table thead th .cds--table-header-label {
+  background-color: transparent;
 }
 
 .results-search__table .cds--data-table tbody td,
@@ -548,6 +555,52 @@
     background-color: transparent;
     color: var(--cds-text-secondary, #606062);
   }
+
+  // Carbon <Dropdown type="inline"> for Opening Search's "Items per page:" control.
+  .results-search__page-size-dropdown.cds--dropdown__wrapper--inline {
+    block-size: 100%;
+    grid-template-columns: auto auto;
+    gap: 0;
+    border-inline-end: 1px solid #c6c6c8;
+
+    .cds--label {
+      margin: 0 0.25rem 0 0;
+      font-size: 0.875rem;
+      line-height: 1.125rem;
+      color: var(--cds-text-secondary, #606062);
+      white-space: nowrap;
+    }
+
+    .cds--dropdown {
+      block-size: 100%;
+      max-block-size: none;
+      min-inline-size: 5rem;
+      border-radius: 0;
+    }
+
+    .cds--dropdown:hover {
+      background-color: var(--cds-layer-hover);
+    }
+
+    .cds--list-box__field {
+      block-size: 100%;
+      padding-inline: 0.5rem 2.25rem;
+    }
+
+    .cds--list-box__label,
+    .cds--list-box__menu-item__option {
+      font-size: 0.875rem;
+    }
+
+    .cds--list-box__menu {
+      min-inline-size: 5rem;
+      border-radius: 0.25rem;
+    }
+
+    .cds--list-box--up .cds--list-box__menu {
+      inset-block-end: 100%;
+    }
+  }
 }
 
 // Full-bleed results section. Rendered OUTSIDE .results-search-grid (see
@@ -655,6 +708,19 @@
 .results-tombstone__grid .cds--radio-button-group {
   flex-wrap: wrap;
   row-gap: 0.5rem;
+}
+
+.results-search__table--opening .cds--data-table {
+  thead th,
+  thead th .cds--table-sort {
+    block-size: 3rem;
+  }
+
+  tbody td {
+    block-size: 2.5rem;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
 }
 
 .results-search__numeric {

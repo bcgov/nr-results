@@ -48,6 +48,7 @@ async function discoverOpeningId(page: Page): Promise<string | { skip: string }>
   await page.getByRole('combobox', { name: 'Date type' }).click();
   await page.getByRole('option', { name: 'Disturbance' }).click();
   await page.getByLabel('From', { exact: true }).fill(isoDate(-730));
+  await page.getByLabel('To', { exact: true }).fill(isoDate(0));
   await page.keyboard.press('Escape');
   await page.getByRole('main').getByRole('button', { name: 'Search', exact: true }).click();
   await expectSearchOutcome(page);

@@ -92,4 +92,28 @@ class OpeningSearchServiceTest {
     assertThat(service.defaults(LICENSEE)).isEqualTo(new OpeningSearchDefaults("", "00012345", "ACME", "O", true));
     assertThat(service.defaults(MINISTRY)).isEqualTo(new OpeningSearchDefaults("1817", "", "", "O", false));
   }
+
+  @Test
+  void clampsPageSizeAndForwardsSortFields() {
+    when(dao.count(any())).thenReturn(15L);
+    when(dao.page(any(), any(Integer.class), any(Integer.class))).thenReturn(List.of());
+    OpeningSearchRequest request = new OpeningSearchRequest(
+        "", "", "", "", "", "", "", "", "42", "", "", "", "", "", "", "", "", "", "", "O", false,
+        "disturbanceGrossArea", "desc");
+
+    OpeningSearchResponse small = service.search(request, 1, 0, MINISTRY);
+    assertThat(small.size()).isEqualTo(1);
+    assertThat(small.page()).isEqualTo(1);
+
+    OpeningSearchResponse large = service.search(request, 0, 250, MINISTRY);
+    assertThat(large.size()).isEqualTo(100);
+
+    OpeningSearchResponse custom = service.search(request, 1, 20, MINISTRY);
+    assertThat(custom.size()).isEqualTo(20);
+
+    ArgumentCaptor<OpeningSearchDao.Criteria> captor = ArgumentCaptor.forClass(OpeningSearchDao.Criteria.class);
+    verify(dao).page(captor.capture(), org.mockito.ArgumentMatchers.eq(20), org.mockito.ArgumentMatchers.eq(20));
+    assertThat(captor.getValue().sortField()).isEqualTo("disturbanceGrossArea");
+    assertThat(captor.getValue().sortDir()).isEqualTo("DESC");
+  }
 }

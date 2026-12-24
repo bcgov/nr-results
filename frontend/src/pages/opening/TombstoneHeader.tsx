@@ -211,6 +211,7 @@ const TombstoneHeader: FC<{ preferredTab?: string }> = ({ preferredTab = DEFAULT
             {can(`${screenAction}/searchTenure`) && (
               // Legacy searchTenure: SIL56 as a lookup; the picked opening is retrieved at once (autoSearch).
               <OpeningLookup
+                disableDetails={screenAction === 'RESULTS301OPENINGINQUIRYACTION'}
                 onSelect={(row) => {
                   if (row.openingId === null) return;
                   go({ ...criteria, openingId: String(row.openingId) });

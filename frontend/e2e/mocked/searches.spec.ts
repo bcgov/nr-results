@@ -105,9 +105,10 @@ test.describe('SIL56 Opening search', () => {
     licenseeOpeningId: `LIC-${id}`,
     ...extra,
   });
+  const openingRowCount = (page: Page) => main(page).getByText(/^Total search results:/);
   /** SIL56's own result shape: `messages` are plain strings, plus the client's name. */
   const result = (content: ReturnType<typeof opening>[], extra: Record<string, unknown> = {}) =>
-    paged(content, { clientName: 'MADE-UP FORESTS LTD.', ...extra });
+    paged(content, { clientName: 'MADE-UP FORESTS LTD.', size: 10, ...extra });
 
   const api = (search: Answer): MockApi => ({
     [`GET ${PATH}/defaults`]: DEFAULTS,
@@ -190,12 +191,16 @@ test.describe('SIL56 Opening search', () => {
       includeOtherViewableCategories: true,
     });
 
-    await expect(rowCount(page)).toHaveText('2 rows returned');
+    await expect(openingRowCount(page)).toHaveText('Total search results: 2');
     await expect(row(page, 'LIC-9000001')).toContainText('92B 001 1.2 0001');
+    await expect(row(page, 'LIC-9000001')).toContainText('Approved');
+    await expect(row(page, 'LIC-9000001')).toContainText('No');
     await expect(row(page, 'LIC-9000002')).toContainText('B77');
   });
 
-  test('an empty answer shows the empty state, not the server message', async ({ page }) => {
+  test('an empty answer shows Total search results: 0 and the empty state, not the server message', async ({
+    page,
+  }) => {
     await open(
       page,
       '/search/openings',
@@ -204,9 +209,10 @@ test.describe('SIL56 Opening search', () => {
     );
     await field(page, 'Opening ID').fill('9000001');
     await searchButton(page).click();
+    await expect(openingRowCount(page)).toHaveText('Total search results: 0');
     await expect(emptyState(page)).toBeVisible();
+    await expect(main(page).getByRole('table')).toHaveCount(0);
     await expect(main(page).getByText('No records found.')).toHaveCount(0);
-    await expect(rowCount(page)).toHaveCount(0);
   });
 
   test('the minimum-criteria error shows in a closable inline notification above the form', async ({
@@ -295,44 +301,79 @@ test.describe('SIL56 Opening search', () => {
     await selectDropdown(page, 'Org unit', 'DAA - Alpha Made-up District');
     await field(page, 'Opening ID').fill('9000001');
     await searchButton(page).click();
-    await expect(rowCount(page)).toHaveText('1 rows returned');
+    await expect(openingRowCount(page)).toHaveText('Total search results: 1');
 
     await main(page).getByRole('button', { name: 'Clear all', exact: true }).click();
-    await expect(rowCount(page)).toHaveCount(0);
+    await expect(openingRowCount(page)).toHaveCount(0);
     await expect(field(page, 'Opening ID')).toHaveValue('');
     await expect(dropdown(page, 'Org unit')).toContainText('DBB - Beta Made-up District');
   });
 
-  test('page 2 re-runs the searched criteria with page=1', async ({ page }) => {
+  test('sorting and pagination re-query the backend cleanly', async ({ page }) => {
     await open(
       page,
       '/search/openings',
       'Opening search',
-      api((r) =>
-        pageParam(r) === '1'
-          ? result([opening(9000051)], { page: 1, totalElements: 51 })
+      api((r) => {
+        const p = pageParam(r);
+        const body = r.postDataJSON() as { sortField?: string; sortDir?: string };
+        if (body.sortField === 'openingId') {
+          return result([opening(9000099, { licenseeOpeningId: 'SORTED-ID' })], {
+            page: Number(p ?? '0'),
+            totalElements: 21,
+          });
+        }
+        return p === '1'
+          ? result([opening(9000051)], { page: 1, totalElements: 21 })
           : result(
-              rowsOf(50, (i) => opening(9000001 + i)),
-              { totalElements: 51 },
-            ),
-      ),
+              rowsOf(10, (i) => opening(9000001 + i)),
+              { totalElements: 21 },
+            );
+      }),
     );
     await field(page, 'Opening ID').fill('9000001');
+    const firstCall = nextCall(page, 'POST', PATH);
     await searchButton(page).click();
-    await expect(rowCount(page)).toHaveText('51 rows returned');
+    expect(new URL((await firstCall).url()).searchParams.get('size')).toBe('10');
+    await expect(openingRowCount(page)).toHaveText('Total search results: 21');
 
     // Legacy's pager re-ran the searched criteria, not the edited ones (screens.md 0.5).
     await field(page, 'Opening ID').fill('7');
-    const call = nextCall(page, 'POST', PATH);
+    const page2Call = nextCall(page, 'POST', PATH);
     await nextPage(page).click();
-    const request = await call;
-    expect(pageParam(request)).toBe('1');
-    expect(request.postDataJSON()).toMatchObject({ openingId: '9000001' });
+    const page2Req = await page2Call;
+    expect(pageParam(page2Req)).toBe('1');
+    expect(page2Req.postDataJSON()).toMatchObject({ openingId: '9000001' });
     await expect(row(page, 'LIC-9000051')).toBeVisible();
     await expect(row(page, 'LIC-9000001')).toHaveCount(0);
+
+    // Clicking a column header sorts on the backend and resets to page 0.
+    const sortCall = nextCall(page, 'POST', PATH);
+    await main(page)
+      .getByRole('button', { name: /Opening ID/ })
+      .click();
+    const sortReq = await sortCall;
+    expect(pageParam(sortReq)).toBe('0');
+    expect(sortReq.postDataJSON()).toMatchObject({ sortField: 'openingId', sortDir: 'ASC' });
+    await expect(row(page, 'SORTED-ID')).toBeVisible();
+
+    // Changing page size via the Carbon Dropdown resets to page 0 with the selected size.
+    const sizeCall = nextCall(page, 'POST', PATH);
+    await main(page)
+      .getByRole('combobox', { name: /Items per page/i })
+      .click();
+    await main(page)
+      .getByRole('listbox', { name: /Items per page/i })
+      .getByRole('option', { name: '20', exact: true })
+      .click();
+    const sizeReq = await sizeCall;
+    expect(pageParam(sizeReq)).toBe('0');
+    expect(new URL(sizeReq.url()).searchParams.get('size')).toBe('20');
   });
 
-  test('Details opens the opening and History its event tracking', async ({ page }) => {
+  test('Details opens the opening on Search > Openings (no History); Event Tracking keeps History', async ({
+    page,
+  }) => {
     await open(
       page,
       '/search/openings',
@@ -341,13 +382,16 @@ test.describe('SIL56 Opening search', () => {
     );
     await field(page, 'Opening ID').fill('9000001');
     await searchButton(page).click();
-    // No opening id, no Details or History (legacy hid them).
+    // No opening id, no Details.
     await expect(row(page, 'NOID').getByRole('button')).toHaveCount(0);
+    await expect(row(page, 'LIC-9000001').getByRole('button', { name: 'History' })).toHaveCount(0);
 
     await row(page, 'LIC-9000001').getByRole('button', { name: 'Details' }).click();
     await expect(page).toHaveURL(/\/openings\/9000001\/inquiry$/);
 
-    await page.goBack();
+    await page.goto('/event-tracking/openings');
+    await field(page, 'Opening ID').fill('9000001');
+    await searchButton(page).click();
     await row(page, 'LIC-9000001').getByRole('button', { name: 'History' }).click();
     await expect(page).toHaveURL(/\/event-tracking\/history\?type=O&openingId=9000001$/);
   });
@@ -357,7 +401,7 @@ test.describe('SIL56 Opening search', () => {
     await selectDropdown(page, 'Org unit', 'DAA - Alpha Made-up District');
     await field(page, 'Timber mark').fill('MK001');
     await searchButton(page).click();
-    await expect(rowCount(page)).toHaveText('1 rows returned');
+    await expect(openingRowCount(page)).toHaveText('Total search results: 1');
 
     await row(page, 'LIC-9000001').getByRole('button', { name: 'Details' }).click();
     await expect(page).toHaveURL(/\/openings\/9000001\/inquiry$/);
