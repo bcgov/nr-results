@@ -12,7 +12,12 @@ import {
   type TombstoneKeys,
 } from '@/services/openingTombstone';
 
-import { OpeningContext, type OpeningContextShape } from './OpeningContext';
+import {
+  OpeningContext,
+  type OpeningContextShape,
+  type OpeningHeaderNotice,
+  type OpeningHeaderSave,
+} from './OpeningContext';
 
 /**
  * Legacy setDefaultValues (fresh screen and Clear): a licensee's client is
@@ -48,6 +53,12 @@ const OpeningProvider: FC<{
   );
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<Error | null>(null);
+  const [headerSave, setHeaderSave] = useState<OpeningHeaderSave | null>(null);
+  const [headerNotice, setHeaderNotice] = useState<OpeningHeaderNotice | null>(null);
+
+  const clearHeaderNotice = useCallback(() => {
+    setHeaderNotice(null);
+  }, []);
 
   const load = useCallback(async (id: string) => {
     setLoading(true);
@@ -65,6 +76,8 @@ const OpeningProvider: FC<{
   }, []);
 
   useEffect(() => {
+    setHeaderNotice(null);
+    setHeaderSave(null);
     if (!openingId) return;
     if (tombstone?.keys.openingId === openingId) return;
     void load(openingId);
@@ -81,6 +94,7 @@ const OpeningProvider: FC<{
       setFailure(null);
       try {
         const t = await searchTombstone(typed, tombstone ? tombstone.keys : null);
+        setHeaderNotice(null);
         setTombstone(t);
         setCriteria(t.keys);
         return t;
@@ -98,13 +112,16 @@ const OpeningProvider: FC<{
   const clear = useCallback(() => {
     setTombstone(null);
     setFailure(null);
+    setHeaderNotice(null);
+    setHeaderSave(null);
     setCriteria(defaultCriteria(me));
   }, [me]);
 
   const value = useMemo<OpeningContextShape>(() => {
     const editEnabled = !!tombstone?.editEnabled;
     return {
-      openingId: openingId && /^\d+$/.test(openingId) ? Number(openingId) : null,
+      // Legacy openings can have negative IDs (e.g. -282120000).
+      openingId: openingId && /^-?\d+$/.test(openingId) ? Number(openingId) : null,
       tombstone,
       loading,
       failure,
@@ -127,8 +144,27 @@ const OpeningProvider: FC<{
       reload,
       search,
       clear,
+      headerSave,
+      setHeaderSave,
+      headerNotice,
+      setHeaderNotice,
+      clearHeaderNotice,
     };
-  }, [openingId, tombstone, loading, failure, tab, criteria, can, reload, search, clear]);
+  }, [
+    openingId,
+    tombstone,
+    loading,
+    failure,
+    tab,
+    criteria,
+    can,
+    reload,
+    search,
+    clear,
+    headerSave,
+    headerNotice,
+    clearHeaderNotice,
+  ]);
 
   return <OpeningContext.Provider value={value}>{children}</OpeningContext.Provider>;
 };

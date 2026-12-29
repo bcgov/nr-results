@@ -21,19 +21,19 @@ export interface OpeningTab {
 export const OPENING_TABS: readonly OpeningTab[] = [
   {
     slug: 'inquiry',
-    label: 'Opening Inquiry',
+    label: 'Opening inquiry',
     action: 'RESULTS301OPENINGINQUIRYACTION',
     legacyScreen: 'RESULTS301 Opening Inquiry',
   },
   {
     slug: 'multi-tenure',
-    label: 'Multi-Tenure',
+    label: 'Multi-tenure',
     action: 'RESULTS305MULTITENUREACTION',
     legacyScreen: 'RESULTS305 Multi-Tenure',
   },
   {
     slug: 'stocking-standards',
-    label: 'Stocking Standards',
+    label: 'Stocking standards',
     action: 'RESULTS310STOCKINGSTDSACTION',
     legacyScreen: 'RESULTS310 Stocking Standards',
   },
@@ -51,7 +51,7 @@ export const OPENING_TABS: readonly OpeningTab[] = [
   },
   {
     slug: 'forest-cover',
-    label: 'Forest Cover',
+    label: 'Forest cover',
     action: 'RESULTS320FORESTCOVSUMMACTION',
     legacyScreen: 'RESULTS320 Forest Cover Summary (321)',
   },
@@ -63,7 +63,7 @@ export const OPENING_TABS: readonly OpeningTab[] = [
   },
   {
     slug: 'land-status',
-    label: 'Land Status',
+    label: 'Land status',
     action: 'RESULTS330LANDSTATUSACTION',
     legacyScreen: 'RESULTS330 Land Status',
   },
