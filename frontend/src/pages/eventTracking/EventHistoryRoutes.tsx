@@ -1,4 +1,4 @@
-import { Breadcrumb, BreadcrumbItem, InlineNotification } from '@carbon/react';
+import { Breadcrumb, BreadcrumbItem, Button, InlineNotification } from '@carbon/react';
 import { useMemo, type FC } from 'react';
 import { Link, Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 
@@ -8,6 +8,7 @@ import { openingPath } from '@/routes/openingTabs';
 import EventDetailScreen from './EventDetailScreen';
 import EventHistoryScreen from './EventHistoryScreen';
 import { ownerFromQuery, type EventOwner } from './eventTrackingApi';
+import { useBack } from './useBack';
 
 /** Shown when the query names no opening or standards regime (legacy needed the bucket's values). */
 export const NO_OWNER = 'Choose an opening or a standards regime to see its event history.';
@@ -48,12 +49,24 @@ const HistoryBreadcrumb: FC<{ owner: EventOwner }> = ({ owner }) => (
   </Breadcrumb>
 );
 
+/** Where Back goes when there is no in-app page to return to. */
+const fallbackBack = (owner: EventOwner) =>
+  owner.type === 'O' ? openingPath(owner.openingId) : '/event-tracking/standards';
+
 const HistoryPage: FC = () => {
   const owner = useOwner();
+  const back = useBack(owner ? fallbackBack(owner) : '/event-tracking/openings');
   return (
     <PageLayout
       title="History"
       breadcrumb={owner ? <HistoryBreadcrumb owner={owner} /> : undefined}
+      actions={
+        owner ? (
+          <Button size="sm" kind="secondary" onClick={back}>
+            Back
+          </Button>
+        ) : undefined
+      }
     >
       {owner ? <EventHistoryScreen owner={owner} /> : <Missing />}
     </PageLayout>

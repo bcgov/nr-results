@@ -321,6 +321,30 @@ describe('RESULTS610 Event Tracking History', () => {
     );
   });
 
+  it('Back without an in-app page goes to the opening for type O and standards search for type S', async () => {
+    getEventHistory.mockResolvedValue(OPENING_HISTORY([]));
+    const first = renderAt('/event-tracking/history?type=O&openingId=42');
+    await screen.findByText('No records found');
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent('/openings/42/inquiry'),
+    );
+    first.unmount();
+
+    getEventHistory.mockResolvedValue({
+      type: 'S',
+      opening: null,
+      standards: { standardsId: '9', standardsName: 'Regime', objective: 'Timber' },
+      rows: [],
+    } satisfies EventHistory);
+    renderAt('/event-tracking/history?type=S&standardsId=9');
+    await screen.findByText('No records found');
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent('/event-tracking/standards'),
+    );
+  });
+
   it('RESULTS615 shows the empty state and hides Identifier for standards', async () => {
     getEventDetail.mockResolvedValue({
       type: 'S',
