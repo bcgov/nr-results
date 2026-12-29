@@ -592,6 +592,12 @@
       font-size: 0.875rem;
     }
 
+    // Drop Carbon's 1rem margin + 1.5rem trailing reserve so "100" never truncates to "1...".
+    .cds--list-box__menu-item__option {
+      margin-inline: 0.5rem;
+      padding-inline: 0;
+    }
+
     .cds--list-box__menu {
       min-inline-size: 5rem;
       border-radius: 0.25rem;
