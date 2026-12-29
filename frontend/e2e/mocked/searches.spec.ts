@@ -164,7 +164,11 @@ test.describe('SIL56 Opening search', () => {
       page,
       '/search/openings',
       'Opening search',
-      api(result([opening(9000001), opening(9000002, { cutBlockId: 'B77' })])),
+      api(
+        result([opening(9000001), opening(9000002, { cutBlockId: 'B77' })], {
+          messages: ['Opening ID was entered, all other criteria have been ignored.'],
+        }),
+      ),
     );
     await field(page, 'Opening ID').fill('9000001');
     await field(page, 'Licence number').fill('A00001');
@@ -192,6 +196,11 @@ test.describe('SIL56 Opening search', () => {
     });
 
     await expect(openingRowCount(page)).toHaveText('Total search results: 2');
+    await expect(
+      main(page).getByText('Opening ID was entered, all other criteria have been ignored.'),
+    ).toHaveCount(0);
+    await expect(field(page, 'Licence number')).toHaveValue('A00001');
+    await expect(dropdown(page, 'Open category')).toContainText('FTML - Made-up Major Licence');
     await expect(row(page, 'LIC-9000001')).toContainText('92B 001 1.2 0001');
     await expect(row(page, 'LIC-9000001')).toContainText('Approved');
     await expect(row(page, 'LIC-9000001')).toContainText('No');

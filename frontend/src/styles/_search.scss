@@ -632,6 +632,7 @@
   background-color: var(--cds-layer-01);
   margin-block-start: 2rem;
   margin-inline: -1.5rem;
+  padding-block-end: 2.5rem;
   flex: 1 1 auto;
   // 1px divider between the criteria and the grey results zone — matches
   // the design's .filter-zone--has-content bottom border (#dfdfe1).
@@ -716,10 +717,30 @@
     block-size: 3rem;
   }
 
+  // Keep every header label and row cell aligned on the same 16px left edge
+  // (Search-04). Non-skeleton sortable tables already carry .cds--data-table--sort.
+  &.cds--data-table--sort thead th {
+    padding: 0;
+  }
+
+  thead th > .cds--table-header-label,
+  thead th .cds--table-sort {
+    padding-inline-start: 1rem;
+  }
+
   tbody td {
     block-size: 2.5rem;
+    padding-inline: 1rem;
     vertical-align: middle;
     white-space: nowrap;
+  }
+
+  tbody td.results-search__row-actions .cds--btn--ghost {
+    padding-inline: 0.5rem;
+
+    &:first-child {
+      margin-inline-start: -0.5rem;
+    }
   }
 }
 

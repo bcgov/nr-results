@@ -753,12 +753,17 @@ equal specificity (0,1,0) so it wins.
   letter-spacing: 0.16px;
 }
 
-// Keep browser autofill from painting Carbon date inputs with a pale-blue wash.
+// Keep browser autofill from painting Carbon date and text inputs with a pale-blue wash.
 .cds--date-picker__input:-webkit-autofill,
 .cds--date-picker__input:-webkit-autofill:hover,
 .cds--date-picker__input:-webkit-autofill:focus,
 .cds--date-picker__input:-webkit-autofill:active,
-.cds--date-picker__input:autofill {
+.cds--date-picker__input:autofill,
+.cds--text-input:-webkit-autofill,
+.cds--text-input:-webkit-autofill:hover,
+.cds--text-input:-webkit-autofill:focus,
+.cds--text-input:-webkit-autofill:active,
+.cds--text-input:autofill {
   -webkit-box-shadow: 0 0 0 1000px var(--cds-field) inset;
   box-shadow: 0 0 0 1000px var(--cds-field) inset;
   -webkit-text-fill-color: var(--cds-text-primary);

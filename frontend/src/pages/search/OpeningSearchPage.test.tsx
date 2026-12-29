@@ -562,6 +562,7 @@ describe('SIL56 Opening search', () => {
     resolvePending(resolvedPage);
 
     expect(await screen.findByText('Total search results: 25')).toBeInTheDocument();
+    expect(screen.getByRole('table')).toHaveClass('cds--data-table--sort');
     expect(searchOpenings).toHaveBeenLastCalledWith(expect.anything(), 0, {
       size: 10,
       sortField: 'opening',
@@ -875,6 +876,70 @@ describe('SIL56 Opening search', () => {
         2,
         {
           size: 50,
+          sortField: 'opening',
+          sortDir: 'ASC',
+        },
+      ),
+    );
+  });
+
+  it('hides the Opening ID ignored banner, keeps other criteria intact, and reuses them once Opening ID is cleared', async () => {
+    searchOpenings.mockResolvedValue({
+      content: [
+        {
+          forestFileId: 'A12345',
+          cuttingPermitId: null,
+          timberMark: null,
+          cutBlockId: '1',
+          opening: ' 82A 007 0.0   12',
+          disturbanceGrossArea: 12.5,
+          openCategoryCode: 'FTML',
+          openingStatusCode: 'APP',
+          amendmentInd: 'N',
+          openingId: 42,
+          licenseeOpeningId: null,
+        },
+      ],
+      page: 0,
+      size: 10,
+      totalElements: 1,
+      clientName: 'ACME FOREST',
+      messages: ['Opening ID was entered, all other criteria have been ignored.'],
+    });
+
+    renderPage(['RESULTS56OPENTENSRCHACTION/Details']);
+    const orgUnit = await screen.findByRole('combobox', { name: 'Org unit' });
+    await userEvent.click(orgUnit);
+    await userEvent.click(screen.getByRole('option', { name: 'DBB - Beta District' }));
+
+    const licence = screen.getByLabelText('Licence number');
+    await userEvent.type(licence, 'A12345');
+
+    const openingId = screen.getByLabelText('Opening ID');
+    expect(openingId).toHaveAttribute('autocomplete', 'off');
+    await userEvent.type(openingId, '42');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    expect(await screen.findByText('Total search results: 1')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Opening ID was entered, all other criteria have been ignored.'),
+    ).not.toBeInTheDocument();
+    expect(orgUnit).toHaveTextContent('DBB - Beta District');
+    expect(licence).toHaveValue('A12345');
+    expect(openingId).toHaveValue('42');
+
+    await userEvent.clear(openingId);
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    await waitFor(() =>
+      expect(searchOpenings).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          openingId: '',
+          orgUnitNo: '1002',
+          forestFileId: 'A12345',
+        }),
+        0,
+        {
+          size: 10,
           sortField: 'opening',
           sortDir: 'ASC',
         },

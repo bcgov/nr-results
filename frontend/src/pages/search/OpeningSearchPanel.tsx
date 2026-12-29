@@ -81,6 +81,11 @@ const ACTION = 'RESULTS56OPENTENSRCHACTION';
 
 const OPENING_SEARCH_MIN_DATE = '1900-01-01';
 const OPENING_SEARCH_MAX_DATE = '2050-12-31';
+const OPENING_ID_IGNORED_MSG = 'Opening ID was entered, all other criteria have been ignored.';
+
+const isOpeningIdIgnoredMessage = (text: string): boolean =>
+  text.trim().toLowerCase() === OPENING_ID_IGNORED_MSG.toLowerCase();
+
 const CRITERIA_ERROR_KEY = 'results.web.error.user.searchCriteriaRequired';
 const CRITERIA_ERROR_TITLE = 'Enter more search criteria';
 const CRITERIA_ERROR_BODY = 'Fill in one of the fields listed above.';
@@ -691,8 +696,13 @@ const OpeningSearchPanel: FC<PanelProps> = ({
   const dateToError = dateErrors.dateTo ?? fieldError('dateTo');
   const dateTypeSelected = criteria.dateType !== '';
 
+  // R87: the Opening ID helper text already explains that other criteria are ignored, and the
+  // empty state already explains zero results, so neither server info message is repeated.
   const notices =
-    result?.messages.filter((m) => !(result.totalElements === 0 && isNoRecordsMessage(m))) ?? [];
+    result?.messages.filter(
+      (m) =>
+        !(result.totalElements === 0 && isNoRecordsMessage(m)) && !isOpeningIdIgnoredMessage(m),
+    ) ?? [];
 
   return (
     <>
@@ -750,6 +760,7 @@ const OpeningSearchPanel: FC<PanelProps> = ({
               onChange={(e) => set('openingId', e.target.value)}
               maxLength={10}
               inputMode="numeric"
+              autoComplete="off"
               invalid={!!fieldError('openingId')}
               invalidText={fieldError('openingId')}
             />
@@ -1027,7 +1038,7 @@ const OpeningSearchPanel: FC<PanelProps> = ({
                         >
                           {({ rows, headers, getTableProps, getHeaderProps, getRowProps }) => (
                             <TableContainer>
-                              <Table {...getTableProps()} size="md">
+                              <Table {...getTableProps()} size="md" isSortable>
                                 <TableHead>
                                   <TableRow>
                                     {headers.map((h) => {
