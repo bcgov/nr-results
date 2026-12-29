@@ -13,7 +13,8 @@ const OpeningLookup: FC<{
   onSelect: (row: OpeningSearchRow) => void;
   disabled?: boolean;
   label?: string;
-}> = ({ onSelect, disabled, label = 'Search for an opening' }) => {
+  disableDetails?: boolean;
+}> = ({ onSelect, disabled, label = 'Search for an opening', disableDetails }) => {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -29,6 +30,7 @@ const OpeningLookup: FC<{
       <LookupModal open={open} title="Opening search" onClose={() => setOpen(false)}>
         <p className="results-search__subtitle">{OPENING_SEARCH_GUIDANCE}</p>
         <OpeningSearchPanel
+          disableDetails={disableDetails}
           onSelect={(row) => {
             setOpen(false);
             onSelect(row);
