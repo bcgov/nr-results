@@ -14,6 +14,8 @@ import Frpa108Screen from './Frpa108Screen';
 import { searchOpening } from './frpa108Api';
 
 const num = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : null);
+// Legacy openings can have negative IDs.
+const signedNum = (s: string | null) => (s && /^-?\d+$/.test(s) ? Number(s) : null);
 
 /**
  * The RESULTS108 page: the opening criteria (legacy tombstone; menu pick and the e-mail link
@@ -25,7 +27,7 @@ const Frpa108Page: FC = () => {
   const { me } = useMe();
   const { confirmDiscard } = useUnsavedChanges();
   const [params, setParams] = useSearchParams();
-  const openingId = num(params.get('openingId'));
+  const openingId = signedNum(params.get('openingId'));
   const applicationId = num(params.get('applicationId'));
   const [criteria, setCriteria] = useState<TombstoneKeys>(() => defaultCriteria(me));
   const [tombstone, setTombstone] = useState<Tombstone | null>(null);
