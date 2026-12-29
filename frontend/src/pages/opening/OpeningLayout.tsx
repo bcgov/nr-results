@@ -79,7 +79,8 @@ const OpeningBody: FC<{ openingId: string | undefined; tab: OpeningTab | undefin
     if (headerNotice?.focusKey) {
       noticeRef.current?.focus();
     }
-  }, [headerNotice?.focusKey]);
+    // Depend on the notice object so independent producers with the same focusKey still move focus.
+  }, [headerNotice]);
 
   // Where a Go from the bare /openings page lands: ?tab= (after Clear on a tab), else Opening inquiry,
   // else the first tab the user may enter (project roles: Projects).

@@ -51,7 +51,7 @@ type MenuItemDef = {
 const OpeningHeaderActions: FC = () => {
   const navigate = useNavigate();
   const { me, can } = useMe();
-  const { confirmDiscard } = useUnsavedChanges();
+  const { confirmDiscard, dirtyForms, setDirty } = useUnsavedChanges();
   const { openingId, tombstone, tab, saveEnabled, setHeaderNotice, clearHeaderNotice } =
     useOpening();
 
@@ -64,6 +64,7 @@ const OpeningHeaderActions: FC = () => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLUListElement>(null);
+  const retireDirtySnapshotRef = useRef<string[]>([]);
   const menuId = useId();
   const focusEdgeRef = useRef<'first' | 'last'>('first');
   const focusSeqRef = useRef(0);
@@ -175,16 +176,35 @@ const OpeningHeaderActions: FC = () => {
         label: 'Retire',
         danger: true,
         // Preserve legacy multiformSaveCheck (docs/legacy/screens.md C0); exempt the inquiry form itself.
-        onSelect: () =>
+        // UnsavedChangesProvider clears dirty flags when Continue is clicked, so restore them until Retire succeeds.
+        onSelect: () => {
+          const snapshot = [...dirtyForms];
           confirmDiscard(
-            () => setRetireOpen(true),
+            () => {
+              for (const id of snapshot) setDirty(id, true);
+              retireDirtySnapshotRef.current = snapshot;
+              setRetireOpen(true);
+            },
             tab?.slug === 'inquiry' ? 'opening-inquiry' : undefined,
-          ),
+          );
+        },
       });
     }
 
     return [navGroup, createGroup, dangerGroup].filter((g) => g.length > 0);
-  }, [tombstone, openingId, tab, me, can, saveEnabled, confirmDiscard, navigate, mapViewHref]);
+  }, [
+    tombstone,
+    openingId,
+    tab,
+    me,
+    can,
+    saveEnabled,
+    confirmDiscard,
+    dirtyForms,
+    setDirty,
+    navigate,
+    mapViewHref,
+  ]);
 
   const hasMenuItems = menuGroups.length > 0;
   if (!tombstone || openingId === null || (!showDownload && !hasMenuItems)) {
@@ -276,6 +296,8 @@ const OpeningHeaderActions: FC = () => {
   };
 
   const handleRetired = (messages: UiMessage[]) => {
+    for (const id of retireDirtySnapshotRef.current) setDirty(id, false);
+    retireDirtySnapshotRef.current = [];
     const errors = messages.filter((m) => m.kind === 'ERROR').map((m) => m.text);
     const warnings = messages.filter((m) => m.kind !== 'ERROR').map((m) => m.text);
     if (errors.length > 0) {

@@ -696,5 +696,63 @@ describe('opening shell', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     const dialog = await screen.findByRole('dialog', { name: 'Opening 42' });
     expect(within(dialog).getByText('Retire this opening?')).toBeInTheDocument();
+
+    // Cancelling Retire keeps dirty registrations so a later tab switch still warns.
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog', { name: 'Opening 42' })).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: 'Opening inquiry' }));
+    expect(
+      await screen.findByText(/Changes have been made to another section on this screen/),
+    ).toBeInTheDocument();
+  });
+
+  it('refocuses the header error banner even when two notices share the same focusKey', async () => {
+    const NoticeProbe: FC = () => {
+      const { setHeaderNotice } = useOpening();
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              setHeaderNotice({
+                kind: 'error',
+                title: 'Save failed.',
+                closable: true,
+                focusKey: 1,
+              })
+            }
+          >
+            Trigger save error
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setHeaderNotice({
+                kind: 'error',
+                title: "Opening 42 can't be deleted.",
+                closable: true,
+                focusKey: 1,
+              })
+            }
+          >
+            Trigger delete error
+          </button>
+        </>
+      );
+    };
+    OPENING_TAB_SCREENS.inquiry = NoticeProbe;
+    getTombstone.mockResolvedValue(T42);
+    renderAt('/openings/42/inquiry', ALL_301);
+
+    const saveBtn = await screen.findByRole('button', { name: 'Trigger save error' });
+    await userEvent.click(saveBtn);
+    const noticeContainer = document.querySelector('.results-opening__notice-focus') as HTMLElement;
+    expect(noticeContainer).toHaveFocus();
+
+    const deleteBtn = screen.getByRole('button', { name: 'Trigger delete error' });
+    deleteBtn.focus();
+    expect(deleteBtn).toHaveFocus();
+    await userEvent.click(deleteBtn);
+    expect(noticeContainer).toHaveFocus();
   });
 });
