@@ -650,4 +650,51 @@ describe('opening shell', () => {
     expect(await screen.findByTestId('neg-id')).toHaveTextContent('-282120000');
     expect(screen.getByRole('button', { name: 'Actions' })).toBeInTheDocument();
   });
+
+  it('asks before navigating away via the Opening search breadcrumb with unsaved changes', async () => {
+    const DirtyScreen: FC = () => {
+      useDirtyForm('edit', true);
+      return <p>dirty screen</p>;
+    };
+    OPENING_TAB_SCREENS.inquiry = DirtyScreen;
+    getTombstone.mockResolvedValue(T42);
+    renderAt('/openings/42/inquiry', ALL_301);
+    expect(await screen.findByText('dirty screen')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'Opening search' }));
+    expect(
+      await screen.findByText(/Changes have been made to another section on this screen/),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('where')).toHaveTextContent('/openings/42/inquiry');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/openings/42/inquiry');
+    await userEvent.click(screen.getByRole('link', { name: 'Opening search' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/search/openings'));
+  });
+
+  it('checks dirty forms before opening Retire on non-inquiry tabs', async () => {
+    const DirtyTenure: FC = () => {
+      useDirtyForm('tenure-edit', true);
+      return <p>dirty tenure</p>;
+    };
+    OPENING_TAB_SCREENS['multi-tenure'] = DirtyTenure;
+    const approver: Me = {
+      ...MINISTRY,
+      effectiveRole: 'RESULTS_APPROVAL',
+      roles: ['RESULTS_APPROVAL'],
+      orgUnitNo: 1817,
+    };
+    getTombstone.mockResolvedValue(T42);
+    renderAt('/openings/42/multi-tenure', [...ALL_301, 'RESULTS305MULTITENUREACTION'], approver);
+    expect(await screen.findByText('dirty tenure')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Retire' }));
+    expect(
+      await screen.findByText(/Changes have been made to another section on this screen/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Opening 42' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Opening 42' });
+    expect(within(dialog).getByText('Retire this opening?')).toBeInTheDocument();
+  });
 });

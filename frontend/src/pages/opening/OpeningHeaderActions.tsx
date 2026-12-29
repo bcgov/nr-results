@@ -174,7 +174,12 @@ const OpeningHeaderActions: FC = () => {
         id: 'retire',
         label: 'Retire',
         danger: true,
-        onSelect: () => setRetireOpen(true),
+        // Preserve legacy multiformSaveCheck (docs/legacy/screens.md C0); exempt the inquiry form itself.
+        onSelect: () =>
+          confirmDiscard(
+            () => setRetireOpen(true),
+            tab?.slug === 'inquiry' ? 'opening-inquiry' : undefined,
+          ),
       });
     }
 

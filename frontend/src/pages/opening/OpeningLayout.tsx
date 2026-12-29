@@ -13,6 +13,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
   useParams,
   useSearchParams,
 } from 'react-router-dom';
@@ -21,6 +22,7 @@ import { useMe } from '@/context/me/useMe';
 import OpeningProvider from '@/context/opening/OpeningProvider';
 import { useOpening } from '@/context/opening/useOpening';
 import { UnsavedChangesProvider } from '@/context/unsaved/UnsavedChangesProvider';
+import { useUnsavedChanges } from '@/context/unsaved/useUnsavedChanges';
 import PageLayout from '@/pages/PageLayout';
 import {
   DEFAULT_OPENING_TAB,
@@ -68,6 +70,8 @@ const OpeningBody: FC<{ openingId: string | undefined; tab: OpeningTab | undefin
 }) => {
   const { tombstone, headerSave, headerNotice, clearHeaderNotice } = useOpening();
   const { can } = useMe();
+  const { confirmDiscard } = useUnsavedChanges();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const noticeRef = useRef<HTMLDivElement>(null);
 
@@ -88,7 +92,15 @@ const OpeningBody: FC<{ openingId: string | undefined; tab: OpeningTab | undefin
   const breadcrumb = tombstone ? (
     <Breadcrumb noTrailingSlash>
       <BreadcrumbItem>
-        <Link to="/search/openings">Opening search</Link>
+        <Link
+          to="/search/openings"
+          onClick={(e) => {
+            e.preventDefault();
+            confirmDiscard(() => navigate('/search/openings'));
+          }}
+        >
+          Opening search
+        </Link>
       </BreadcrumbItem>
       <BreadcrumbItem isCurrentPage>{`Opening ${tombstone.keys.openingId}`}</BreadcrumbItem>
     </Breadcrumb>

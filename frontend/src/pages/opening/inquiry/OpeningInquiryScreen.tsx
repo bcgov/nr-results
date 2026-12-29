@@ -423,7 +423,7 @@ const OpeningInquiryScreen: FC = () => {
       busy,
       onSave: () => saveHandlerRef.current(),
     });
-  }, [hasData, canSave, busy, setHeaderSave]);
+  }, [openingId, data, hasData, canSave, busy, setHeaderSave]);
   useEffect(() => () => setHeaderSave(null), [setHeaderSave]);
 
   if (!tombstone) return null;
