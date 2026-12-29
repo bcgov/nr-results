@@ -65,10 +65,17 @@ const MapsheetKeyField: FC<MapsheetKeyFieldProps> = ({
   );
   // Keep independent UI part boundaries across our own emissions (e.g. picking/clearing
   // Letter beside a malformed legacy Grid like "99ZZ"), while re-parsing external updates.
-  const parsed = sameTuple(lastEmittedRef.current, value)
-    ? localParts
-    : parseOpeningNumberParts(value);
+  const matchesEmitted = sameTuple(lastEmittedRef.current, value);
+  const parsed = matchesEmitted ? localParts : parseOpeningNumberParts(value);
   const hasError = !!invalidText;
+
+  // Invalidate the cached emission once a non-matching external value is committed, so
+  // reloading the previously emitted tuple later re-parses it instead of reusing stale parts.
+  useEffect(() => {
+    if (!matchesEmitted) {
+      lastEmittedRef.current = null;
+    }
+  }, [matchesEmitted]);
 
   // Carbon Dropdown does not forward aria-invalid / aria-describedby onto its inner
   // combobox button, so associate the shared validation error directly on those buttons.

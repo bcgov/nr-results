@@ -345,4 +345,40 @@ describe('MapsheetKeyField', () => {
       openingNumber1: '99ZZ',
     });
   });
+
+  it('invalidates cached emission after an external clear and reload of the same value', async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <MapsheetKeyField value={{ ...EMPTY_OPENING, openingNumber1: '99ZZ' }} onChange={onChange} />,
+    );
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Letter' }));
+    await userEvent.click(screen.getByRole('option', { name: 'A' }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...EMPTY_OPENING, openingNumber1: '99ZZA' });
+
+    // Controlled parent echoes back the emitted tuple; cached boundaries remain active.
+    rerender(
+      <MapsheetKeyField
+        value={{ ...EMPTY_OPENING, openingNumber1: '99ZZA' }}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole('combobox', { name: 'Grid' })).toHaveTextContent('99ZZ');
+    expect(screen.getByRole('combobox', { name: 'Letter' })).toHaveTextContent('A');
+
+    // External clear invalidates the cached emission.
+    rerender(<MapsheetKeyField value={EMPTY_OPENING} onChange={onChange} />);
+    expect(screen.getByRole('combobox', { name: 'Grid' })).toHaveTextContent('Grid');
+    expect(screen.getByRole('combobox', { name: 'Letter' })).toHaveTextContent('Letter');
+
+    // Reloading the exact previously emitted tuple now re-parses it fresh.
+    rerender(
+      <MapsheetKeyField
+        value={{ ...EMPTY_OPENING, openingNumber1: '99ZZA' }}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByRole('combobox', { name: 'Grid' })).toHaveTextContent('99ZZA');
+    expect(screen.getByRole('combobox', { name: 'Letter' })).toHaveTextContent('Letter');
+  });
 });
