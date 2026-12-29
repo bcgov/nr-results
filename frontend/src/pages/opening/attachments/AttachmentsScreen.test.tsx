@@ -84,6 +84,11 @@ function renderScreen(actions: string[], status = 'APP', editEnabled = true) {
       throw new Error('no');
     },
     clear: () => undefined,
+    headerSave: null,
+    setHeaderSave: () => undefined,
+    headerNotice: null,
+    setHeaderNotice: () => undefined,
+    clearHeaderNotice: () => undefined,
   } as OpeningContextShape;
   return render(
     <MemoryRouter>

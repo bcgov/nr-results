@@ -493,10 +493,11 @@ test.describe('attachments (RESULTS401)', () => {
 });
 
 // ------------------------------------------------------------------------------------------------
-// Opening Inquiry: RESULTS301 (docs/legacy/screens.md O301)
+// Opening Inquiry: RESULTS301 (docs/legacy/screens.md O301, Figma Inquiry-01..07)
 // ------------------------------------------------------------------------------------------------
 
-test.describe('Opening Inquiry (RESULTS301)', () => {
+test.describe('Opening inquiry (RESULTS301)', () => {
+  const APPROVAL = { roles: ['RESULTS_APPROVAL'], orgUnitNo: 1 };
   const INQUIRY_PATH = `/openings/${OPENING_ID}/inquiry`;
   const signIn = (page: Page, extra: MockApi = {}, user = UPDATE) =>
     signInAs(page.context(), user, {
@@ -505,28 +506,36 @@ test.describe('Opening Inquiry (RESULTS301)', () => {
       ...extra,
     });
 
-  test('the screen loads the opening', async ({ page }) => {
+  test('the screen loads the opening in 5 cards with header Save changes and Actions menu', async ({
+    page,
+  }) => {
     await signIn(page);
     const loaded = nextRequest(page, 'GET', `${OPENING_API}/inquiry`);
     await open(page, INQUIRY_PATH);
     await loaded;
-    const screen = section(page, 'Opening Inquiry');
-    await expect(screen.getByLabel('Licensee Opening Id', { exact: true })).toHaveValue(
+    await expect(page.getByRole('link', { name: 'Opening search' })).toHaveAttribute(
+      'href',
+      '/search/openings',
+    );
+    const screen = section(page, 'Opening inquiry');
+    await expect(screen.getByLabel('Licensee opening ID', { exact: true })).toHaveValue(
       'E2E-LIC-1',
     );
-    await expect(screen.getByLabel('Opening Gross Area (ha)', { exact: true })).toHaveValue('20.0');
-    await expect(screen.getByLabel('Site Index', { exact: true })).toHaveValue('18');
+    await expect(screen.getByLabel('Opening gross area (ha)', { exact: true })).toHaveValue('20.0');
+    await expect(screen.getByLabel('Site index', { exact: true })).toHaveValue('18');
     await expect(screen).toContainText('B07 - E2E Tenure');
     await expect(screen).toContainText('HC - Harvesting Completed');
-    await expect(page.getByTestId('tombstone-status')).toHaveText('APP - Approved');
-    // UPDATE may save and add, not retire or delete (APPROVAL / SYSTEM_ADMIN only).
-    await expect(button(screen, 'Save')).toBeEnabled();
-    await expect(button(screen, 'Add')).toBeEnabled();
-    await expect(button(screen, 'Retire')).toBeDisabled();
-    await expect(button(screen, 'Delete')).toBeDisabled();
+    await expect(page.getByTestId('tombstone-status')).toHaveText('Approved');
+    // UPDATE may Save changes and Create an opening, not Retire or Delete (omitted from menu).
+    await expect(button(page, 'Save changes')).toBeEnabled();
+    await button(page, 'Actions').click();
+    const menu = page.getByRole('menu', { name: 'Opening actions' });
+    await expect(menu.getByRole('menuitem', { name: 'Create an opening' })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Retire' })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Delete' })).toHaveCount(0);
   });
 
-  test('Save puts the edited fields with the revision and key check', async ({ page }) => {
+  test('Save changes puts the edited fields and shows success toast', async ({ page }) => {
     let saved = false;
     await signIn(page, {
       [`PUT ${OPENING_API}/inquiry`]: () => {
@@ -543,14 +552,14 @@ test.describe('Opening Inquiry (RESULTS301)', () => {
         inquiry(saved ? { openingGrossArea: '21.5', revisionCount: 8 } : {}),
     });
     await open(page, INQUIRY_PATH);
-    const screen = section(page, 'Opening Inquiry');
-    const gross = screen.getByLabel('Opening Gross Area (ha)', { exact: true });
+    const screen = section(page, 'Opening inquiry');
+    const gross = screen.getByLabel('Opening gross area (ha)', { exact: true });
     await expect(gross).toHaveValue('20.0');
     await gross.fill('21.5');
 
     const put = nextRequest(page, 'PUT', `${OPENING_API}/inquiry`);
     const refetched = nextRequest(page, 'GET', `${OPENING_API}/inquiry`);
-    await button(screen, 'Save').click();
+    await button(page, 'Save changes').click();
     expect((await put).postDataJSON()).toEqual({
       ...INQUIRY_EDIT,
       openingGrossArea: '21.5',
@@ -559,30 +568,134 @@ test.describe('Opening Inquiry (RESULTS301)', () => {
     });
     await refetched;
 
-    await expect(screen.getByText('Save successful.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Opening saved', { exact: true })).toBeVisible();
+    await expect(page.getByText(`Changes to opening ${OPENING_ID} were saved.`)).toBeVisible();
+    await expect(page.getByText('Save successful.', { exact: true })).toHaveCount(0);
     await expect(gross).toHaveValue('21.5');
   });
 
-  test('a rule failure on save shows on the field', async ({ page }) => {
+  test('a rule failure on save shows on the field and in the header inline banner (no toast)', async ({
+    page,
+  }) => {
     const message = 'Gross Area must be between 0 and 9999999.9999.';
     await signIn(page, {
       [`PUT ${OPENING_API}/inquiry`]: ruleFailure(message, 'openingGrossArea'),
     });
     await open(page, INQUIRY_PATH);
-    const screen = section(page, 'Opening Inquiry');
-    const gross = screen.getByLabel('Opening Gross Area (ha)', { exact: true });
+    const screen = section(page, 'Opening inquiry');
+    const gross = screen.getByLabel('Opening gross area (ha)', { exact: true });
     await expect(gross).toHaveValue('20.0');
     await gross.fill('-3');
 
     const put = nextRequest(page, 'PUT', `${OPENING_API}/inquiry`);
-    await button(screen, 'Save').click();
+    await button(page, 'Save changes').click();
     expect((await put).postDataJSON()).toMatchObject({ openingGrossArea: '-3', revisionCount: 7 });
 
     await expectFieldError(gross, message);
-    await expect(errorToast(page, 'Please correct the following')).toContainText(message);
+    await expect(page.getByRole('alert').filter({ hasText: message })).toBeVisible();
+    // No top-right toast for save errors.
+    await expect(page.getByText('Opening saved', { exact: true })).toHaveCount(0);
     // The typed value stays for the user to correct.
     await expect(gross).toHaveValue('-3');
-    await expect(screen.getByText('Save successful.', { exact: true })).toHaveCount(0);
+  });
+
+  test('Retire updates status tag to Retired, disables Save changes, shows toast and RET banner', async ({
+    page,
+  }) => {
+    let retired = false;
+    await signIn(
+      page,
+      {
+        [`POST ${OPENING_API}/retire`]: () => {
+          retired = true;
+          return inquiry({
+            revisionCount: 8,
+            messages: [{ kind: 'INFO', text: 'Save successful.' }],
+          });
+        },
+        [`GET ${OPENING_API}/tombstone`]: () =>
+          tombstone(
+            retired
+              ? { openingStatusCode: 'RET', openingStatusDesc: 'Retired', openingRevisionCount: 8 }
+              : {},
+          ),
+      },
+      APPROVAL,
+    );
+    await open(page, INQUIRY_PATH);
+    await button(page, 'Actions').click();
+    await page.getByRole('menuitem', { name: 'Retire' }).click();
+    const dialog = page.getByRole('dialog', { name: `Opening ${OPENING_ID}` });
+    await expect(dialog.getByText('Retire this opening?')).toBeVisible();
+    await expect(dialog).toContainText('Headquarters and you are notified by email.');
+    const retiredReq = nextRequest(page, 'POST', `${OPENING_API}/retire`);
+    await button(dialog, 'Retire opening').click();
+    await retiredReq;
+
+    await expect(page.getByTestId('tombstone-status')).toHaveText('Retired');
+    await expect(button(page, 'Save changes')).toBeDisabled();
+    await expect(page.getByText('Opening retired', { exact: true })).toBeVisible();
+    await expect(page.getByText('This opening is retired.', { exact: true })).toBeVisible();
+    await button(page, 'Actions').click();
+    const menu = page.getByRole('menu', { name: 'Opening actions' });
+    await expect(menu.getByRole('menuitem', { name: 'Retire' })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Delete' })).toHaveCount(0);
+  });
+
+  test('AMG opening shows amalgamated info banner and disables Save changes (no toast)', async ({
+    page,
+  }) => {
+    await signIn(page, {
+      [`GET ${OPENING_API}/tombstone`]: tombstone({
+        openingStatusCode: 'AMG',
+        openingStatusDesc: 'Amalgamate',
+      }),
+    });
+    await open(page, INQUIRY_PATH);
+    await expect(page.getByTestId('tombstone-status')).toHaveText('Amalgamate');
+    await expect(page.getByText('This opening is amalgamated.', { exact: true })).toBeVisible();
+    await expect(button(page, 'Save changes')).toBeDisabled();
+    await expect(errorToast(page, 'amalgamated')).toHaveCount(0);
+  });
+
+  test('Delete refusal closes modal and shows header error banner; Delete success redirects to Opening search', async ({
+    page,
+  }) => {
+    let allow = false;
+    await signIn(
+      page,
+      {
+        [`DELETE ${OPENING_API}`]: () =>
+          allow
+            ? {}
+            : ruleFailure('Opening cannot be deleted because there are active Forest Covers.'),
+        'GET /v1/results/openings/search': { rows: [], totalCount: 0, page: 0, pageSize: 10 },
+      },
+      APPROVAL,
+    );
+    await open(page, INQUIRY_PATH);
+
+    // Refusal path: modal closes, error banner appears under title.
+    await button(page, 'Actions').click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    let dialog = page.getByRole('dialog', { name: `Opening ${OPENING_ID}` });
+    await expect(dialog.getByText('Delete this opening?')).toBeVisible();
+    await expect(dialog).toContainText('attachments and FRPA 108 applications');
+    await button(dialog, 'Delete opening').click();
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByRole('alert').filter({ hasText: `Opening ${OPENING_ID} can't be deleted.` }),
+    ).toContainText('Opening cannot be deleted because there are active Forest Covers.');
+
+    // Success path: redirects to /search/openings with success toast.
+    allow = true;
+    await button(page, 'Actions').click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    dialog = page.getByRole('dialog', { name: `Opening ${OPENING_ID}` });
+    await expect(dialog.getByText('Delete this opening?')).toBeVisible();
+    await button(dialog, 'Delete opening').click();
+    await expect(page).toHaveURL(/\/search\/openings$/);
+    await expect(page.getByText(`Opening ${OPENING_ID} deleted.`)).toBeVisible();
   });
 });
 
@@ -635,16 +748,21 @@ test.describe('RESULTS_VIEW_ONLY', () => {
     await expect(button(row, 'View')).toBeEnabled();
   });
 
-  test('Opening Inquiry: Save, Add, Retire and Delete are disabled', async ({ page }) => {
+  test('Opening inquiry: Save changes is disabled and Add, Retire, Delete are omitted', async ({
+    page,
+  }) => {
     await signInAs(page.context(), VIEW_ONLY, {
       ...shellApi(),
       [`GET ${OPENING_API}/inquiry`]: inquiry(),
     });
     await open(page, `/openings/${OPENING_ID}/inquiry`);
-    const screen = section(page, 'Opening Inquiry');
-    await expect(screen.getByLabel('Opening Gross Area (ha)', { exact: true })).toHaveValue('20.0');
-    for (const name of ['Save', 'Add', 'Retire', 'Delete']) {
-      await expect(button(screen, name), `${name} is disabled`).toBeDisabled();
-    }
+    const screen = section(page, 'Opening inquiry');
+    await expect(screen.getByLabel('Opening gross area (ha)', { exact: true })).toHaveValue('20.0');
+    await expect(button(page, 'Save changes')).toBeDisabled();
+    await button(page, 'Actions').click();
+    const menu = page.getByRole('menu', { name: 'Opening actions' });
+    await expect(menu.getByRole('menuitem', { name: 'Create an opening' })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Retire' })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Delete' })).toHaveCount(0);
   });
 });

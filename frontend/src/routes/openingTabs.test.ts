@@ -18,14 +18,14 @@ const noRoles = () => false;
 describe('opening tabs (legacy C3)', () => {
   it('has the nine legacy tabs in order with their entry actions', () => {
     expect(OPENING_TABS.map((t) => t.label)).toEqual([
-      'Opening Inquiry',
-      'Multi-Tenure',
-      'Stocking Standards',
+      'Opening inquiry',
+      'Multi-tenure',
+      'Stocking standards',
       'Activities',
       'Projects',
-      'Forest Cover',
+      'Forest cover',
       'Milestones',
-      'Land Status',
+      'Land status',
       'Attachments',
     ]);
     expect(OPENING_TABS.find((t) => t.slug === 'projects')?.action).toBe(
