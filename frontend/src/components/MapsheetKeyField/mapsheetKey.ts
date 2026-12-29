@@ -76,11 +76,8 @@ function parseOpeningNumber1(raw: string): { grid: string; letter: string } {
     return { grid: standard[1], letter: standard[2].toUpperCase() };
   }
 
-  const trailingLetter = trimmed.match(/^(.+?)([A-Za-z])$/);
-  if (trailingLetter) {
-    return { grid: trailingLetter[1], letter: trailingLetter[2] };
-  }
-
+  // Keep malformed/non-standard legacy values intact in Grid so clearing Letter
+  // never shifts characters between parts on re-parse (e.g. "99ZZ").
   return { grid: trimmed, letter: '' };
 }
 

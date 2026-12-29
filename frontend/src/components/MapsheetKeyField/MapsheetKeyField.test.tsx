@@ -141,6 +141,15 @@ describe('mapsheetKey helpers', () => {
       subquad: '9',
       openingNumber: '123',
     });
+    // Malformed multi-letter values stay intact in Grid without shifting into Letter.
+    expect(parseOpeningNumberParts({ ...EMPTY_OPENING, openingNumber1: '99ZZ' })).toEqual({
+      grid: '99ZZ',
+      letter: '',
+      square: '',
+      quad: '',
+      subquad: '',
+      openingNumber: '',
+    });
     expect(optionsWithCurrent(MAPSHEET_GRIDS, '99')[0]).toBe('99');
     expect(optionsWithCurrent(MAPSHEET_LETTERS, 'Z')[0]).toBe('Z');
     expect(optionsWithCurrent(MAPSHEET_QUADS, '5')[0]).toBe('5');
@@ -257,7 +266,8 @@ describe('MapsheetKeyField', () => {
     const { rerender } = render(<Harness invalidText="Mapsheet Grid is invalid." />);
 
     const errorEl = screen.getByText('Mapsheet Grid is invalid.');
-    expect(errorEl).toBeInTheDocument();
+    expect(errorEl).toBeVisible();
+    expect(errorEl).not.toHaveClass('cds--form-requirement');
     expect(screen.getByLabelText('Opening number')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Opening number')).toHaveAttribute('aria-describedby', errorEl.id);
     expect(screen.getByLabelText('Square')).toHaveAttribute('aria-invalid', 'true');

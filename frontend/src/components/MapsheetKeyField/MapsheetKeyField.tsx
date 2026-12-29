@@ -179,7 +179,7 @@ const MapsheetKeyField: FC<MapsheetKeyFieldProps> = ({
         </div>
 
         {hasError ? (
-          <div id={errorId} className="cds--form-requirement results-mapsheet-key__error">
+          <div id={errorId} className="results-mapsheet-key__error">
             {invalidText}
           </div>
         ) : (
