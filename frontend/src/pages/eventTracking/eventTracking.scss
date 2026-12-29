@@ -1,7 +1,27 @@
 // RESULTS610 Event Tracking History / RESULTS615 Event Tracking Details: only what is particular to
-// these screens (shared look: styles/_forms.scss, _tables.scss).
+// these screens (shared look: styles/_forms.scss, _search.scss, _tables.scss).
 
 .event-tracking {
+  display: flex;
+  flex-direction: column;
+
+  &__summary-card.cds--tile {
+    --cds-layer: var(--cds-layer-02);
+    background-color: var(--cds-layer-02);
+    padding: 1rem 1.5rem;
+    border: 1px solid var(--cds-border-subtle-01);
+  }
+
+  &__summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 1rem 2rem;
+  }
+
+  &__results {
+    margin-block-start: 1.5rem;
+  }
+
   &__pager {
     display: flex;
     flex-wrap: wrap;
