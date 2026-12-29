@@ -5,10 +5,15 @@ per-screen grids, read-only fields and headings.
 
 ## Page frame
 
-- Menu screens without their own search header use `pages/PageLayout` (`title`, optional `subtitle` and
-  `actions`): 32px regular title, Carbon tokens, no box around the body. The search screens' own header
-  (`.results-search__header`) has the same size and position.
+- Menu screens without their own search header use `pages/PageLayout` (`title`, optional `breadcrumb`,
+  `subtitle` and `actions`): 32px regular title, Carbon tokens, no box around the body. The search screens'
+  own header (`.results-search__header`) has the same size and position.
 - Page titles are plain names ("Annual Silviculture Accomplishments"), without legacy screen codes.
+- **Opening shell frame** (`pages/opening/OpeningLayout`, shared by all 9 opening tabs; Figma `Inquiry-01` / `Inquiry-03`):
+  - Breadcrumb `Opening search / Opening {ID}` (`Opening search` → `/search/openings`), title `Opening {ID}`, and top-right **Download report** + chevron **Actions menu** combo button (`OpeningHeaderActions`, omitted on `/openings` before an opening loads). **Save changes** (`primary`, `Save` icon, far right) appears only on the `Opening inquiry` tab.
+  - Persistent low-contrast info `InlineNotification` banners (`RET` / `AMG`) and closable header error/warning notifications sit directly under the page title above the summary card.
+  - Summary card (`TombstoneHeader`): white bordered card (`--cds-layer-02`, `1px solid var(--cds-border-subtle-01)`) with filled `size="sm"` inputs (`--cds-field-01`), read-only name-only `StatusTag`, `ClearableDropdown` (`"Choose an option"`), `ClientComboBox`, `Opening ID` + bordered tertiary `sm` lookup (`"Search an opening ID"`), `MapsheetKeyField`, 4-column read-only areas (`—` empty fallback with `"No value"`), and left-aligned `Clear` (`tertiary`) + `Go` (`primary`).
+  - Contained tabs (`OpeningTabBar`, sentence-case labels) connect directly with zero gap to the grey `--cds-layer-01` `.results-opening__tab-body` surface; modernized tabs group fields into white cards (`--cds-layer-02`) with grey filled `size="sm"` inputs.
 
 ## Text and casing
 

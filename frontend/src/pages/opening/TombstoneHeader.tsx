@@ -1,40 +1,40 @@
-import { Button, Select, SelectItem, TextInput, Tile } from '@carbon/react';
-import { useEffect, useState, type FC, type FormEvent } from 'react';
+import { Button, TextInput, Tile } from '@carbon/react';
+import { useEffect, useMemo, useState, type FC, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import ClearableDropdown from '@/components/ClearableDropdown';
 import ClientComboBox from '@/components/ClientComboBox';
+import MapsheetKeyField from '@/components/MapsheetKeyField/MapsheetKeyField';
 import OpeningLookup from '@/components/search/OpeningLookup';
 import RuleErrorNotification, { fieldError } from '@/components/search/RuleErrorNotification';
+import { openingStatus } from '@/components/StatusTag/openingStatus';
+import StatusTag from '@/components/StatusTag/StatusTag';
 import { useMe } from '@/context/me/useMe';
 import { useOpening } from '@/context/opening/useOpening';
 import { useUnsavedChanges } from '@/context/unsaved/useUnsavedChanges';
 import { useCodeList } from '@/hooks/useCodeList';
 import { DEFAULT_OPENING_TAB, openingPath } from '@/routes/openingTabs';
-import { A335, sitePlanMapPath } from '@/pages/maps/mapPaths';
 import { getClientName } from '@/services/clients';
 import type { Tombstone, TombstoneKeys } from '@/services/openingTombstone';
+
+import { orEmpty } from './openingFormat';
 
 /** Legacy screen action used for the tombstone buttons when no tab is shown (menu pick: 301). */
 const MENU_SCREEN_ACTION = 'RESULTS301OPENINGINQUIRYACTION';
 
-/** Placeholder text for buttons whose target screen is not ported yet. */
-const NOT_YET = 'Not yet available in the new RESULTS application';
-
-const OPENING_PARTS = [
-  ['openingNumber1', 4, 'Mapsheet grid and letter'],
-  ['openingNumber2', 3, 'Mapsheet square'],
-  ['openingNumber3', 3, 'Quadrant.subquadrant'],
-  ['openingNumber4', 4, 'Opening number'],
-] as const;
+interface DropdownOption {
+  value: string;
+  label: string;
+}
 
 /**
- * The opening tombstone (legacy tombstone.jsp, docs/legacy/screens.md C2):
- * criteria fields with Go / Clear, the read-only status, the client (with its
- * name, in the client type-ahead) and areas, and the SP Map / Map View / History / FTA buttons.
+ * The Opening summary card (legacy tombstone.jsp, docs/legacy/screens.md C2, Figma Inquiry-01):
+ * 4-column criteria fields (`size="sm"`), read-only Status tag (name only), Client type-ahead,
+ * Opening ID + bordered tertiary lookup, Mapsheet key + Opening number (`MapsheetKeyField`),
+ * read-only areas (`—` when empty), and left-aligned Clear (tertiary) + Go (primary).
  *
- * Buttons are gated with the shown tab's legacy actions (`<SCREEN>/Go`,
- * `/Clear`, `/searchClient`, `/searchTenure`, `/History`), as legacy
- * checked `<struts path>/<button>` for whichever tab the tombstone sat on.
+ * Opening-level actions (Site plan map, Map view, History, Create an opening, Delete, Retire)
+ * live in the shared page header Actions menu (`OpeningHeaderActions`).
  */
 const TombstoneHeader: FC<{ preferredTab?: string }> = ({ preferredTab = DEFAULT_OPENING_TAB }) => {
   const navigate = useNavigate();
@@ -45,6 +45,16 @@ const TombstoneHeader: FC<{ preferredTab?: string }> = ({ preferredTab = DEFAULT
 
   const screenAction = tab?.action ?? MENU_SCREEN_ACTION;
   const licensee = me ? !me.ministry : true;
+
+  const orgUnitOptions = useMemo<DropdownOption[]>(() => {
+    const items = orgUnits.entries.map((o) => ({ value: o.code, label: o.description }));
+    if (criteria.orgUnitNo && !items.some((i) => i.value === criteria.orgUnitNo)) {
+      items.unshift({ value: criteria.orgUnitNo, label: criteria.orgUnitNo });
+    }
+    return items;
+  }, [orgUnits.entries, criteria.orgUnitNo]);
+
+  const selectedOrgUnit = orgUnitOptions.find((o) => o.value === criteria.orgUnitNo) ?? null;
 
   // Name shown with the client: a type-ahead pick, the tombstone's, or (licensee) their own.
   const [pickedName, setPickedName] = useState<{ client: string; name: string } | null>(null);
@@ -102,32 +112,35 @@ const TombstoneHeader: FC<{ preferredTab?: string }> = ({ preferredTab = DEFAULT
       if (tombstone) navigate(`/openings?tab=${tab?.slug ?? preferredTab}`);
     });
 
-  const openingLoaded = !!tombstone;
-  const status = tombstone?.openingStatusCode
-    ? `${tombstone.openingStatusCode} - ${tombstone.openingStatusDesc}`
-    : '';
+  const statusTag = openingStatus(tombstone?.openingStatusCode);
 
   return (
-    <Tile className="results-tombstone">
+    <Tile className="results-tombstone results-tombstone--summary">
       <form className="results-tombstone__form" onSubmit={handleSubmit} noValidate>
         <div className="results-tombstone__grid">
-          <Select
+          {/* Row 1: Org unit · Status · Client · Opening ID (+ lookup) */}
+          <ClearableDropdown<DropdownOption | null>
             id="ts-orgUnit"
-            labelText="Org Unit"
-            value={criteria.orgUnitNo}
-            onChange={(e) => set('orgUnitNo', e.target.value)}
+            size="sm"
+            titleText="Org unit"
+            label="Choose an option"
+            items={orgUnitOptions}
+            selectedItem={selectedOrgUnit}
+            itemToString={(item) => item?.label ?? ''}
             invalid={!!fieldError(failure, 'orgUnitNo')}
             invalidText={fieldError(failure, 'orgUnitNo')}
-          >
-            <SelectItem value="" text="" />
-            {orgUnits.entries.map((o) => (
-              <SelectItem key={o.code} value={o.code} text={o.description} />
-            ))}
-          </Select>
+            onChange={({ selectedItem }) => set('orgUnitNo', selectedItem?.value ?? '')}
+          />
 
           <div className="results-tombstone__readonly results-tombstone__status">
             <span className="cds--label">Status</span>
-            <span data-testid="tombstone-status">{status}</span>
+            <span data-testid="tombstone-status">
+              {statusTag ? (
+                <StatusTag status={statusTag.label} tagType={statusTag.type} />
+              ) : (
+                orEmpty('')
+              )}
+            </span>
           </div>
 
           {/* One type-ahead field for client and location (ClientComboBox, as nr-fta / nr-fsp-new) in
@@ -146,6 +159,9 @@ const TombstoneHeader: FC<{ preferredTab?: string }> = ({ preferredTab = DEFAULT
             <ClientComboBox
               key={clientBoxKey}
               id="ts-client"
+              size="sm"
+              titleText="Client"
+              helperText="Enter a client number or name"
               clientNumber={criteria.clientNumber}
               clientLocnCode={criteria.clientLocnCode}
               clientName={clientName}
@@ -175,32 +191,11 @@ const TombstoneHeader: FC<{ preferredTab?: string }> = ({ preferredTab = DEFAULT
             />
           </div>
 
-          <fieldset className="results-search__opening">
-            <legend className="cds--label">Opening</legend>
-            <div className="results-search__opening-parts">
-              {OPENING_PARTS.map(([key, max, aria]) => (
-                <TextInput
-                  key={key}
-                  id={`ts-${key}`}
-                  labelText=""
-                  hideLabel
-                  aria-label={aria}
-                  value={criteria[key]}
-                  onChange={(e) => set(key, e.target.value)}
-                  maxLength={max}
-                  invalid={key === 'openingNumber1' && !!fieldError(failure, 'openingNumber')}
-                  invalidText={
-                    key === 'openingNumber1' ? fieldError(failure, 'openingNumber') : undefined
-                  }
-                />
-              ))}
-            </div>
-          </fieldset>
-
           <div className="results-search__with-lookup">
             <TextInput
               id="ts-openingId"
-              labelText="Opening Id"
+              size="sm"
+              labelText="Opening ID"
               value={criteria.openingId}
               onChange={(e) => set('openingId', e.target.value)}
               maxLength={10}
@@ -211,6 +206,7 @@ const TombstoneHeader: FC<{ preferredTab?: string }> = ({ preferredTab = DEFAULT
             {can(`${screenAction}/searchTenure`) && (
               // Legacy searchTenure: SIL56 as a lookup; the picked opening is retrieved at once (autoSearch).
               <OpeningLookup
+                label="Search an opening ID"
                 disableDetails={screenAction === 'RESULTS301OPENINGINQUIRYACTION'}
                 onSelect={(row) => {
                   if (row.openingId === null) return;
@@ -220,37 +216,58 @@ const TombstoneHeader: FC<{ preferredTab?: string }> = ({ preferredTab = DEFAULT
             )}
           </div>
 
+          {/* Row 2: Licensee opening ID · Opening number · Mapsheet key (2 columns) */}
           <TextInput
             id="ts-licenseeOpeningId"
-            labelText="Licensee Opening Id"
+            size="sm"
+            labelText="Licensee opening ID"
+            helperText="ID the licensee uses for this opening"
             value={criteria.licenseeOpeningId}
             onChange={(e) => set('licenseeOpeningId', e.target.value)}
             maxLength={30}
           />
+
+          <MapsheetKeyField
+            id="ts-openingKey"
+            value={{
+              openingNumber1: criteria.openingNumber1,
+              openingNumber2: criteria.openingNumber2,
+              openingNumber3: criteria.openingNumber3,
+              openingNumber4: criteria.openingNumber4,
+            }}
+            invalidText={fieldError(failure, 'openingNumber')}
+            onChange={(parts) => setCriteria({ ...criteria, ...parts })}
+          />
+
+          {/* Row 3: Licence number · Cutting permit · Cut block · Timber mark */}
           <TextInput
             id="ts-licence"
-            labelText="Licence No"
+            size="sm"
+            labelText="Licence number"
             value={criteria.forestFileId}
             onChange={(e) => set('forestFileId', e.target.value)}
             maxLength={10}
           />
           <TextInput
             id="ts-cp"
-            labelText="CP"
+            size="sm"
+            labelText="Cutting permit"
             value={criteria.cuttingPermitId}
             onChange={(e) => set('cuttingPermitId', e.target.value)}
             maxLength={3}
           />
           <TextInput
             id="ts-block"
-            labelText="Cut Block"
+            size="sm"
+            labelText="Cut block"
             value={criteria.cutBlockId}
             onChange={(e) => set('cutBlockId', e.target.value)}
             maxLength={10}
           />
           <TextInput
             id="ts-timberMark"
-            labelText="Timber Mark"
+            size="sm"
+            labelText="Timber mark"
             value={criteria.timberMark}
             onChange={(e) => set('timberMark', e.target.value)}
             maxLength={6}
@@ -260,54 +277,23 @@ const TombstoneHeader: FC<{ preferredTab?: string }> = ({ preferredTab = DEFAULT
         <dl className="results-tombstone__areas">
           {(
             [
-              ['Exhibit A Area (ha)', tombstone?.exhibitAArea],
-              ['Disturbance Area (ha)', tombstone?.disturbanceGrossArea],
+              ['Exhibit A area (ha)', tombstone?.exhibitAArea],
+              ['Disturbance area (ha)', tombstone?.disturbanceGrossArea],
               ['NAR (ha)', tombstone?.narArea],
-              ['Forest Cover Area (ha)', tombstone?.forestCoverArea],
-              ['Opening Gross Area (ha)', tombstone?.openingGrossArea],
+              ['Forest cover area (ha)', tombstone?.forestCoverArea],
+              ['Opening gross area (ha)', tombstone?.openingGrossArea],
             ] as const
           ).map(([label, value]) => (
             <div key={label} className="results-tombstone__area">
               <dt className="cds--label">{label}</dt>
-              <dd>{value ?? ''}</dd>
+              <dd>{orEmpty(value)}</dd>
             </div>
           ))}
         </dl>
 
         <div className="results-tombstone__actions">
-          {/* SP Map: RESULTS335 live map (setSubmitAction('results335SpmapAction.do'); disabled
-              without an opening). MapView (offered on the map screens) and FTA are not ported. */}
           <Button
             kind="tertiary"
-            size="md"
-            disabled={!openingLoaded || !can(A335)}
-            onClick={() =>
-              tombstone && confirmDiscard(() => navigate(sitePlanMapPath(tombstone.keys.openingId)))
-            }
-          >
-            SP Map
-          </Button>
-          <Button kind="tertiary" size="md" disabled title={NOT_YET}>
-            Map View
-          </Button>
-          <Button
-            kind="tertiary"
-            size="md"
-            disabled={!openingLoaded || !can(`${screenAction}/History`)}
-            onClick={() =>
-              tombstone &&
-              confirmDiscard(() =>
-                navigate(`/event-tracking/history?type=O&openingId=${tombstone.keys.openingId}`),
-              )
-            }
-          >
-            History
-          </Button>
-          <Button kind="tertiary" size="md" disabled title={NOT_YET}>
-            FTA
-          </Button>
-          <Button
-            kind="secondary"
             size="md"
             onClick={handleClear}
             disabled={!can(`${screenAction}/Clear`)}

@@ -3,6 +3,24 @@ import { createContext } from 'react';
 import type { OpeningTab } from '@/routes/openingTabs';
 import type { Tombstone, TombstoneKeyCheck, TombstoneKeys } from '@/services/openingTombstone';
 
+/** Tab-owned header primary Save action (shown only on Opening inquiry tab). */
+export interface OpeningHeaderSave {
+  disabled: boolean;
+  busy: boolean;
+  onSave: () => void;
+}
+
+/** Header-level inline notification rendered directly under the opening page title. */
+export interface OpeningHeaderNotice {
+  kind: 'error' | 'warning' | 'info' | 'success';
+  title: string;
+  subtitle?: string;
+  messages?: string[];
+  closable?: boolean;
+  /** Change this value to move focus to the notification (e.g. on save/delete refusal). */
+  focusKey?: number;
+}
+
 /**
  * The "current opening" of the opening shell (legacy ResultsBucket +
  * tombstone form). It persists across tabs through the URL id
@@ -51,6 +69,13 @@ export interface OpeningContextShape {
   search: (criteria: TombstoneKeys) => Promise<Tombstone>;
   /** Tombstone Clear: empties the tombstone and resets the criteria to the user's defaults. */
   clear: () => void;
+  /** Tab-owned primary Save action rendered in the shared page header. */
+  headerSave: OpeningHeaderSave | null;
+  setHeaderSave: (next: OpeningHeaderSave | null) => void;
+  /** Closable inline notification rendered under the shared page title. */
+  headerNotice: OpeningHeaderNotice | null;
+  setHeaderNotice: (next: OpeningHeaderNotice | null) => void;
+  clearHeaderNotice: () => void;
 }
 
 export const OpeningContext = createContext<OpeningContextShape | null>(null);

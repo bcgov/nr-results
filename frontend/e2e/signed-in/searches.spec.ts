@@ -51,7 +51,7 @@ const CASES: SearchCase[] = [
       const details = await firstEnabled(page, 'Details');
       if (!details) return note('SIL56: no enabled Details button');
       await details.click();
-      await expect(heading(page, 'Opening Inquiry')).toBeVisible();
+      await expect(heading(page, 'Opening inquiry')).toBeVisible();
     },
   },
   {

@@ -1,15 +1,147 @@
-// Opening shell: tombstone header (legacy tombstone.jsp) and tab bar.
+// Opening shell: page header actions menu, summary card (legacy tombstone.jsp), and contained tabs.
 
 .results-opening {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
 }
+
+.results-opening__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.results-opening__banners {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  // BC Sans only loads 400 and 700 faces, so Carbon's 600 title falls back to regular.
+  .cds--inline-notification__title {
+    font-weight: 700;
+  }
+}
+
+.results-opening__notice-focus:focus {
+  outline: 2px solid var(--cds-focus);
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+.results-opening__notice-list {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+
+.results-opening__required {
+  color: var(--cds-text-error);
+}
+
+// ── Header combo button + Actions menu (Inquiry-03) ──────────────────────
+
+.results-opening-actions {
+  position: relative;
+  display: inline-flex;
+}
+
+.results-opening-actions__combo {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.results-opening-actions__combo--joined {
+  .results-opening-actions__download {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .results-opening-actions__chevron {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    margin-inline-start: -1px;
+    inline-size: 2.5rem;
+    min-inline-size: 2.5rem;
+  }
+}
+
+.results-opening-actions__menu {
+  position: absolute;
+  inset-block-start: calc(100% + 0.25rem);
+  inset-inline-start: 0;
+  z-index: 6000;
+  min-inline-size: max(100%, 12.5rem);
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background-color: var(--cds-layer-02);
+  border: 1px solid var(--cds-border-subtle-01);
+  border-radius: 0.25rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.results-opening-actions__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.results-opening-actions__divider {
+  margin: 0.25rem 0;
+  border: 0;
+  border-block-start: 1px solid var(--cds-border-subtle-01);
+}
+
+.results-opening-actions__item {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  padding: 0.5625rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--cds-text-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--cds-layer-hover-01);
+    outline: 2px solid transparent;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cds-focus);
+    outline-offset: -2px;
+  }
+}
+
+.results-opening-actions__item--danger {
+  color: var(--cds-text-error);
+}
+
+// ── Opening summary card (legacy tombstone.jsp, Figma Inquiry-01) ────────
+// White bordered card with filled sm inputs (--cds-field-01) on the page background.
 
 .results-tombstone {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.results-tombstone.results-tombstone--summary.cds--tile {
+  --cds-layer: var(--cds-layer-02);
+  --cds-field: var(--cds-field-01);
+  --cds-field-hover: var(--cds-field-hover-01);
+  --cds-border-subtle: var(--cds-border-subtle-01);
+  background-color: var(--cds-layer-02);
+  border: 1px solid var(--cds-border-subtle-01);
+  padding: 1.5rem;
 }
 
 .results-tombstone__form {
@@ -18,12 +150,14 @@
   gap: 1rem;
 }
 
-// Same columns as the search criteria grid (results-search__field-grid), so the
-// opening shell reads like the search screens.
 .results-tombstone__grid {
   display: grid;
   gap: 1rem;
   align-items: start;
+
+  > * {
+    min-inline-size: 0;
+  }
 
   @media (min-width: 672px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -34,31 +168,54 @@
   }
 }
 
-// A read-only value in the criteria grid: its label lines up with the input
-// labels beside it and its value sits level with their text (Carbon's md
-// input is 2.5rem tall).
+// Read-only value in the summary grid (Status tag): label lines up with input labels.
 .results-tombstone__readonly {
   display: flex;
   flex-direction: column;
+  gap: 0.5rem;
   overflow-wrap: anywhere;
 
   > :last-child {
     display: flex;
     align-items: center;
-    min-block-size: 2.5rem;
+    min-block-size: 2rem;
     font-size: 0.875rem;
   }
 }
 
+// Keep the bordered sm lookup button aligned with the sm Opening ID input.
+.results-tombstone--summary .results-search__with-lookup > :is(.cds--btn, .cds--popover-container) {
+  margin-block-start: 1.625rem;
+}
+
+// Unselected dropdown placeholder in --cds-text-helper per UI patterns.
+.results-tombstone--summary
+  .results-clearable-dropdown:not(.results-clearable-dropdown--populated)
+  .cds--dropdown:not(.cds--dropdown--disabled)
+  .cds--list-box__label {
+  color: var(--cds-text-helper);
+}
+
+// Same 4-column grid as the fields above (Opening gross area wraps cleanly onto row 2).
 .results-tombstone__areas {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
-  gap: 0.5rem 1.5rem;
-  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0.25rem 0 0;
+
+  @media (min-width: 1056px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  dt {
+    margin-block-end: 0.25rem;
+  }
 
   dd {
     margin: 0;
     min-height: 1.25rem;
+    font-size: 0.875rem;
+    color: var(--cds-text-primary);
     font-variant-numeric: tabular-nums;
   }
 }
@@ -66,9 +223,29 @@
 .results-tombstone__actions {
   display: flex;
   flex-wrap: wrap;
-  // Right-aligned like every other action row (nr-fta / nr-fsp-new).
   justify-content: flex-end;
   gap: 0.5rem;
+}
+
+// Left-aligned Clear + Go row in the modernized Opening summary card (Figma Inquiry-01).
+.results-tombstone--summary .results-tombstone__actions {
+  justify-content: flex-start;
+  gap: 1rem;
+  margin-block-start: 0.25rem;
+
+  .cds--btn {
+    min-inline-size: 9.375rem;
+    justify-content: flex-start;
+    padding-inline: 1rem;
+  }
+}
+
+// ── Contained tabs connected to grey $layer body ─────────────────────────
+
+.results-opening__tabs-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
 
 .results-opening__tabs {
@@ -76,7 +253,13 @@
 }
 
 .results-opening__tab-body {
+  background-color: var(--cds-layer-01);
+  padding: 1.5rem;
   min-height: 4rem;
+  --cds-field: var(--cds-field-02);
+  --cds-field-hover: var(--cds-field-hover-02);
+  --cds-border-subtle: var(--cds-border-subtle-02);
+  --cds-border-subtle-selected: var(--cds-border-subtle-selected-02);
 }
 
 .results-unsaved__text {

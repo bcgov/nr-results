@@ -45,11 +45,11 @@ async function skipIfScreenRefused(page: Page, screen: string): Promise<void> {
   test.skip(isRefused, `role may not enter ${screen} (refusal shown)`);
 }
 
-test('Openings menu: criteria Go opens the opening on Opening Inquiry', async ({ page }) => {
+test('Openings menu: criteria Go opens the opening on Opening inquiry', async ({ page }) => {
   // No menu oracle here: the menu entry needs RESULTS301, the /openings guard any tab's action.
   await enterOrSkip(page, '/openings');
   await expect(heading(page, 'Openings')).toBeVisible();
-  await page.getByLabel('Opening Id', { exact: true }).fill(openingId);
+  await page.getByLabel('Opening ID', { exact: true }).fill(openingId);
   await page.getByRole('button', { name: 'Go', exact: true }).click();
   await page.waitForURL(new RegExp(`/openings/${openingId}/`));
   await expectOpeningLoaded(page, openingId);
@@ -57,9 +57,9 @@ test('Openings menu: criteria Go opens the opening on Opening Inquiry', async ({
   await expectNoErrors(page);
 });
 
-test('RESULTS301 Opening Inquiry', async ({ page }) => {
+test('RESULTS301 Opening inquiry', async ({ page }) => {
   await openTab(page, 'inquiry');
-  await expect(heading(page, 'Opening Inquiry')).toBeVisible();
+  await expect(heading(page, 'Opening inquiry')).toBeVisible();
   await expect(page.getByTestId('tombstone-status')).toBeVisible();
   await expectNoErrors(page);
 });

@@ -62,10 +62,15 @@ describe('eventTrackingApi paths', () => {
       type: 'O',
       openingId: 42,
     });
+    expect(ownerFromQuery(new URLSearchParams('type=O&openingId=-282120000'))).toEqual({
+      type: 'O',
+      openingId: -282120000,
+    });
     expect(ownerFromQuery(new URLSearchParams('type=S&standardsRegimeId=9'))).toEqual({
       type: 'S',
       standardsId: 9,
     });
+    expect(ownerFromQuery(new URLSearchParams('type=S&standardsId=-9'))).toBeNull();
     expect(ownerFromQuery(new URLSearchParams('type=S&standardsId=x'))).toBeNull();
     expect(ownerFromQuery(new URLSearchParams('openingId=42'))).toBeNull();
   });

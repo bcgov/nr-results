@@ -41,6 +41,8 @@ interface StatusTagProps {
   variant?: string;
   /** Carbon/FDS read-only Tag colour (used for Opening status codes per #15 / #26). */
   tagType?: OpeningTagType;
+  /** Carbon Tag size when `tagType` is used (defaults to `md`). */
+  size?: 'sm' | 'md';
   /** Extra classes. */
   className?: string;
 }
@@ -48,9 +50,9 @@ interface StatusTagProps {
 /**
  * FSP / Carbon status pill, shared across list pages.
  */
-const StatusTag: FC<StatusTagProps> = ({ status, variant, tagType, className }) =>
+const StatusTag: FC<StatusTagProps> = ({ status, variant, tagType, size = 'md', className }) =>
   tagType ? (
-    <Tag type={tagType} size="md" className={className}>
+    <Tag type={tagType} size={size} className={className}>
       {status}
     </Tag>
   ) : (

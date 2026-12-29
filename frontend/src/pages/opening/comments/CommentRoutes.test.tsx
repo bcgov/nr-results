@@ -118,6 +118,11 @@ function renderAt(path: string, actions: string[], canUpdate = true) {
       throw new Error('no');
     },
     clear: () => undefined,
+    headerSave: null,
+    setHeaderSave: () => undefined,
+    headerNotice: null,
+    setHeaderNotice: () => undefined,
+    clearHeaderNotice: () => undefined,
   } as OpeningContextShape;
   return render(
     <MemoryRouter initialEntries={[path]}>

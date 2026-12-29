@@ -66,8 +66,8 @@
   margin-inline-end: 3.75rem;
 }
 
-.results-clearable-dropdown:has(> .cds--dropdown__wrapper:not(:has(> .cds--label)))
-  .results-clearable-dropdown__clear {
+/* Avoid nested :has() (invalid in CSS Selectors 4, silently ignored by browsers). */
+.results-clearable-dropdown:not(:has(.cds--label)) .results-clearable-dropdown__clear {
   grid-row: 1;
 }
 

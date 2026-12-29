@@ -19,8 +19,8 @@ const OpeningLookup: FC<{
   return (
     <>
       <Button
-        kind="ghost"
-        size="md"
+        kind="tertiary"
+        size="sm"
         hasIconOnly
         iconDescription={label}
         renderIcon={Search}

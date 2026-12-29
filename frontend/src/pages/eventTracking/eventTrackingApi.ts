@@ -109,6 +109,7 @@ export async function getEventDetail(owner: EventOwner, eventId: number): Promis
 }
 
 const num = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : null);
+const signedNum = (s: string | null) => (s && /^-?\d+$/.test(s) ? Number(s) : null);
 
 /**
  * The owner named by the query: `type=O&openingId=`, or `type=S&standardsId=` (RESULTS501 sends
@@ -117,7 +118,7 @@ const num = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : null);
 export function ownerFromQuery(params: URLSearchParams): EventOwner | null {
   const type = params.get('type');
   if (type === 'O') {
-    const openingId = num(params.get('openingId'));
+    const openingId = signedNum(params.get('openingId'));
     return openingId == null ? null : { type: 'O', openingId };
   }
   if (type === 'S') {

@@ -57,9 +57,10 @@ export const tombstone = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-/** The shell's own calls: the tombstone and the code lists (empty unless a spec adds one). */
+/** The shell's own calls: the tombstone, report catalog, and the code lists (empty unless a spec adds one). */
 export const shellApi = (): MockApi => ({
   [`GET ${OPENING_API}/tombstone`]: tombstone(),
+  'GET /v1/results/reports': [],
   'GET ^/v1/results/code-lists/': [],
 });
 

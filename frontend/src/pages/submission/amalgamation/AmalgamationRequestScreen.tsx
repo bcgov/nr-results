@@ -121,7 +121,8 @@ const OpeningTable: FC<{
     </TableContainer>
   );
 
-const num = (s: string | null) => (s && /^\d+$/.test(s) ? Number(s) : null);
+// Legacy openings can have negative IDs.
+const num = (s: string | null) => (s && /^-?\d+$/.test(s) ? Number(s) : null);
 
 /**
  * RESULTS345 Opening Amalgamation (legacy results345OpenAmalg.jsp, Results345OpenAmalgAction). The tombstone
