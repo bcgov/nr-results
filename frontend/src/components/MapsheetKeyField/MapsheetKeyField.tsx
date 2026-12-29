@@ -1,6 +1,6 @@
 import { Information } from '@carbon/icons-react';
 import { TextInput, Toggletip, ToggletipButton, ToggletipContent } from '@carbon/react';
-import { useId, type FC } from 'react';
+import { useEffect, useId, useRef, type FC } from 'react';
 
 import ClearableDropdown from '@/components/ClearableDropdown';
 
@@ -39,7 +39,7 @@ export interface MapsheetKeyFieldProps {
  * `openingNumber1..4` (`OpeningNumber.java`).
  */
 const MapsheetKeyField: FC<MapsheetKeyFieldProps> = ({
-  id = 'opening-key',
+  id,
   value,
   onChange,
   invalidText,
@@ -48,10 +48,29 @@ const MapsheetKeyField: FC<MapsheetKeyFieldProps> = ({
   onBlur,
 }) => {
   const reactId = useId();
-  const groupLabelId = `${id}-mapsheet-label-${reactId}`;
-  const errorId = `${id}-error-${reactId}`;
+  const baseId = id ?? `opening-key-${reactId}`;
+  const groupLabelId = `${baseId}-mapsheet-label`;
+  const errorId = `${baseId}-error`;
+  const partsRef = useRef<HTMLDivElement>(null);
   const parsed = parseOpeningNumberParts(value);
   const hasError = !!invalidText;
+
+  // Carbon Dropdown does not forward aria-invalid / aria-describedby onto its inner
+  // combobox button, so associate the shared validation error directly on those buttons.
+  useEffect(() => {
+    const container = partsRef.current;
+    if (!container) return;
+    const buttons = container.querySelectorAll<HTMLButtonElement>('button[role="combobox"]');
+    buttons.forEach((btn) => {
+      if (hasError) {
+        btn.setAttribute('aria-invalid', 'true');
+        btn.setAttribute('aria-describedby', errorId);
+      } else {
+        btn.removeAttribute('aria-invalid');
+        btn.removeAttribute('aria-describedby');
+      }
+    });
+  }, [hasError, errorId]);
 
   const gridOptions = optionsWithCurrent(MAPSHEET_GRIDS, parsed.grid);
   const letterOptions = optionsWithCurrent(MAPSHEET_LETTERS, parsed.letter);
@@ -69,7 +88,7 @@ const MapsheetKeyField: FC<MapsheetKeyFieldProps> = ({
     current: string,
   ) => (
     <ClearableDropdown<string | null>
-      id={`${id}-${partKey}`}
+      id={`${baseId}-${partKey}`}
       size="sm"
       titleText=""
       label={label}
@@ -90,7 +109,7 @@ const MapsheetKeyField: FC<MapsheetKeyFieldProps> = ({
         className={`results-mapsheet-opening-number${hasError ? ' results-mapsheet-field--invalid' : ''}`}
       >
         <TextInput
-          id={`${id}-openingNumber`}
+          id={`${baseId}-openingNumber`}
           size="sm"
           labelText="Opening number"
           helperText="Last part of the opening, e.g. 123"
@@ -108,7 +127,7 @@ const MapsheetKeyField: FC<MapsheetKeyFieldProps> = ({
       <div
         role="group"
         aria-labelledby={groupLabelId}
-        className={`results-mapsheet-key results-form-grid__wide${hasError ? ' results-mapsheet-field--invalid' : ''}`}
+        className={`results-mapsheet-key${hasError ? ' results-mapsheet-field--invalid' : ''}`}
       >
         <div className="results-mapsheet-key__label-row">
           <span id={groupLabelId} className="cds--label">
@@ -134,12 +153,12 @@ const MapsheetKeyField: FC<MapsheetKeyFieldProps> = ({
           </Toggletip>
         </div>
 
-        <div className="results-mapsheet-key__parts">
+        <div ref={partsRef} className="results-mapsheet-key__parts">
           {renderDropdown('grid', 'Grid', gridOptions, parsed.grid)}
           {renderDropdown('letter', 'Letter', letterOptions, parsed.letter)}
 
           <TextInput
-            id={`${id}-square`}
+            id={`${baseId}-square`}
             size="sm"
             labelText="Square"
             hideLabel

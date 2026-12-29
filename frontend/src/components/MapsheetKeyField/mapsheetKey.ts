@@ -102,7 +102,7 @@ function parseOpeningNumber3(raw: string): { quad: string; subquad: string } {
 /**
  * Parses legacy `openingNumber1..4` into UI fields without mutating the source object.
  * Leading-space padding on `openingNumber1` (e.g. `" 82A"`) and `openingNumber4` (e.g. `"  12"`)
- * is stripped for display.
+ * is stripped for display while preserving typed trailing/internal spaces in `openingNumber`.
  */
 export function parseOpeningNumberParts(parts: OpeningNumberParts): MapsheetKeyParts {
   const { grid, letter } = parseOpeningNumber1(parts.openingNumber1 ?? '');
@@ -113,7 +113,7 @@ export function parseOpeningNumberParts(parts: OpeningNumberParts): MapsheetKeyP
     square: parts.openingNumber2 ?? '',
     quad,
     subquad,
-    openingNumber: (parts.openingNumber4 ?? '').trim(),
+    openingNumber: (parts.openingNumber4 ?? '').trimStart(),
   };
 }
 

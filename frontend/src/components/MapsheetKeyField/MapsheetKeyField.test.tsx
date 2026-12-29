@@ -262,6 +262,14 @@ describe('MapsheetKeyField', () => {
     expect(screen.getByLabelText('Opening number')).toHaveAttribute('aria-describedby', errorEl.id);
     expect(screen.getByLabelText('Square')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Square')).toHaveAttribute('aria-describedby', errorEl.id);
+    for (const name of ['Grid', 'Letter', 'Quad', 'Subquad']) {
+      const combobox = screen.getByRole('combobox', { name });
+      expect(combobox).toHaveAttribute('aria-invalid', 'true');
+      expect(combobox).toHaveAttribute('aria-describedby', errorEl.id);
+    }
+    expect(screen.getByRole('group', { name: 'Mapsheet key' })).not.toHaveClass(
+      'results-form-grid__wide',
+    );
     expect(
       screen.queryByText('Grid and letter, square, quad and sub-quad, e.g. 92L 045 0.0'),
     ).not.toBeInTheDocument();
@@ -270,5 +278,30 @@ describe('MapsheetKeyField', () => {
     expect(screen.getByLabelText('Opening number')).toBeDisabled();
     expect(screen.getByLabelText('Square')).toBeDisabled();
     expect(screen.getByRole('combobox', { name: 'Grid' })).toBeDisabled();
+  });
+
+  it('preserves internal spaces while typing Opening number', async () => {
+    render(<Harness />);
+    const openingNumber = screen.getByLabelText('Opening number');
+    await userEvent.type(openingNumber, '1 2');
+    expect(openingNumber).toHaveValue('1 2');
+    expect(JSON.parse(screen.getByTestId('composed').textContent ?? '{}')).toMatchObject({
+      openingNumber4: '1 2',
+    });
+  });
+
+  it('generates unique default control IDs across multiple instances', () => {
+    render(
+      <>
+        <MapsheetKeyField value={EMPTY_OPENING} onChange={() => undefined} />
+        <MapsheetKeyField value={EMPTY_OPENING} onChange={() => undefined} />
+      </>,
+    );
+    const inputs = screen.getAllByLabelText('Opening number');
+    expect(inputs).toHaveLength(2);
+    expect(inputs[0].id).not.toBe(inputs[1].id);
+    const grids = screen.getAllByRole('combobox', { name: 'Grid' });
+    expect(grids).toHaveLength(2);
+    expect(grids[0].closest('.cds--dropdown')?.id).not.toBe(grids[1].closest('.cds--dropdown')?.id);
   });
 });
