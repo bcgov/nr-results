@@ -1,9 +1,6 @@
 import {
-  Button,
   Checkbox,
-  InlineNotification,
-  Select,
-  SelectItem,
+  Dropdown,
   SkeletonText,
   Table,
   TableBody,
@@ -12,58 +9,80 @@ import {
   TableHeader,
   TableRow,
   TextInput,
+  Tile,
 } from '@carbon/react';
-import { useCallback, useEffect, useMemo, useState, type FC } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FC,
+  type ReactNode,
+} from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 
-import ConfirmationModal from '@/components/ConfirmationModal';
+import ClearableDropdown from '@/components/ClearableDropdown';
 import { NoRecords } from '@/components/EmptyState/NoResults';
+import MapsheetKeyField from '@/components/MapsheetKeyField/MapsheetKeyField';
 import ReadOnlyField from '@/components/ReadOnlyField';
 import RuleErrorNotification, { fieldError } from '@/components/search/RuleErrorNotification';
+import { openingStatus } from '@/components/StatusTag/openingStatus';
+import StatusTag from '@/components/StatusTag/StatusTag';
 import { useMe } from '@/context/me/useMe';
-import { useMessageToasts } from '@/context/notification/useErrorToast';
+import { useNotification } from '@/context/notification/useNotification';
 import { useOpening } from '@/context/opening/useOpening';
-import { A342, overlayMapPath } from '@/pages/maps/mapPaths';
 import { useDirtyForm, useUnsavedChanges } from '@/context/unsaved/useUnsavedChanges';
 import { useCodeList } from '@/hooks/useCodeList';
+import { A342, overlayMapPath } from '@/pages/maps/mapPaths';
+import {
+  apiFailureMessages,
+  EmptyValue,
+  formatYesNo,
+  orEmpty,
+  RequiredLabel,
+  yesNoText,
+} from '@/pages/opening/openingFormat';
 import { extCodeDescription, isCurrent, type CodeEntry } from '@/services/codeLists';
 import {
   getOpeningInquiry,
-  getSummaryReport,
-  SUMMARY_REPORT_ID,
-  retireOpening,
   saveOpeningInquiry,
   type InquiryEdit,
   type OpeningInquiry,
   type UiMessage,
 } from '@/services/openingInquiry';
 import type { Tombstone } from '@/services/openingTombstone';
-import { hasReport } from '@/services/reports';
-import { triggerBrowserDownload } from '@/utils/download';
 
-import DeleteOpeningButton from './DeleteOpeningButton';
 import {
-  ADD,
   COMMENTS,
   exhibitAShown,
   isDeclaredDate,
-  retireEnabled,
   saveEnabled,
   spExemptEnabled,
   statusEnabled,
-  SUMMARY_REPORT,
 } from './inquiryRules';
 import './OpeningInquiryScreen.scss';
 
 /** Dirty-form id (legacy multiformSaveCheck). */
 const FORM_ID = 'opening-inquiry';
 
-/** Legacy confirmRetire() text, verbatim. */
-export const CONFIRM_RETIRE =
-  'This will set the status of the opening to Retired.  Are you sure you want to retire the opening?';
+const PLACEHOLDER = 'Choose an option';
 
-/** The 302 Add New Opening route (registered in App.tsx). */
-const ADD_OPENING_PATH = '/openings/new';
+interface DropdownOption {
+  value: string;
+  label: string;
+}
+
+const SP_EXEMPT_OPTIONS: DropdownOption[] = [
+  { value: 'Y', label: 'Yes' },
+  { value: 'N', label: 'No' },
+];
+
+const STATUS_OPTIONS: DropdownOption[] = [
+  { value: 'APP', label: 'APP - Approved' },
+  { value: 'FG', label: 'FG - Free growing' },
+];
 
 /** The editable fields as loaded (legacy saveBean). */
 function editOf(d: OpeningInquiry, t: Tombstone): InquiryEdit {
@@ -93,69 +112,154 @@ function editOf(d: OpeningInquiry, t: Tombstone): InquiryEdit {
   };
 }
 
-/** A code dropdown: blank first, then legacy "code-description" labels ("*" for expired codes). */
-const CodeSelect: FC<{
+/** Single-select clearable FDS Dropdown for code-table values ("Choose an option", size="sm"). */
+const CodeDropdown: FC<{
   id: string;
   label: string;
   value: string;
-  entries: CodeEntry[];
+  options: DropdownOption[];
   onChange: (v: string) => void;
   disabled?: boolean;
+  required?: boolean;
   invalidText?: string;
-  labelOf?: (e: CodeEntry) => string;
-}> = ({
-  id,
-  label,
-  value,
-  entries,
-  onChange,
-  disabled,
-  invalidText,
-  labelOf = extCodeDescription,
-}) => {
-  const known = value === '' || entries.some((e) => e.code === value);
+}> = ({ id, label, value, options, onChange, disabled, required, invalidText }) => {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const items = useMemo(() => {
+    if (!value || options.some((o) => o.value === value)) return options;
+    return [{ value, label: value }, ...options];
+  }, [options, value]);
+  const selectedItem = items.find((o) => o.value === value) ?? null;
+
+  // Carbon Dropdown does not forward aria-required onto its inner combobox button.
+  useEffect(() => {
+    const btn = wrapRef.current?.querySelector<HTMLButtonElement>('button[role="combobox"]');
+    if (!btn) return;
+    if (required) btn.setAttribute('aria-required', 'true');
+    else btn.removeAttribute('aria-required');
+  }, [required]);
+
   return (
-    <Select
-      id={id}
-      labelText={label}
-      value={value}
-      disabled={disabled}
-      invalid={!!invalidText}
-      invalidText={invalidText}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      <SelectItem value="" text="" />
-      {!known && <SelectItem value={value} text={value} />}
-      {entries.map((e) => (
-        <SelectItem key={e.code} value={e.code} text={labelOf(e)} />
-      ))}
-    </Select>
+    <div ref={wrapRef} className="results-inquiry__dropdown-wrap">
+      <ClearableDropdown<DropdownOption | null>
+        id={id}
+        size="sm"
+        titleText={required ? <RequiredLabel text={label} /> : label}
+        label={PLACEHOLDER}
+        items={items}
+        selectedItem={selectedItem}
+        itemToString={(item) => item?.label ?? ''}
+        disabled={disabled}
+        invalid={!!invalidText}
+        invalidText={invalidText}
+        onChange={({ selectedItem: next }) => onChange(next?.value ?? '')}
+      />
+    </div>
+  );
+};
+
+/** White card section inside the grey `$layer` tab body (Figma Inquiry-01 / UI patterns §3.4). */
+const InquiryCard: FC<{ title: string; children: ReactNode }> = ({ title, children }) => {
+  const headingId = useId();
+  return (
+    <Tile className="results-inquiry__card" aria-labelledby={headingId} role="region">
+      <h3 id={headingId} className="results-section__subtitle">
+        {title}
+      </h3>
+      {children}
+    </Tile>
   );
 };
 
 /**
- * RESULTS301 Opening Inquiry (tab "inquiry"): the opening header below the
- * tombstone, with Save, Delete, Add and Retire (legacy results301OpeningInquiry.jsp).
+ * RESULTS301 Opening Inquiry (tab "inquiry"): 5 white cards on the grey `$layer` tab surface
+ * (`Opening`, `Administration`, `Key dates`, `Pre-harvest stand label`, `Maps`).
+ *
+ * Primary `Save changes` sits in the shared page header; `Retire`, `Delete`, `Create an opening`,
+ * `Download report`, `Site plan map`, `Map view`, and `History` live in the header Actions menu.
  */
 const OpeningInquiryScreen: FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { me, can } = useMe();
-  const { openingId, tombstone, keyCheck, reload, saveEnabled: saveEnabledFor } = useOpening();
+  const { display } = useNotification();
+  const {
+    openingId,
+    tombstone,
+    keyCheck,
+    reload,
+    saveEnabled: saveEnabledFor,
+    setHeaderSave,
+    setHeaderNotice,
+    clearHeaderNotice,
+  } = useOpening();
   const { confirmDiscard } = useUnsavedChanges();
 
   const [data, setData] = useState<OpeningInquiry | null>(null);
   const [edit, setEdit] = useState<InquiryEdit | null>(null);
   const [loaded, setLoaded] = useState<InquiryEdit | null>(null);
   const [failure, setFailure] = useState<Error | null>(null);
-  const location = useLocation();
-  // 302 Add New Opening lands here with its "Save successful." messages.
-  const [messages, setMessages] = useState<UiMessage[]>(
-    () => (location.state as { inquiryMessages?: UiMessage[] } | null)?.inquiryMessages ?? [],
-  );
   const [busy, setBusy] = useState(false);
-  const [retireOpen, setRetireOpen] = useState(false);
-  // ERROR messages go to the error snackbar; the confirmations stay inline.
-  const shownMessages = useMessageToasts(messages);
+
+  const arrivalHandledRef = useRef(false);
+  const focusSeqRef = useRef(0);
+  const nextFocusKey = () => {
+    focusSeqRef.current += 1;
+    return focusSeqRef.current;
+  };
+
+  // Convert RESULTS302 Add New Opening arrival messages into modern toast / header notice
+  // instead of legacy inline "Save successful." (Issue #35 / M7).
+  useEffect(() => {
+    if (arrivalHandledRef.current || openingId === null) return;
+    const state = location.state as { inquiryMessages?: UiMessage[]; tombstone?: Tombstone } | null;
+    const incoming = state?.inquiryMessages;
+    if (!incoming || incoming.length === 0) return;
+    arrivalHandledRef.current = true;
+
+    const hasSaveSuccess = incoming.some(
+      (m) => m.kind !== 'ERROR' && m.text.trim() === 'Save successful.',
+    );
+    const errors = incoming.filter((m) => m.kind === 'ERROR').map((m) => m.text);
+    const warnings = incoming
+      .filter((m) => m.kind !== 'ERROR' && m.text.trim() !== 'Save successful.')
+      .map((m) => m.text);
+
+    if (hasSaveSuccess) {
+      display({
+        kind: 'success',
+        title: 'Opening saved',
+        subtitle: `Changes to opening ${openingId} were saved.`,
+        timeout: 6000,
+      });
+    }
+    if (errors.length > 0) {
+      setHeaderNotice({
+        kind: 'error',
+        title: 'Please correct the following',
+        messages: errors,
+        closable: true,
+        focusKey: nextFocusKey(),
+      });
+    } else if (warnings.length > 0) {
+      setHeaderNotice({
+        kind: 'info',
+        title: 'Note',
+        messages: warnings,
+        closable: true,
+      });
+    }
+
+    const nextState = state?.tombstone ? { tombstone: state.tombstone } : null;
+    navigate(`${location.pathname}${location.search}`, { replace: true, state: nextState });
+  }, [
+    openingId,
+    location.state,
+    location.pathname,
+    location.search,
+    navigate,
+    display,
+    setHeaderNotice,
+  ]);
 
   const show = useCallback(
     (d: OpeningInquiry) => {
@@ -173,7 +277,10 @@ const OpeningInquiryScreen: FC = () => {
     let cancelled = false;
     getOpeningInquiry(openingId)
       .then((d) => {
-        if (!cancelled) show(d);
+        if (!cancelled) {
+          setFailure(null);
+          show(d);
+        }
       })
       .catch((e: unknown) => {
         if (!cancelled)
@@ -199,445 +306,530 @@ const OpeningInquiryScreen: FC = () => {
   const stockingClasses = useCodeList('results.lookup.stockingClassCodes');
   const siteIndexSources = useCodeList('results.lookup.siteIndexSrcCodes');
 
+  const toOptions = useCallback(
+    (entries: CodeEntry[], labelOf: (e: CodeEntry) => string = extCodeDescription) =>
+      entries.map((e) => ({ value: e.code, label: labelOf(e) })),
+    [],
+  );
+
+  const categoryOptions = useMemo(
+    () => toOptions(categories.entries),
+    [categories.entries, toOptions],
+  );
+  const adminZoneOptions = useMemo(
+    () => toOptions(adminZones.entries),
+    [adminZones.entries, toOptions],
+  );
+  const tsbOptions = useMemo(
+    () => toOptions(tsbCodes.entries, (e) => `${isCurrent(e) ? '' : '*'}${e.description}`),
+    [tsbCodes.entries, toOptions],
+  );
+  const standTypeOptions = useMemo(
+    () => toOptions(standTypes.entries),
+    [standTypes.entries, toOptions],
+  );
+  const speciesOptions = useMemo(() => toOptions(species.entries), [species.entries, toOptions]);
+  const ageClassOptions = useMemo(
+    () => toOptions(ageClasses.entries),
+    [ageClasses.entries, toOptions],
+  );
+  const heightClassOptions = useMemo(
+    () => toOptions(heightClasses.entries),
+    [heightClasses.entries, toOptions],
+  );
+  const stockingClassOptions = useMemo(
+    () => toOptions(stockingClasses.entries),
+    [stockingClasses.entries, toOptions],
+  );
+  const siteIndexSourceOptions = useMemo(
+    () => toOptions(siteIndexSources.entries),
+    [siteIndexSources.entries, toOptions],
+  );
+
   const set = (k: keyof InquiryEdit) => (v: string) => setEdit((e) => (e ? { ...e, [k]: v } : e));
 
   const canSave = saveEnabled(tombstone, saveEnabledFor);
-  const canRetire = retireEnabled(tombstone, me, can);
-  const canAdd = saveEnabledFor(ADD);
   const statusSelect = statusEnabled(tombstone, me);
   const spExempt = spExemptEnabled(me);
+  const spExemptRequired = !!tombstone && tombstone.keys.cutBlockId.trim() !== '';
   const showExhibitA = !!data && exhibitAShown(data.openCategoryCode);
 
-  // After a write: show its messages and reload the tombstone; the new revision re-fetches the screen.
-  const afterWrite = useCallback(
-    async (d: OpeningInquiry) => {
-      setMessages(d.messages);
-      await reload();
-    },
-    [reload],
-  );
-
-  const save = async () => {
+  const save = useCallback(async () => {
     if (!edit || !data || openingId === null) return;
     setBusy(true);
     setFailure(null);
-    setMessages([]);
+    clearHeaderNotice();
     try {
-      await afterWrite(await saveOpeningInquiry(openingId, edit, data.revisionCount, keyCheck()));
+      const updated = await saveOpeningInquiry(openingId, edit, data.revisionCount, keyCheck());
+      const errors = updated.messages.filter((m) => m.kind === 'ERROR').map((m) => m.text);
+      const warnings = updated.messages
+        .filter((m) => m.kind !== 'ERROR' && m.text.trim() !== 'Save successful.')
+        .map((m) => m.text);
+
+      if (errors.length > 0) {
+        setHeaderNotice({
+          kind: 'error',
+          title: 'Please correct the following',
+          messages: errors,
+          closable: true,
+          focusKey: nextFocusKey(),
+        });
+      } else if (warnings.length > 0) {
+        setHeaderNotice({
+          kind: 'warning',
+          title: 'Note',
+          messages: warnings,
+          closable: true,
+        });
+      } else {
+        clearHeaderNotice();
+      }
+
+      display({
+        kind: 'success',
+        title: 'Opening saved',
+        subtitle: `Changes to opening ${openingId} were saved.`,
+        timeout: 6000,
+      });
+      await reload();
     } catch (e) {
-      setFailure(e instanceof Error ? e : new Error('The opening could not be saved.'));
+      const err = e instanceof Error ? e : new Error('The opening could not be saved.');
+      setFailure(err);
+      setHeaderNotice({
+        kind: 'error',
+        title: 'Please correct the following',
+        messages: apiFailureMessages(err),
+        closable: true,
+        focusKey: nextFocusKey(),
+      });
     } finally {
       setBusy(false);
     }
-  };
+  }, [edit, data, openingId, keyCheck, reload, display, setHeaderNotice, clearHeaderNotice]);
 
-  const retire = async () => {
-    if (!data || openingId === null) return;
-    setFailure(null);
-    setMessages([]);
-    try {
-      await afterWrite(await retireOpening(openingId, data.revisionCount, keyCheck()));
-    } catch (e) {
-      setFailure(e instanceof Error ? e : new Error('The opening could not be retired.'));
-    }
+  // Register the header `Save changes` button on this tab only.
+  const saveHandlerRef = useRef<() => void>(() => undefined);
+  saveHandlerRef.current = () => {
+    confirmDiscard(() => void save(), FORM_ID);
   };
-
-  // The Opening Summary report runs in the API now (docs/reports.md). Until its port
-  // (opening_summary_4) is in the report catalog, the button stays hidden.
-  const [summaryAvailable, setSummaryAvailable] = useState(false);
-  const [summaryBusy, setSummaryBusy] = useState(false);
+  const hasData = !!data && !!edit;
   useEffect(() => {
-    let live = true;
-    void hasReport(SUMMARY_REPORT_ID).then((has) => {
-      if (live) setSummaryAvailable(has);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  const summaryReport = async () => {
-    if (openingId === null) return;
-    setSummaryBusy(true);
-    try {
-      const file = await getSummaryReport(openingId);
-      triggerBrowserDownload(file.blob, file.filename);
-    } catch (e) {
-      setFailure(e instanceof Error ? e : new Error('The summary report is not available.'));
-    } finally {
-      setSummaryBusy(false);
+    if (!hasData) {
+      setHeaderSave(null);
+      return;
     }
-  };
-
-  const tsbLabel = useMemo(
-    () => (e: CodeEntry) => `${isCurrent(e) ? '' : '*'}${e.description}`,
-    [],
-  );
+    setHeaderSave({
+      disabled: !canSave || busy,
+      busy,
+      onSave: () => saveHandlerRef.current(),
+    });
+  }, [hasData, canSave, busy, setHeaderSave]);
+  useEffect(() => () => setHeaderSave(null), [setHeaderSave]);
 
   if (!tombstone) return null;
   if (!data || !edit) {
     return failure ? (
-      <RuleErrorNotification failure={failure} />
+      <RuleErrorNotification failure={failure} inline />
     ) : (
       <SkeletonText paragraph lineCount={6} />
     );
   }
+
   const ms = data.milestones;
   const err = (f: string) => fieldError(failure, f);
+  const selectedStatusOption =
+    STATUS_OPTIONS.find((o) => o.value === edit.openingStatusCode.toUpperCase()) ??
+    STATUS_OPTIONS[0];
+  const commentsYesNo = yesNoText(data.commentInd);
+  const regenOverdue = yesNoText(data.regenOverdueInd);
+  const freeGrowOverdue = yesNoText(data.freeGrowOverdueInd);
+  const frpaPath = `/submission/frpa-108?openingId=${openingId}`;
 
   return (
     <section className="results-section results-inquiry">
       <div className="results-section__header">
-        <h2 className="results-section__title">Opening Inquiry</h2>
-        <div className="results-section__actions">
-          {can(SUMMARY_REPORT) && summaryAvailable && (
-            <Button
-              kind="ghost"
-              size="sm"
-              disabled={summaryBusy}
-              onClick={() => void summaryReport()}
-            >
-              {summaryBusy ? 'Running report…' : 'Opening Summary Report'}
-            </Button>
+        <h2 className="results-section__title">Opening inquiry</h2>
+      </div>
+
+      {/* Card 1: Opening */}
+      <InquiryCard title="Opening">
+        <div className="results-form-grid">
+          {/* Row 1: Licensee opening ID · Opening number · Mapsheet key (2 cols) */}
+          <TextInput
+            id="inquiry-licenseeOpeningId"
+            size="sm"
+            labelText="Licensee opening ID"
+            helperText="ID the licensee uses for this opening"
+            maxLength={30}
+            value={edit.licenseeOpeningId}
+            onChange={(e) => set('licenseeOpeningId')(e.target.value)}
+          />
+          <MapsheetKeyField
+            id="inquiry-openingKey"
+            value={{
+              openingNumber1: edit.openingNumber1,
+              openingNumber2: edit.openingNumber2,
+              openingNumber3: edit.openingNumber3,
+              openingNumber4: edit.openingNumber4,
+            }}
+            invalidText={err('openingNumber')}
+            onChange={(parts) => setEdit((e) => (e ? { ...e, ...parts } : e))}
+          />
+
+          {/* Row 2: SP exempt · Opening category · [Include Exhibit A spatial] · Dist admin zone */}
+          {spExempt ? (
+            <div className="results-form-grid__row-start">
+              <CodeDropdown
+                id="inquiry-spExemptInd"
+                label="SP exempt"
+                value={edit.spExemptInd}
+                options={SP_EXEMPT_OPTIONS}
+                required={spExemptRequired}
+                invalidText={err('spExemptInd')}
+                onChange={set('spExemptInd')}
+              />
+            </div>
+          ) : (
+            <ReadOnlyField label="SP exempt" className="results-form-grid__row-start">
+              {formatYesNo(data.spExemptInd)}
+            </ReadOnlyField>
           )}
+          <CodeDropdown
+            id="inquiry-openCategoryCode"
+            label="Opening category"
+            value={edit.openCategoryCode}
+            options={categoryOptions}
+            required
+            invalidText={err('openCategoryCode')}
+            onChange={set('openCategoryCode')}
+          />
+          {showExhibitA && (
+            <div className="results-inquiry__checkbox-cell">
+              <Checkbox
+                id="inquiry-includeExhibitAInd"
+                labelText="Include Exhibit A spatial"
+                checked={edit.includeExhibitAInd === 'Y'}
+                onChange={(_, { checked }) => set('includeExhibitAInd')(checked ? 'Y' : 'N')}
+              />
+            </div>
+          )}
+          <CodeDropdown
+            id="inquiry-distAdminZone"
+            label="Dist admin zone"
+            value={edit.distAdminZone}
+            options={adminZoneOptions}
+            onChange={set('distAdminZone')}
+          />
+
+          {/* Row 3: [Opening status dropdown with Tag] · Tenure type · Block status · Opening location */}
+          {statusSelect && (
+            <div className="results-form-grid__row-start results-inquiry__status-dropdown">
+              <Dropdown<DropdownOption>
+                id="inquiry-openingStatusCode"
+                size="sm"
+                titleText="Opening status"
+                label={PLACEHOLDER}
+                items={STATUS_OPTIONS}
+                selectedItem={selectedStatusOption}
+                itemToString={(item) => item?.label ?? ''}
+                renderSelectedItem={(item) => {
+                  const st = openingStatus(item?.value);
+                  return st ? <StatusTag status={st.label} tagType={st.type} size="sm" /> : null;
+                }}
+                onChange={({ selectedItem }) => {
+                  if (selectedItem) set('openingStatusCode')(selectedItem.value);
+                }}
+              />
+            </div>
+          )}
+          <ReadOnlyField
+            label="Tenure type"
+            className={!statusSelect ? 'results-form-grid__row-start' : undefined}
+          >
+            {orEmpty(data.tenureTypeCode ? `${data.tenureTypeCode} - ${data.tenureTypeDesc}` : '')}
+          </ReadOnlyField>
+          <ReadOnlyField label="Block status">
+            {orEmpty(data.blockStatusSt ? `${data.blockStatusSt} - ${data.blockStatusDesc}` : '')}
+          </ReadOnlyField>
+          <ReadOnlyField label="Opening location">{orEmpty(data.openingLocnName)}</ReadOnlyField>
+
+          {/* Row 4 (conditional): FRPA 108 application */}
           {data.frpaAppInd === 'Y' && (
-            <span title="RESULTS108 is not yet available in the new RESULTS application">
-              FRPA 108 Application
-            </span>
+            <ReadOnlyField
+              label="FRPA 108 application"
+              compact
+              className="results-form-grid__row-start"
+            >
+              <Link
+                to={frpaPath}
+                className="cds--link"
+                onClick={(e) => {
+                  if (dirty) {
+                    e.preventDefault();
+                    confirmDiscard(() => navigate(frpaPath));
+                  }
+                }}
+              >
+                Yes (view application)
+              </Link>
+            </ReadOnlyField>
           )}
         </div>
-      </div>
+      </InquiryCard>
 
-      {shownMessages.map((m) => (
-        <InlineNotification
-          key={m.text}
-          kind={m.kind === 'ERROR' ? 'error' : 'success'}
-          lowContrast
-          title={m.text}
-          onClose={() => setMessages((all) => all.filter((x) => x !== m))}
-        />
-      ))}
-      <RuleErrorNotification failure={failure} />
-
-      <div className="results-form-grid">
-        <fieldset className="results-search__opening">
-          <legend className="cds--label">Opening</legend>
-          <div className="results-search__opening-parts">
-            {(
-              [
-                ['openingNumber1', 4, 'Mapsheet grid and letter'],
-                ['openingNumber2', 3, 'Mapsheet square'],
-                ['openingNumber3', 3, 'Quadrant.subquadrant'],
-                ['openingNumber4', 4, 'Opening number'],
-              ] as const
-            ).map(([k, max, label]) => (
-              <TextInput
-                key={k}
-                id={`inquiry-${k}`}
-                labelText={label}
-                hideLabel
-                maxLength={max}
-                value={edit[k]}
-                invalid={k === 'openingNumber1' && !!err('openingNumber')}
-                invalidText={k === 'openingNumber1' ? err('openingNumber') : undefined}
-                onChange={(e) => set(k)(e.target.value)}
-              />
-            ))}
-          </div>
-        </fieldset>
-        <TextInput
-          id="inquiry-licenseeOpeningId"
-          labelText="Licensee Opening Id"
-          maxLength={30}
-          value={edit.licenseeOpeningId}
-          onChange={(e) => set('licenseeOpeningId')(e.target.value)}
-        />
-        <Select
-          id="inquiry-spExemptInd"
-          labelText="SP Exempt"
-          value={edit.spExemptInd}
-          disabled={!spExempt}
-          invalid={!!err('spExemptInd')}
-          invalidText={err('spExemptInd')}
-          onChange={(e) => set('spExemptInd')(e.target.value)}
-        >
-          <SelectItem value="" text="" />
-          <SelectItem value="Y" text="Y" />
-          <SelectItem value="N" text="N" />
-        </Select>
-        {statusSelect ? (
-          <Select
-            id="inquiry-openingStatusCode"
-            labelText="Opening Status"
-            value={edit.openingStatusCode}
-            onChange={(e) => set('openingStatusCode')(e.target.value)}
-          >
-            <SelectItem value="FG" text="FG" />
-            <SelectItem value="APP" text="APP" />
-          </Select>
-        ) : (
-          <ReadOnlyField label="Opening Status">{tombstone.openingStatusCode}</ReadOnlyField>
-        )}
-        <CodeSelect
-          id="inquiry-openCategoryCode"
-          label="Opening Category"
-          value={edit.openCategoryCode}
-          entries={categories.entries}
-          invalidText={err('openCategoryCode')}
-          onChange={set('openCategoryCode')}
-        />
-        <CodeSelect
-          id="inquiry-distAdminZone"
-          label="Dist Admin Zone"
-          value={edit.distAdminZone}
-          entries={adminZones.entries}
-          onChange={set('distAdminZone')}
-        />
-        <ReadOnlyField label="Tenure Type">
-          {data.tenureTypeCode && `${data.tenureTypeCode} - ${data.tenureTypeDesc}`}
-        </ReadOnlyField>
-        <ReadOnlyField label="Block Status">
-          {data.blockStatusSt && `${data.blockStatusSt} - ${data.blockStatusDesc}`}
-        </ReadOnlyField>
-        <ReadOnlyField label="Admin Forest Org">{data.adminDistrictDesc}</ReadOnlyField>
-        {data.tsbDisplayOnly === 'N' ? (
-          <CodeSelect
-            id="inquiry-tsbNumber"
-            label="TSB"
-            value={edit.tsbNumber}
-            entries={tsbCodes.entries}
-            labelOf={tsbLabel}
-            invalidText={err('tsbNumber')}
-            onChange={set('tsbNumber')}
-          />
-        ) : (
-          <ReadOnlyField label="TSB">{data.tsbDescriptionDisplay}</ReadOnlyField>
-        )}
-        <ReadOnlyField label="Management Unit Type">
-          {data.mgmtUnitTypeCode && `${data.mgmtUnitTypeCode} - ${data.mgmtUnitTypeDesc}`}
-        </ReadOnlyField>
-        <ReadOnlyField label="Management Unit ID">
-          {`${data.mgmtUnitId}   ${data.mgmtUnitIdDesc}`.trim()}
-        </ReadOnlyField>
-        <ReadOnlyField label="Tenure Admin Org">{data.tenureAdminOrgDesc}</ReadOnlyField>
-        <ReadOnlyField label="Opening Location">{data.openingLocnName}</ReadOnlyField>
-        <ReadOnlyField label="Timber Sales Office">{data.isBcTimberSales}</ReadOnlyField>
-        <ReadOnlyField label="Original Approval">{data.originalApproval}</ReadOnlyField>
-        <ReadOnlyField label="Current Amendment">{data.currentAmendment}</ReadOnlyField>
-        <ReadOnlyField label="Actual Disturbance Start">{data.actHarvStartDt}</ReadOnlyField>
-      </div>
-
-      <div className="results-form-grid">
-        <ReadOnlyField label="Post Harvest Declared Date">
-          {isDeclaredDate(ms.phDeclaredDate) ? ms.phDeclaredDate : ''}
-        </ReadOnlyField>
-        <ReadOnlyField label="Regeneration Declared Date" className="results-form-grid__row-start">
-          {ms.rgDeclaredDate}
-        </ReadOnlyField>
-        <ReadOnlyField label="Regeneration Offset">{ms.rgOffsetYrs}</ReadOnlyField>
-        <ReadOnlyField label="Regeneration Due Date">{ms.rgDueDate}</ReadOnlyField>
-        <ReadOnlyField label="Regeneration Overdue">
-          <span className={data.regenOverdueInd === 'Yes' ? 'results-inquiry__overdue' : undefined}>
-            {data.regenOverdueInd}
-          </span>
-        </ReadOnlyField>
-        <ReadOnlyField label="Free Grow Declared Date" className="results-form-grid__row-start">
-          {ms.fgDeclaredDate}
-        </ReadOnlyField>
-        <ReadOnlyField label="Free Grow Offset">{ms.fgOffsetYrs}</ReadOnlyField>
-        <ReadOnlyField label="Free Grow Due Date">{ms.fgDueDate}</ReadOnlyField>
-        <ReadOnlyField label="Free Growing Overdue">
-          <span
-            className={data.freeGrowOverdueInd === 'Yes' ? 'results-inquiry__overdue' : undefined}
-          >
-            {data.freeGrowOverdueInd}
-          </span>
-        </ReadOnlyField>
-        <ReadOnlyField
-          label="Declared to the Extent Practicable"
-          className="results-form-grid__row-start"
-        >
-          {ms.extentFeasibleDeclaredInd}
-        </ReadOnlyField>
-      </div>
-
-      <div className="results-section">
-        <h3 className="results-section__subtitle">Pre-Harvest Stand Label</h3>
+      {/* Card 2: Administration */}
+      <InquiryCard title="Administration">
         <div className="results-form-grid">
-          <CodeSelect
+          <ReadOnlyField label="Admin forest org">{orEmpty(data.adminDistrictDesc)}</ReadOnlyField>
+          <ReadOnlyField label="Tenure admin org">{orEmpty(data.tenureAdminOrgDesc)}</ReadOnlyField>
+          <ReadOnlyField label="Management unit type">
+            {orEmpty(
+              data.mgmtUnitTypeCode ? `${data.mgmtUnitTypeCode} - ${data.mgmtUnitTypeDesc}` : '',
+            )}
+          </ReadOnlyField>
+          <ReadOnlyField label="Management unit ID">
+            {orEmpty(`${data.mgmtUnitId}   ${data.mgmtUnitIdDesc}`.trim())}
+          </ReadOnlyField>
+          {data.tsbDisplayOnly === 'N' ? (
+            <CodeDropdown
+              id="inquiry-tsbNumber"
+              label="TSB"
+              value={edit.tsbNumber}
+              options={tsbOptions}
+              invalidText={err('tsbNumber')}
+              onChange={set('tsbNumber')}
+            />
+          ) : (
+            <ReadOnlyField label="TSB">{orEmpty(data.tsbDescriptionDisplay)}</ReadOnlyField>
+          )}
+          <ReadOnlyField label="Timber sales office">
+            {formatYesNo(data.isBcTimberSales)}
+          </ReadOnlyField>
+          <ReadOnlyField label="Original approval">{orEmpty(data.originalApproval)}</ReadOnlyField>
+          <ReadOnlyField label="Current amendment">{orEmpty(data.currentAmendment)}</ReadOnlyField>
+        </div>
+      </InquiryCard>
+
+      {/* Card 3: Key dates */}
+      <InquiryCard title="Key dates">
+        <div className="results-form-grid">
+          <ReadOnlyField label="Actual disturbance start" compact>
+            {orEmpty(data.actHarvStartDt)}
+          </ReadOnlyField>
+          <ReadOnlyField label="Post harvest declared date" compact>
+            {isDeclaredDate(ms.phDeclaredDate) ? ms.phDeclaredDate : <EmptyValue />}
+          </ReadOnlyField>
+          <ReadOnlyField label="Declared to the extent practicable" compact>
+            {formatYesNo(ms.extentFeasibleDeclaredInd)}
+          </ReadOnlyField>
+
+          <ReadOnlyField
+            label="Regeneration declared date"
+            compact
+            className="results-form-grid__row-start"
+          >
+            {orEmpty(ms.rgDeclaredDate)}
+          </ReadOnlyField>
+          <ReadOnlyField label="Regeneration offset" compact>
+            {orEmpty(ms.rgOffsetYrs)}
+          </ReadOnlyField>
+          <ReadOnlyField label="Regeneration due date" compact>
+            {orEmpty(ms.rgDueDate)}
+          </ReadOnlyField>
+          <ReadOnlyField label="Regeneration overdue" compact>
+            {regenOverdue ? (
+              <span className={regenOverdue === 'Yes' ? 'results-inquiry__overdue' : undefined}>
+                {regenOverdue}
+              </span>
+            ) : (
+              <EmptyValue />
+            )}
+          </ReadOnlyField>
+
+          <ReadOnlyField
+            label="Free grow declared date"
+            compact
+            className="results-form-grid__row-start"
+          >
+            {orEmpty(ms.fgDeclaredDate)}
+          </ReadOnlyField>
+          <ReadOnlyField label="Free grow offset" compact>
+            {orEmpty(ms.fgOffsetYrs)}
+          </ReadOnlyField>
+          <ReadOnlyField label="Free grow due date" compact>
+            {orEmpty(ms.fgDueDate)}
+          </ReadOnlyField>
+          <ReadOnlyField label="Free growing overdue" compact>
+            {freeGrowOverdue ? (
+              <span className={freeGrowOverdue === 'Yes' ? 'results-inquiry__overdue' : undefined}>
+                {freeGrowOverdue}
+              </span>
+            ) : (
+              <EmptyValue />
+            )}
+          </ReadOnlyField>
+        </div>
+      </InquiryCard>
+
+      {/* Card 4: Pre-harvest stand label */}
+      <InquiryCard title="Pre-harvest stand label">
+        <div className="results-form-grid">
+          <CodeDropdown
             id="inquiry-prevStandTypeCode"
-            label="Previous Stand Type"
+            label="Previous stand type"
             value={edit.prevStandTypeCode}
-            entries={standTypes.entries}
+            options={standTypeOptions}
             invalidText={err('prevStandTypeCode')}
             onChange={set('prevStandTypeCode')}
           />
-          <CodeSelect
+          <CodeDropdown
             id="inquiry-prevTreeSpp1Code"
-            label="Previous Timber Type - Species 1"
+            label="Previous timber type - species 1"
             value={edit.prevTreeSpp1Code}
-            entries={species.entries}
+            options={speciesOptions}
             invalidText={err('prevTreeSpp1Code')}
             onChange={set('prevTreeSpp1Code')}
           />
-          <CodeSelect
+          <CodeDropdown
             id="inquiry-prevTreeSpp2Code"
             label="Species 2"
             value={edit.prevTreeSpp2Code}
-            entries={species.entries}
+            options={speciesOptions}
             invalidText={err('prevTreeSpp2Code')}
             onChange={set('prevTreeSpp2Code')}
           />
-          <CodeSelect
+          <CodeDropdown
             id="inquiry-ageClassCode"
-            label="Age Class"
+            label="Age class"
             value={edit.ageClassCode}
-            entries={ageClasses.entries}
+            options={ageClassOptions}
             invalidText={err('ageClassCode')}
             onChange={set('ageClassCode')}
           />
-          <CodeSelect
+          <CodeDropdown
             id="inquiry-prevHeightClassCode"
-            label="Height Class"
+            label="Height class"
             value={edit.prevHeightClassCode}
-            entries={heightClasses.entries}
+            options={heightClassOptions}
             invalidText={err('prevHeightClassCode')}
             onChange={set('prevHeightClassCode')}
           />
-          <CodeSelect
+          <CodeDropdown
             id="inquiry-prevStockingClassCode"
-            label="Stocking Class"
+            label="Stocking class"
             value={edit.prevStockingClassCode}
-            entries={stockingClasses.entries}
+            options={stockingClassOptions}
             invalidText={err('prevStockingClassCode')}
             onChange={set('prevStockingClassCode')}
           />
           <TextInput
             id="inquiry-prevSiteIndex"
-            labelText="Site Index"
+            size="sm"
+            labelText="Site index"
             maxLength={5}
             value={edit.prevSiteIndex}
             invalid={!!err('prevSiteIndex')}
             invalidText={err('prevSiteIndex')}
             onChange={(e) => set('prevSiteIndex')(e.target.value)}
           />
-          <CodeSelect
+          <CodeDropdown
             id="inquiry-prevSiteIndexSourceCode"
-            label="Site Index Source"
+            label="Site index source"
             value={edit.prevSiteIndexSourceCode}
-            entries={siteIndexSources.entries}
+            options={siteIndexSourceOptions}
             invalidText={err('prevSiteIndexSourceCode')}
             onChange={set('prevSiteIndexSourceCode')}
           />
+          <TextInput
+            id="inquiry-maxAllowPermntAccessPct"
+            size="sm"
+            labelText="Maximum allowable permanent access (%)"
+            maxLength={4}
+            value={edit.maxAllowPermntAccessPct}
+            invalid={!!err('maxAllowPermntAccessPct')}
+            invalidText={err('maxAllowPermntAccessPct')}
+            onChange={(e) => set('maxAllowPermntAccessPct')(e.target.value)}
+          />
+          <TextInput
+            id="inquiry-openingGrossArea"
+            size="sm"
+            labelText={<RequiredLabel text="Opening gross area (ha)" />}
+            aria-required="true"
+            maxLength={12}
+            value={edit.openingGrossArea}
+            invalid={!!err('openingGrossArea')}
+            invalidText={err('openingGrossArea')}
+            onChange={(e) => set('openingGrossArea')(e.target.value)}
+          />
+          <ReadOnlyField label="Last updated">
+            {orEmpty(`${data.updateUserid} ${data.updateTimestamp}`.trim())}
+          </ReadOnlyField>
+          <ReadOnlyField label="Opening comments">
+            {commentsYesNo ? (
+              can(COMMENTS) ? (
+                <Link
+                  to="comments"
+                  className="cds--link"
+                  onClick={(e) => {
+                    if (dirty) {
+                      e.preventDefault();
+                      confirmDiscard(() => navigate('comments'));
+                    }
+                  }}
+                >
+                  {`${commentsYesNo} (view comments)`}
+                </Link>
+              ) : (
+                commentsYesNo
+              )
+            ) : (
+              <EmptyValue />
+            )}
+          </ReadOnlyField>
+          <ReadOnlyField label="Spatial data exists" compact>
+            {formatYesNo(data.spatialInd)}
+          </ReadOnlyField>
         </div>
-      </div>
+      </InquiryCard>
 
-      <div className="results-form-grid">
-        <TextInput
-          id="inquiry-maxAllowPermntAccessPct"
-          labelText="Maximum Allowable Permanent Access (%)"
-          maxLength={4}
-          value={edit.maxAllowPermntAccessPct}
-          invalid={!!err('maxAllowPermntAccessPct')}
-          invalidText={err('maxAllowPermntAccessPct')}
-          onChange={(e) => set('maxAllowPermntAccessPct')(e.target.value)}
-        />
-        <TextInput
-          id="inquiry-openingGrossArea"
-          labelText="Opening Gross Area (ha)"
-          maxLength={12}
-          value={edit.openingGrossArea}
-          invalid={!!err('openingGrossArea')}
-          invalidText={err('openingGrossArea')}
-          onChange={(e) => set('openingGrossArea')(e.target.value)}
-        />
-        <ReadOnlyField label="Last Updated">
-          {`${data.updateUserid} ${data.updateTimestamp}`.trim()}
-        </ReadOnlyField>
-        <ReadOnlyField label="Opening Comments">
-          {can(COMMENTS) ? (
-            <Link to="comments" onClick={(e) => dirty && e.preventDefault()}>
-              {data.commentInd}
-            </Link>
-          ) : (
-            data.commentInd
-          )}
-        </ReadOnlyField>
-        <ReadOnlyField label="Spatial data exists">{data.spatialInd}</ReadOnlyField>
-      </div>
-
-      {showExhibitA && (
-        <Checkbox
-          id="inquiry-includeExhibitAInd"
-          labelText="Include Exhibit A Spatial"
-          checked={edit.includeExhibitAInd === 'Y'}
-          onChange={(_, { checked }) => set('includeExhibitAInd')(checked ? 'Y' : 'N')}
-        />
-      )}
-
-      {data.maps.length === 0 ? (
-        <NoRecords compact body="No site plan or forest cover maps exist for this opening." />
-      ) : (
-        <Table size="sm" className="results-inquiry__maps">
-          <TableHead>
-            <TableRow>
-              <TableHeader>Site Plan/Forest Cover Map Date</TableHeader>
-              <TableHeader>Map</TableHeader>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {data.maps.map((m) => (
-              <TableRow key={m.openingMapImageId ?? `current-${m.openingMapDate}`}>
-                <TableCell>{m.openingMapDate}</TableCell>
-                {/* "Y" opens the RESULTS342 live overlay (current site plan over current forest cover). */}
-                <TableCell>
-                  {m.ovlInd === 'Y' && openingId !== null && can(A342) ? (
-                    <Link to={overlayMapPath(openingId)}>{m.ovlInd}</Link>
-                  ) : (
-                    m.ovlInd
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-
-      <div className="results-form-actions">
-        <Button
-          kind="primary"
-          disabled={!canSave || busy}
-          onClick={() => confirmDiscard(() => void save(), FORM_ID)}
-        >
-          Save
-        </Button>
-        <DeleteOpeningButton />
-        <Button
-          kind="secondary"
-          disabled={!canAdd}
-          onClick={() => confirmDiscard(() => navigate(ADD_OPENING_PATH))}
-        >
-          Add
-        </Button>
-        <Button
-          kind="danger--tertiary"
-          disabled={!canRetire}
-          onClick={() => confirmDiscard(() => setRetireOpen(true), FORM_ID)}
-        >
-          Retire
-        </Button>
-      </div>
-
-      <ConfirmationModal
-        open={retireOpen}
-        onClose={() => setRetireOpen(false)}
-        heading="Retire opening"
-        confirmLabel="OK"
-        danger
-        onConfirm={() => retire()}
-      >
-        {CONFIRM_RETIRE}
-      </ConfirmationModal>
+      {/* Card 5: Maps */}
+      <InquiryCard title="Maps">
+        {data.maps.length === 0 ? (
+          <NoRecords
+            compact
+            title="No maps for this opening"
+            body="No site plan or forest cover maps exist for this opening."
+          />
+        ) : (
+          <div className="results-table-scroll">
+            <Table size="md" className="results-inquiry__maps">
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Site plan/forest cover map date</TableHeader>
+                  <TableHeader>Map</TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {data.maps.map((m) => (
+                  <TableRow key={m.openingMapImageId ?? `current-${m.openingMapDate}`}>
+                    <TableCell>{orEmpty(m.openingMapDate)}</TableCell>
+                    {/* "Y" opens the RESULTS342 live overlay (current site plan over current forest cover). */}
+                    <TableCell>
+                      {m.ovlInd === 'Y' && openingId !== null && can(A342) ? (
+                        <Link to={overlayMapPath(openingId)} className="cds--link">
+                          {m.ovlInd}
+                        </Link>
+                      ) : (
+                        orEmpty(m.ovlInd)
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </InquiryCard>
     </section>
   );
 };

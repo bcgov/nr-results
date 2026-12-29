@@ -1,4 +1,47 @@
-// Opening Inquiry (301): only what is particular to this screen; layout comes from styles/_forms.scss.
+// Opening Inquiry (RESULTS301): white cards on the grey `$layer` tab surface (Figma Inquiry-01 / 01b).
+
+.results-inquiry {
+  gap: 1.5rem;
+}
+
+.results-inquiry__card.cds--tile {
+  --cds-layer: var(--cds-layer-02);
+  --cds-field: var(--cds-field-01);
+  --cds-field-hover: var(--cds-field-hover-01);
+  --cds-border-subtle: var(--cds-border-subtle-01);
+  background-color: var(--cds-layer-02);
+  border: 1px solid var(--cds-border-subtle-01);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.results-inquiry__dropdown-wrap {
+  min-inline-size: 0;
+}
+
+// Unselected dropdown placeholder in --cds-text-helper per UI patterns.
+.results-inquiry__card
+  .results-clearable-dropdown:not(.results-clearable-dropdown--populated)
+  .cds--dropdown:not(.cds--dropdown--disabled)
+  .cds--list-box__label {
+  color: var(--cds-text-helper);
+}
+
+// Align the conditional "Include Exhibit A spatial" checkbox with the sm dropdowns beside it.
+.results-inquiry__checkbox-cell {
+  display: flex;
+  align-items: flex-end;
+  min-block-size: 3.625rem;
+  padding-block-end: 0.25rem;
+}
+
+// Slightly taller vertical rhythm inside the Opening status tag dropdown so the sm Tag breathes.
+.results-inquiry__status-dropdown .cds--list-box__label {
+  display: inline-flex;
+  align-items: center;
+}
 
 .results-inquiry__overdue {
   color: var(--cds-text-error);
@@ -8,4 +51,18 @@
 .results-inquiry__maps {
   inline-size: auto;
   max-inline-size: 100%;
+}
+
+// Slightly tighter read-only label-to-value rhythm inside Inquiry cards to match Figma Inquiry-01.
+.results-inquiry__card .results-readonly {
+  gap: 0.375rem;
+}
+
+.results-inquiry__card .results-readonly__value {
+  min-block-size: 2rem;
+  font-size: 0.875rem;
+}
+
+.results-inquiry__card .results-readonly--compact .results-readonly__value {
+  min-block-size: 0;
 }
