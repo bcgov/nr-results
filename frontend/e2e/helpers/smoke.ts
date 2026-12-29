@@ -167,7 +167,7 @@ export async function runSearch(page: Page): Promise<void> {
 /** How long a real search may run before the smoke calls it hung. */
 export const SEARCH_TIMEOUT = 25_000;
 
-/** "N rows returned" or "No records found.", no longer searching, no error. */
+/** "N rows returned", "Total search results: N", or empty state; no longer searching, no error. */
 export async function expectSearchOutcome(page: Page): Promise<void> {
   // Real searches against the shared Oracle data can run well past the 5 s
   // default (the 2-year SIL56 search in helpers/opening.ts especially).
@@ -176,7 +176,7 @@ export async function expectSearchOutcome(page: Page): Promise<void> {
   });
   await expect(
     page
-      .getByText(/rows returned/)
+      .getByText(/rows returned|Total search results:/)
       .or(page.getByText('No records found.', { exact: true }))
       .first(),
   ).toBeVisible();
@@ -185,7 +185,7 @@ export async function expectSearchOutcome(page: Page): Promise<void> {
 
 /** True when a search/list shows at least one row. */
 export const hasRows = async (page: Page): Promise<boolean> =>
-  (await page.getByText(/rows returned/).count()) > 0;
+  (await page.getByText(/rows returned|Total search results: [1-9]/).count()) > 0;
 
 /** The first enabled button with this name, or null. */
 export async function firstEnabled(scope: Page | Locator, name: string): Promise<Locator | null> {

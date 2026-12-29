@@ -39,9 +39,10 @@ public class OpeningSearchController {
 
   @PostMapping(URL.OPENING_SEARCH)
   @PreAuthorize("@webade.can('RESULTS56OPENTENSRCHACTION')")
-  @Operation(summary = "Search openings; 50 rows per page as legacy")
+  @Operation(summary = "Search openings; defaults to 50 rows per page (1..100 supported)")
   public OpeningSearchResponse search(@RequestBody OpeningSearchRequest request,
-      @RequestParam(defaultValue = "0") int page) {
-    return service.search(request, page, users.current());
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "50") int size) {
+    return service.search(request, page, size, users.current());
   }
 }

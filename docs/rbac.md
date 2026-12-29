@@ -660,17 +660,19 @@ Legacy: [screens.md §1.3](legacy/screens.md#13-entry-points-per-role). Moderniz
 
 #### RESULTS56 Opening Search
 
-Legacy: [screens.md SIL56](legacy/screens.md#sil56-opening-tenure-search). Modernized: `/search/openings`.
+Legacy: [screens.md SIL56](legacy/screens.md#sil56-opening-tenure-search). Modernized: `/search/openings` (and `/event-tracking/openings` with `History`).
 
 - A licensee (non-ministry user) is always limited to their own client, including when searching by Opening ID ([S3](migration-plan.md#L202); [OpeningSearchService:64](../backend/src/main/java/ca/bc/gov/nrs/results/api/search/opening/OpeningSearchService.java#L64)).
+- `History` (`RESULTS56OPENTENSRCHACTION/History`) is omitted from `/search/openings` and shown only on the Event Tracking entry point (`/event-tracking/openings` → RESULTS610) ([OpeningSearchPanel](../frontend/src/pages/search/OpeningSearchPanel.tsx), [EventTrackingOpeningsPage](../frontend/src/pages/eventTracking/EventTrackingOpeningsPage.tsx); [R87](migration-plan.md#L196)).
+- `Details` (`RESULTS56OPENTENSRCHACTION/Details`) is disabled when `OpeningLookup` is launched from Opening Inquiry (`RESULTS301OPENINGINQUIRYACTION`) ([TombstoneHeader](../frontend/src/pages/opening/TombstoneHeader.tsx), [OpeningLookup](../frontend/src/components/search/OpeningLookup.tsx); [R87](migration-plan.md#L196)).
 
 | Action | What it does | VO | RP | UP | DE | PR | AP | SA | PV | PU | Modernized |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | `(entry)` | Enter the screen | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  | API, UI |
 | `Back` | Back to the previous screen | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  | client-side |
 | `Clear` | Clear the form | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  | client-side |
-| `Details` | Open the selected row | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  | UI |
-| `History` | Open the event history (RESULTS610) | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  | UI |
+| `Details` | Open the selected row | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  | UI (disabled in RESULTS301 lookup) |
+| `History` | Open the event history (RESULTS610) | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  | UI (`/event-tracking/openings` only) |
 | `Search` | Run the search | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  | — |
 | `searchClient` | Lookup popup: client | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  | lookup |
 | `Select` | Select the row (return it to the calling screen) | ✓ | ✓ | ✓ | ✓ |  | ✓ | ✓ |  |  | — |
@@ -922,6 +924,7 @@ Legacy: [screens.md O301](legacy/screens.md#o301-opening-inquiry-results301), [s
 - Opening status drop-down (to APP/FG) is enabled only when NAR area is 0, the user has APPROVAL or higher, and the status is APP or FG ([OpeningInquiryService:315](../backend/src/main/java/ca/bc/gov/nrs/results/api/opening/inquiry/OpeningInquiryService.java#L315)).
 - Retire and Delete: effective role SYSTEM_ADMIN, or effective role APPROVAL with the user's org unit = the opening's admin district; refused on RET/AMG ([OpeningInquiryService:382](../backend/src/main/java/ca/bc/gov/nrs/results/api/opening/inquiry/OpeningInquiryService.java#L382), [OpeningDeleteRules:60](../backend/src/main/java/ca/bc/gov/nrs/results/api/opening/delete/OpeningDeleteRules.java#L60); [S9](migration-plan.md#L207), [S11](migration-plan.md#L209)). A System Admin who also holds Approval is held to the district check for Delete ([S11](migration-plan.md#L209)).
 - Delete also needs: no active cut blocks, no forest cover, no RESULTS activities and no declared milestones ([OpeningDeleteRules:81](../backend/src/main/java/ca/bc/gov/nrs/results/api/opening/delete/OpeningDeleteRules.java#L81)).
+- Opening lookup (`OpeningLookup`) launched from the Opening Inquiry header disables the `Details` row action (`RESULTS301OPENINGINQUIRYACTION` exception; [R87](migration-plan.md#L196)).
 
 | Action | What it does | VO | RP | UP | DE | PR | AP | SA | PV | PU | Modernized |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2325,7 +2328,7 @@ API endpoints:
 
 #### RESULTS610 Event Tracking History
 
-Legacy: [screens.md E610](legacy/screens.md#e610-event-tracking-history-results610). Modernized: `/event-tracking/...`.
+Legacy: [screens.md E610](legacy/screens.md#e610-event-tracking-history-results610). Modernized: `/event-tracking/...` (opening search entry `/event-tracking/openings` hosts the SIL56 `History` row action; [R87](migration-plan.md#L196)).
 
 - Opening history runs the opening VIEW check; a detail event must belong to the opening or regime ([S18](migration-plan.md#L216)).
 
