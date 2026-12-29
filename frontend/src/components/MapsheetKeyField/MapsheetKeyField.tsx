@@ -1,6 +1,6 @@
 import { Information } from '@carbon/icons-react';
 import { TextInput, Toggletip, ToggletipButton, ToggletipContent } from '@carbon/react';
-import { useEffect, useId, useRef, type FC } from 'react';
+import { useEffect, useId, useRef, useState, type FC } from 'react';
 
 import ClearableDropdown from '@/components/ClearableDropdown';
 
@@ -33,6 +33,13 @@ export interface MapsheetKeyFieldProps {
   onBlur?: () => void;
 }
 
+const sameTuple = (a: OpeningNumberParts | null, b: OpeningNumberParts): boolean =>
+  !!a &&
+  a.openingNumber1 === b.openingNumber1 &&
+  a.openingNumber2 === b.openingNumber2 &&
+  a.openingNumber3 === b.openingNumber3 &&
+  a.openingNumber4 === b.openingNumber4;
+
 /**
  * Shared form fields for `Opening number` (1 column) and `Mapsheet key` (2 columns,
  * 5 clearable/typed parts + info `Toggletip`), mapping losslessly to/from legacy
@@ -52,7 +59,15 @@ const MapsheetKeyField: FC<MapsheetKeyFieldProps> = ({
   const groupLabelId = `${baseId}-mapsheet-label`;
   const errorId = `${baseId}-error`;
   const partsRef = useRef<HTMLDivElement>(null);
-  const parsed = parseOpeningNumberParts(value);
+  const lastEmittedRef = useRef<OpeningNumberParts | null>(null);
+  const [localParts, setLocalParts] = useState<MapsheetKeyParts>(() =>
+    parseOpeningNumberParts(value),
+  );
+  // Keep independent UI part boundaries across our own emissions (e.g. picking/clearing
+  // Letter beside a malformed legacy Grid like "99ZZ"), while re-parsing external updates.
+  const parsed = sameTuple(lastEmittedRef.current, value)
+    ? localParts
+    : parseOpeningNumberParts(value);
   const hasError = !!invalidText;
 
   // Carbon Dropdown does not forward aria-invalid / aria-describedby onto its inner
@@ -78,7 +93,11 @@ const MapsheetKeyField: FC<MapsheetKeyFieldProps> = ({
   const subquadOptions = optionsWithCurrent(MAPSHEET_QUADS, parsed.subquad);
 
   const updatePart = <K extends keyof MapsheetKeyParts>(key: K, nextValue: string) => {
-    onChange(composeOpeningNumberParts({ ...parsed, [key]: nextValue }, value));
+    const nextParts: MapsheetKeyParts = { ...parsed, [key]: nextValue };
+    const emitted = composeOpeningNumberParts(nextParts, value);
+    lastEmittedRef.current = emitted;
+    setLocalParts(nextParts);
+    onChange(emitted);
   };
 
   const renderDropdown = (

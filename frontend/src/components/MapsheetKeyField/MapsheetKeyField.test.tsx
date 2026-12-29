@@ -314,4 +314,35 @@ describe('MapsheetKeyField', () => {
     expect(grids).toHaveLength(2);
     expect(grids[0].closest('.cds--dropdown')?.id).not.toBe(grids[1].closest('.cds--dropdown')?.id);
   });
+
+  it('preserves Grid and Letter boundaries when selecting or clearing Letter on malformed data', async () => {
+    render(<Harness initial={{ ...EMPTY_OPENING, openingNumber1: '99ZZ' }} />);
+
+    expect(screen.getByRole('combobox', { name: 'Grid' })).toHaveTextContent('99ZZ');
+    expect(screen.getByRole('combobox', { name: 'Letter' })).toHaveTextContent('Letter');
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Letter' }));
+    await userEvent.click(screen.getByRole('option', { name: 'A' }));
+    expect(screen.getByRole('combobox', { name: 'Grid' })).toHaveTextContent('99ZZ');
+    expect(screen.getByRole('combobox', { name: 'Letter' })).toHaveTextContent('A');
+    expect(JSON.parse(screen.getByTestId('composed').textContent ?? '{}')).toMatchObject({
+      openingNumber1: '99ZZA',
+    });
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Letter' }));
+    await userEvent.click(screen.getByRole('option', { name: 'B' }));
+    expect(screen.getByRole('combobox', { name: 'Grid' })).toHaveTextContent('99ZZ');
+    expect(screen.getByRole('combobox', { name: 'Letter' })).toHaveTextContent('B');
+    expect(JSON.parse(screen.getByTestId('composed').textContent ?? '{}')).toMatchObject({
+      openingNumber1: '99ZZB',
+    });
+
+    // Clear Letter (second Clear selection button, after Grid).
+    await userEvent.click(screen.getAllByRole('button', { name: 'Clear selection' })[1]);
+    expect(screen.getByRole('combobox', { name: 'Grid' })).toHaveTextContent('99ZZ');
+    expect(screen.getByRole('combobox', { name: 'Letter' })).toHaveTextContent('Letter');
+    expect(JSON.parse(screen.getByTestId('composed').textContent ?? '{}')).toMatchObject({
+      openingNumber1: '99ZZ',
+    });
+  });
 });
