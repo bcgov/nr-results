@@ -74,10 +74,11 @@ export interface EventDetail {
   rows: EventDetailRow[];
 }
 
+// apiFetch prepends VITE_API_BASE_URL (e.g. "/api"), so paths start at /v1.
 const base = (owner: EventOwner) =>
   owner.type === 'O'
-    ? `/api/v1/results/event-tracking/openings/${encodeURIComponent(owner.openingId)}/events`
-    : `/api/v1/results/event-tracking/standards/${encodeURIComponent(owner.standardsId)}/events`;
+    ? `/v1/results/event-tracking/openings/${encodeURIComponent(owner.openingId)}/events`
+    : `/v1/results/event-tracking/standards/${encodeURIComponent(owner.standardsId)}/events`;
 
 /** RESULTS610 GET. */
 export async function getEventHistory(owner: EventOwner): Promise<EventHistory> {

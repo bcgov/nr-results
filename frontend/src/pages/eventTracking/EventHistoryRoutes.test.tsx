@@ -9,7 +9,6 @@ import type { InboxRow } from '@/pages/inbox/inboxApi';
 import EventHistoryRoutes, { NO_OWNER } from './EventHistoryRoutes';
 import type { EventDetail, EventHistory, EventHistoryRow } from './eventTrackingApi';
 import type * as EventTrackingApi from './eventTrackingApi';
-import { ownerFromQuery } from './eventTrackingApi';
 
 const getEventHistory = vi.fn();
 const getEventDetail = vi.fn();
@@ -93,45 +92,144 @@ describe('RESULTS610 Event Tracking History', () => {
     getEventDescription.mockReset();
   });
 
-  it('reads the owner from the query (standardsRegimeId from 501 too)', () => {
-    expect(ownerFromQuery(new URLSearchParams('type=O&openingId=42'))).toEqual({
-      type: 'O',
-      openingId: 42,
-    });
-    expect(ownerFromQuery(new URLSearchParams('type=S&standardsRegimeId=9'))).toEqual({
-      type: 'S',
-      standardsId: 9,
-    });
-    expect(ownerFromQuery(new URLSearchParams('type=S&standardsId=x'))).toBeNull();
-    expect(ownerFromQuery(new URLSearchParams('openingId=42'))).toBeNull();
-  });
-
   it('asks for an owner when the query names none', () => {
     renderAt('/event-tracking/history');
+    expect(screen.getByRole('heading', { level: 1, name: 'History' })).toBeInTheDocument();
     expect(screen.getByText(NO_OWNER)).toBeInTheDocument();
     expect(getEventHistory).not.toHaveBeenCalled();
   });
 
-  it('shows the opening header and rows, and the empty state when empty', async () => {
-    getEventHistory.mockResolvedValue(OPENING_HISTORY([]));
+  it('renders breadcrumb, title, 6-field summary card with combined Client, and empty state', async () => {
+    getEventHistory.mockResolvedValue({
+      type: 'O',
+      opening: {
+        openingId: '42',
+        cuttingPermitId: '',
+        timberMark: 'TM1',
+        cutBlockId: 'B1',
+        forestFileId: 'A12345',
+        clientNumber: '00001234',
+        location: '00',
+        clientName: 'ACME',
+      },
+      standards: null,
+      rows: [],
+    });
+
     renderAt('/event-tracking/history?type=O&openingId=42');
     expect(await screen.findByText('No records found')).toBeInTheDocument();
     expect(screen.getByText('No events have been recorded for this opening.')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Total events:/)).not.toBeInTheDocument();
     expect(getEventHistory).toHaveBeenCalledWith({ type: 'O', openingId: 42 });
-    expect(screen.getByText('ACME')).toBeInTheDocument();
-    expect(screen.getByText('A12345')).toBeInTheDocument();
+
+    expect(screen.getByRole('heading', { level: 1, name: 'History' })).toBeInTheDocument();
+    const breadcrumb = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(breadcrumb).getByRole('link', { name: 'Opening search' })).toHaveAttribute(
+      'href',
+      '/search/openings',
+    );
+    expect(within(breadcrumb).getByRole('link', { name: 'Opening 42' })).toHaveAttribute(
+      'href',
+      '/openings/42/inquiry',
+    );
+    expect(within(breadcrumb).getByText('History')).toBeInTheDocument();
+
+    const summary = screen.getByRole('group', { name: 'Opening' });
+    expect(within(summary).getByText('Opening ID')).toBeInTheDocument();
+    expect(within(summary).getByText('Licence number')).toBeInTheDocument();
+    expect(within(summary).getByText('Cutting permit')).toBeInTheDocument();
+    expect(within(summary).getByText('Cut block')).toBeInTheDocument();
+    expect(within(summary).getByText('Timber mark')).toBeInTheDocument();
+    expect(within(summary).getByText('Client')).toBeInTheDocument();
+    expect(within(summary).getByText('00001234 00 — ACME')).toBeInTheDocument();
+    expect(within(summary).getByText('A12345')).toBeInTheDocument();
+    expect(within(summary).getByText('No value')).toBeInTheDocument();
+    expect(within(summary).getByText('—')).toBeInTheDocument();
   });
 
-  it('pages 50 rows with the pager above and below', async () => {
-    getEventHistory.mockResolvedValue(
-      OPENING_HISTORY(Array.from({ length: 51 }, (_, i) => row({ auditEventId: i + 1 }))),
-    );
+  it('shows Total events, 8 sentence-case columns, client-side sorting, and FDS pagination', async () => {
+    const events = [
+      row({
+        auditEventId: 101,
+        amendmentNumber: '10',
+        eventDateTime: '2025-05-02 01:30PM',
+        userName: 'IDIR\\Z',
+        event: 'Latest',
+      }),
+      row({
+        auditEventId: 102,
+        amendmentNumber: '2',
+        eventDateTime: '2025-05-02 09:00AM',
+        userName: 'IDIR\\A',
+        event: 'Morning',
+      }),
+      ...Array.from({ length: 13 }, (_, i) =>
+        row({
+          auditEventId: 200 + i,
+          amendmentNumber: '1',
+          eventDateTime: `2024-01-${String(20 - i).padStart(2, '0')} 10:00AM`,
+          userName: 'IDIR\\M',
+          event: `Event ${i + 1}`,
+        }),
+      ),
+    ];
+    getEventHistory.mockResolvedValue(OPENING_HISTORY(events));
+
     renderAt('/event-tracking/history?type=O&openingId=42');
-    const table = await screen.findByRole('table', { name: 'Events' });
-    expect(within(table).getAllByRole('row')).toHaveLength(51);
-    expect(screen.getAllByRole('navigation', { name: 'Result pages' })).toHaveLength(2);
-    await userEvent.click(screen.getAllByRole('button', { name: 'Next' })[0]);
-    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(await screen.findByText('Total events: 15')).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Events' });
+    expect(table).toHaveClass('cds--data-table--sort');
+
+    const headers = within(table).getAllByRole('columnheader');
+    expect(
+      headers.map((h) =>
+        (h.querySelector('.cds--table-header-label')?.textContent ?? h.textContent)?.trim(),
+      ),
+    ).toEqual([
+      'Amend',
+      'Event date/time',
+      'User',
+      'Event',
+      'Description',
+      'Submission ID',
+      'Email sent',
+      'Sent to',
+    ]);
+    expect(headers[1]).toHaveAttribute('aria-sort', 'descending');
+
+    // Default page size is 10 rows + 1 header row = 11 rows.
+    expect(within(table).getAllByRole('row')).toHaveLength(11);
+    expect(screen.getByText('1–10 of 15 items')).toBeInTheDocument();
+
+    // Sort by Event date/time toggles to ascending (oldest first).
+    await userEvent.click(within(table).getByRole('button', { name: /Event date\/time/ }));
+    expect(within(table).getAllByRole('columnheader')[1]).toHaveAttribute('aria-sort', 'ascending');
+    expect(within(within(table).getAllByRole('row')[1]).getByText('Event 13')).toBeInTheDocument();
+
+    // Sort by Amend numerically (1, 2, 10 — not 1, 10, 2).
+    await userEvent.click(within(table).getByRole('button', { name: /Amend/ }));
+    await userEvent.click(within(table).getByRole('button', { name: /Amend/ }));
+    expect(within(within(table).getAllByRole('row')[1]).getByText('Latest')).toBeInTheDocument();
+    expect(within(within(table).getAllByRole('row')[2]).getByText('Morning')).toBeInTheDocument();
+
+    // Next page shows remaining 5 items.
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(6);
+    expect(screen.getByText('11–15 of 15 items')).toBeInTheDocument();
+
+    // Changing page size to 20 resets to page 1 and displays all 15 rows.
+    const pageSizeBtn = screen.getByRole('combobox', { name: /Items per page/i });
+    await userEvent.click(pageSizeBtn);
+    const pageSizeMenu = screen.getByRole('listbox', { name: /Items per page/i });
+    expect(
+      within(pageSizeMenu)
+        .getAllByRole('option')
+        .map((o) => o.textContent?.trim()),
+    ).toEqual(['10', '20', '50', '100']);
+    await userEvent.click(within(pageSizeMenu).getByRole('option', { name: '20' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(16);
+    expect(screen.getByText('1–15 of 15 items')).toBeInTheDocument();
   });
 
   it('cuts long descriptions and opens the Event Description popup', async () => {
@@ -192,9 +290,9 @@ describe('RESULTS610 Event Tracking History', () => {
     expect(screen.getByText('Opening Id: 42')).toBeInTheDocument();
     expect(screen.getByText('Amendment')).toBeInTheDocument();
 
-    // Back returns to RESULTS610.
+    // Back from RESULTS615 returns to RESULTS610.
     await userEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
-    expect(await screen.findByText('Event Tracking History')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'History' })).toBeInTheDocument();
   });
 
   it('disables the event links without the Details actions', async () => {
@@ -204,7 +302,7 @@ describe('RESULTS610 Event Tracking History', () => {
     expect(getEventDetail).not.toHaveBeenCalled();
   });
 
-  it('shows the standards header without the Amend. column', async () => {
+  it('shows the standards summary card and 7-column table without Amend', async () => {
     getEventHistory.mockResolvedValue({
       type: 'S',
       opening: null,
@@ -214,16 +312,36 @@ describe('RESULTS610 Event Tracking History', () => {
     renderAt('/event-tracking/history?type=S&standardsId=9');
     expect(await screen.findByText('Regime')).toBeInTheDocument();
     expect(screen.getByText('Timber')).toBeInTheDocument();
-    expect(screen.queryByText('Amend.')).not.toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Events' });
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(7);
+    expect(within(table).queryByText('Amend')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Standards search' })).toHaveAttribute(
+      'href',
+      '/search/standards',
+    );
   });
 
-  it('Back without an in-app page goes to the opening', async () => {
+  it('Back without an in-app page goes to the opening for type O and standards search for type S', async () => {
     getEventHistory.mockResolvedValue(OPENING_HISTORY([]));
-    renderAt('/event-tracking/history?type=O&openingId=42');
+    const first = renderAt('/event-tracking/history?type=O&openingId=42');
     await screen.findByText('No records found');
     await userEvent.click(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() =>
       expect(screen.getByTestId('where')).toHaveTextContent('/openings/42/inquiry'),
+    );
+    first.unmount();
+
+    getEventHistory.mockResolvedValue({
+      type: 'S',
+      opening: null,
+      standards: { standardsId: '9', standardsName: 'Regime', objective: 'Timber' },
+      rows: [],
+    } satisfies EventHistory);
+    renderAt('/event-tracking/history?type=S&standardsId=9');
+    await screen.findByText('No records found');
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('where')).toHaveTextContent('/event-tracking/standards'),
     );
   });
 
