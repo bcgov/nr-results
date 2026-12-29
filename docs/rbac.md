@@ -925,6 +925,16 @@ Legacy: [screens.md O301](legacy/screens.md#o301-opening-inquiry-results301), [s
 - Retire and Delete: effective role SYSTEM_ADMIN, or effective role APPROVAL with the user's org unit = the opening's admin district; refused on RET/AMG ([OpeningInquiryService:382](../backend/src/main/java/ca/bc/gov/nrs/results/api/opening/inquiry/OpeningInquiryService.java#L382), [OpeningDeleteRules:60](../backend/src/main/java/ca/bc/gov/nrs/results/api/opening/delete/OpeningDeleteRules.java#L60); [S9](migration-plan.md#L207), [S11](migration-plan.md#L209)). A System Admin who also holds Approval is held to the district check for Delete ([S11](migration-plan.md#L209)).
 - Delete also needs: no active cut blocks, no forest cover, no RESULTS activities and no declared milestones ([OpeningDeleteRules:81](../backend/src/main/java/ca/bc/gov/nrs/results/api/opening/delete/OpeningDeleteRules.java#L81)).
 - Opening lookup (`OpeningLookup`) launched from the Opening Inquiry header disables the `Details` row action (`RESULTS301OPENINGINQUIRYACTION` exception; [R87](migration-plan.md#L196)).
+- Shared Opening header **Download report** + **Actions menu** combo button (all 9 tabs once an opening is loaded; hidden on `/openings` before load; no disabled items and no orphan dividers; [R89](migration-plan.md#L198)):
+  - **Download report**: shown only when `can(RESULTS301OPENINGINQUIRYACTION/Summary Report)` and `hasReport('opening_summary_4')` is true.
+  - `Site plan map`: shown when `can(RESULTS335SPMAPACTION)`.
+  - `Map view`: shown when `VITE_MAPVIEW_URL` is configured (`mapViewUrl(null) !== null`).
+  - `FTA`: hidden until its external URL is configured.
+  - `History`: shown when `can(<activeTab.action>/History)` **and** `can(RESULTS610EVENTTRACKHISTACTION)`.
+  - `Create an opening`: shown when `saveEnabled(RESULTS301OPENINGINQUIRYACTION/Add)` **and** `can(RESULTS302ADDOPENINGACTION)`.
+  - `Delete`: shown when `can(RESULTS301OPENINGINQUIRYACTION/Delete)`, `SYSTEM_ADMIN` or `APPROVAL` in the opening's admin district ([S11](migration-plan.md#L213)), and status is not `RET` / `AMG`.
+  - `Retire`: shown when `can(RESULTS301OPENINGINQUIRYACTION/Retire)`, effective role `SYSTEM_ADMIN` or `APPROVAL` in the opening's admin district, and status is not `RMD` / `RET` / `SUB` / `AMG`.
+  - **Save changes** (primary header button): shown only on the `Opening inquiry` tab (disabled when `!canSave`, including `RET` and `AMG`).
 
 | Action | What it does | VO | RP | UP | DE | PR | AP | SA | PV | PU | Modernized |
 |---|---|---|---|---|---|---|---|---|---|---|---|

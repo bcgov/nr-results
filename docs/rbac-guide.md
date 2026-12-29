@@ -395,6 +395,7 @@ differences people will notice are listed here.
 | Comments | Could be added to any opening the person could see | Only on openings the person may change, like every other change (to confirm: [decision 6](#7-decisions-needed-from-the-business)) |
 | Region-level access | Some users had a region as their organisation | No region roles. Users are district, licensee or headquarters |
 | Opening search `History` & lookup `Details` | Opening search offered `History`; opening lookup from Opening Inquiry still offered `Details` | `History` is shown only on **Event Tracking > Openings** (omitted from **Search > Openings**); `Details` is disabled when launching the opening lookup from Opening Inquiry |
+| Opening header Actions menu & post-delete redirect | Actions sat on the summary card or bottom of Opening Inquiry (`SP Map`, `History`, `Add`, `Delete`, `Retire`) and unauthorized clicks could raise errors; deleting cleared `/openings` | `Download report`, `Site plan map`, `History`, `Create an opening`, `Delete`, and `Retire` live in the shared header combo/Actions menu on all 9 tabs; actions a role cannot use or that do not apply to the opening status are hidden (never disabled); deleting redirects to **Opening search** |
 
 ## 6. Help desk: "Why can't I…?"
 
